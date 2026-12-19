@@ -24,9 +24,40 @@
   --color-tangerine: var(--tangerine);
   --color-correct: var(--correct);
   --color-wrong: var(--wrong);
+
+  --font-display: var(--font-lilita), system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
 }
 
 body {
   background-color: var(--paper);
   color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+@keyframes text-shine {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.animate-text-shine {
+  background: linear-gradient(90deg, var(--ink) 0%, var(--hot-pink) 45%, var(--ink) 90%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shine 2.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-text-shine {
+    animation: none;
+    background: none;
+    color: var(--ink);
+  }
 }
