@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Local env & databases
+.env
+.env.*
+!.env.example
+.data/
+*.sqlite
+*.db
+
+# Logs & OS
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Downloaded third-party binary/json assets (keep .gitkeep)
+apps/web/public/assets/*/*
+!apps/web/public/assets/*/.gitkeep

@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0f0a1e;
+  --paper: #fff3dc;
+  --hot-pink: #ff3d81;
+  --sun: #ffd400;
+  --lime: #b6f23a;
+  --sky: #22d3ee;
+  --violet: #7b3ff2;
+  --tangerine: #ff7a1a;
+  --correct: #22c55e;
+  --wrong: #ff3b3b;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-hot-pink: var(--hot-pink);
+  --color-sun: var(--sun);
+  --color-lime: var(--lime);
+  --color-sky: var(--sky);
+  --color-violet: var(--violet);
+  --color-tangerine: var(--tangerine);
+  --color-correct: var(--correct);
+  --color-wrong: var(--wrong);
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+}
