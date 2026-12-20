@@ -123,3 +123,22 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Global Route Transitions & Parallax**
    - Added `app/template.tsx` route transition (spring slide/fade + `transform`-only sun color wipe, disabled under reduced motion) and pointer parallax on `FloatingShapes` landing shapes.
    - Added `e2e/full-game.spec.ts`: 2-question UI-created quiz hosted in browser, 2 browser players + 5 Socket.IO bots, verifying synced countdown, locked-in state, correct/wrong results, streak ×2, leaderboard, podium, and ENDED flow.
+
+## Phase 7 — Robustness and MVP Hardening
+
+1. **Server Hardening Tests (`apps/server/src/hardening.test.ts`)**
+   - Verified `MemoryStore` TTL GC (ended rooms expire after 15 min, idle hostless rooms after 30 min, active rooms survive) and that `Room.dispose()` cancels pending host auto-pause/abandon timers.
+   - Added Zod malformed/unknown payload fuzzing across all socket events, per-socket token-bucket rate-limit verification (abusive socket gets `rate_limited`, fresh socket unaffected), late-join mid-question starting at 0 and scoring on the active question, and `room_not_found` / `room_ended` error handling.
+
+2. **Browser Network Chaos Tests (`e2e/chaos.spec.ts`)**
+   - Host refresh mid-question reconnects with stored `hostToken`, restores the active question snapshot, and does not pause/block players during a fast refresh.
+   - Player network drop is simulated by capturing the browser WebSocket via an init script, toggling offline, and closing the socket; the reconnect overlay appears, Socket.IO auto-reconnects, `useRoomRejoin` restores the seat/state, and answering still works.
+   - Background tab switch + frozen main-thread loop still allow answering and result rendering.
+   - Late player enters mid-QUESTION_ACTIVE through the landing → join UI and plays immediately.
+
+3. **Accessibility Polish**
+   - Added global `:focus-visible` fallback outline and `-webkit-text-size-adjust: 100%` in `globals.css`; `TimerBar` exposes `aria-valuetext`; `CountdownScreen` announces 3-2-1-GO via `role="status" aria-live="assertive"`; player/host result screens announce outcomes and revealed answers via polite live regions; answer tiles always pair color with distinct shape + accessible labels.
+   - Added `e2e/a11y.spec.ts` verifying reduced-motion landing + keyboard PIN entry with zero page errors, and join page labels, keyboard-toggleable `aria-pressed` avatar buttons, and accessible validation alerts.
+
+4. **MVP Checklist & Tag**
+   - All 8 MVP items in `project.md` §1 are now verified and checked; `pnpm test` (43 tests) and `pnpm e2e` (7 Playwright tests, `workers: 1`) pass. Phase 7 commit tagged `mvp`.

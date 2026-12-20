@@ -51,6 +51,7 @@ export function TimerBar({
         aria-valuemin={0}
         aria-valuemax={Math.round(safeTotal / 1000)}
         aria-valuenow={secondsLeft}
+        aria-valuetext={`${secondsLeft} seconds remaining`}
         aria-label={`${secondsLeft} seconds remaining`}
       >
         <div

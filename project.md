@@ -20,14 +20,14 @@ A Kahoot/Mentimeter-style live quiz game. A **host** creates a quiz and opens a 
 
 ### MVP (must all work)
 
-- [ ] Create/join rooms via unique 6-digit room code; many concurrent rooms, many players per room.
-- [ ] WebSocket backend (Socket.IO) handling realtime communication.
-- [ ] Host dashboard: create quizzes, add MCQ questions, configure per-question timer, start/end games.
-- [ ] Questions shown simultaneously to all players with a countdown synced across clients.
-- [ ] Server-side answer validation; only ONE submission per player per question.
-- [ ] Score = correctness + response time (formula in §7.4).
-- [ ] Live leaderboard updating as answers come in / after each question.
-- [ ] Disconnect and reconnect handling without disrupting the game.
+- [x] Create/join rooms via unique 6-digit room code; many concurrent rooms, many players per room.
+- [x] WebSocket backend (Socket.IO) handling realtime communication.
+- [x] Host dashboard: create quizzes, add MCQ questions, configure per-question timer, start/end games.
+- [x] Questions shown simultaneously to all players with a countdown synced across clients.
+- [x] Server-side answer validation; only ONE submission per player per question.
+- [x] Score = correctness + response time (formula in §7.4).
+- [x] Live leaderboard updating as answers come in / after each question.
+- [x] Disconnect and reconnect handling without disrupting the game.
 
 ### Brownie points (after MVP is green, in this order)
 

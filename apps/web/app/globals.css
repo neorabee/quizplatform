@@ -36,6 +36,16 @@ body {
   font-family: var(--font-sans);
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Guaranteed visible keyboard focus fallback for every interactive control */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 @keyframes text-shine {
   0% {
     background-position: 0% 50%;

@@ -71,6 +71,12 @@ export function PlayerResultScreen() {
         isCorrect ? "text-ink" : "text-paper",
       )}
     >
+      <p role="status" aria-live="polite" className="sr-only">
+        {isCorrect
+          ? `Correct! Plus ${points} points. Total score ${totalScore}.`
+          : `Wrong answer. 0 points this round. Total score ${totalScore}.`}
+      </p>
+
       <header className="flex w-full flex-wrap items-center justify-between gap-2">
         <Badge tone="paper" tilt={-2}>
           Question {questionIndex + 1} of {totalQuestions}

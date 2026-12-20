@@ -67,6 +67,10 @@ export function HostResultScreen() {
 
   return (
     <main className="flex min-h-dvh flex-col bg-paper px-4 py-4 text-ink sm:px-6 md:px-8 md:py-6 xl:px-12">
+      <p role="status" aria-live="polite" className="sr-only">
+        {revealed ? `Correct answer: ${correctAnswerText}` : "Revealing the answer."}
+      </p>
+
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge tone="sun" tilt={-2}>
