@@ -105,3 +105,21 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 4. **Playwright Setup for Browser QA**
    - Installed `@playwright/test` + Chromium and added `playwright.config.ts` (starts server + web dev servers) and `e2e/lobby.spec.ts`, verifying the full create → host → 2-player join → duplicate rename → refresh-rejoin flow.
+
+## Phase 6 — The Game Loop UI (Core Experience)
+
+1. **Host Screens & Controls**
+   - `HostGameScreens` maps room phases to dedicated screens: GSAP-driven 3-2-1-GO countdown with per-number color flips; projector-first question screen with word-stagger question slam, image flip-in, alternating tile slide-ins, synced `TimerBar`, last-5s `timer-loop` sfx, and live "who's locked in" avatar slots; result screen with drumroll → reveal, wrong-tile shrink/fade, correct-tile glow pulse, and spring `scaleY` distribution bars; leaderboard with Motion `layout`/`layoutId` reordering, NumberFlow score counters, arrow deltas, `rank-swap` sfx, and crown Lottie for #1; podium with GSAP sequence rising 3rd → 2nd → 1st, dropping avatars, medal Lotties, `confetti-cannon`/canvas-confetti bursts, `fanfare` sfx, text-shine winner name, and staggered rest-of-pack list.
+   - Host advances transitions via explicit control buttons (`Reveal Answer`, `Show Leaderboard`/`Next Question`/`To the Podium`, `Wrap It Up`) emitting `host:next`; server `autoAdvance` setting still works independently.
+
+2. **Player Screens**
+   - `PlayerGameScreens` handles mobile-first countdown, question, result, leaderboard, and podium/ended screens.
+   - Question taps optimistically lock the UI (`markAnsweredLocally`), play `answer-lock` sfx, call `navigator.vibrate(30)` when available, submit `answer:submit`, and display "Locked in! Waiting…" with loading Lottie; rejected `answer:ack` messages are surfaced politely. Results show full-screen green/red color wash, check/cross Lottie, counting `+points` via NumberFlow, streak fire Lottie + multiplier badge, correct-answer card, and confetti burst on correct; leaderboards highlight "you" with rank-change callouts; final screens show placement, score, and top-3 podium.
+
+3. **Synced Timing & Reduced Motion**
+   - `useServerClock` + `useCountdownRemaining` drive countdown and timer screens with server-clock epoch timestamps via `requestAnimationFrame`. `CountdownScreen` exposes `data-remaining-ms` for the e2e sync check (observed spread < 100ms across host + 2 browser devices).
+   - All motion-heavy screens respect `prefers-reduced-motion`: GSAP timelines degrade to fades, confetti is suppressed, word/tile staggers collapse to fades, and Lottie animations don't autoplay/loop.
+
+4. **Global Route Transitions & Parallax**
+   - Added `app/template.tsx` route transition (spring slide/fade + `transform`-only sun color wipe, disabled under reduced motion) and pointer parallax on `FloatingShapes` landing shapes.
+   - Added `e2e/full-game.spec.ts`: 2-question UI-created quiz hosted in browser, 2 browser players + 5 Socket.IO bots, verifying synced countdown, locked-in state, correct/wrong results, streak ×2, leaderboard, podium, and ENDED flow.

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowLeft, Home, ShieldAlert } from "lucide-react";
-import { formatRoomCode, type RoomPhase } from "@quizblast/shared";
+import { formatRoomCode } from "@quizblast/shared";
 import { useServerClock } from "@/lib/clock";
 import { clearPlayerSession, getPlayerSession, type PlayerSession } from "@/lib/session";
 import { useRoomStore } from "@/lib/store";
@@ -13,8 +13,8 @@ import { useRoomRejoin } from "@/lib/useRoomRejoin";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { PlayerGameScreens } from "./PlayerGameScreens";
 import { PlayerLobby } from "./PlayerLobby";
-import { PlayerGameStub } from "./PlayerGameStub";
 
 export function PlayerRoomClient({ code }: { code: string }) {
   const router = useRouter();
@@ -33,7 +33,7 @@ export function PlayerRoomClient({ code }: { code: string }) {
   });
 
   // Sync server clock on connect for synced countdowns (§7.3)
-  useServerClock();
+  const clock = useServerClock();
 
   const phase = useRoomStore((s) => s.phase);
   const connected = useRoomStore((s) => s.connected);
@@ -185,7 +185,7 @@ export function PlayerRoomClient({ code }: { code: string }) {
 
   return (
     <>
-      <PlayerGameStub phase={phase as RoomPhase} />
+      <PlayerGameScreens offsetMs={clock.offsetMs} code={code} />
       {!connected ? <ReconnectOverlay /> : null}
     </>
   );

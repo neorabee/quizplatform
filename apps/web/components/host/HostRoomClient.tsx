@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
-import type { RoomPhase } from "@quizblast/shared";
 import { useServerClock } from "@/lib/clock";
 import { getHostToken } from "@/lib/owner";
 import { useRoomStore } from "@/lib/store";
@@ -12,7 +11,7 @@ import { useRoomRejoin } from "@/lib/useRoomRejoin";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { HostGameStub } from "./HostGameStub";
+import { HostGameScreens } from "./HostGameScreens";
 import { HostLobby } from "./HostLobby";
 
 export function HostRoomClient({ code }: { code: string }) {
@@ -30,7 +29,7 @@ export function HostRoomClient({ code }: { code: string }) {
   });
 
   // Keep the synced server clock warm while hosting (§7.3)
-  useServerClock();
+  const clock = useServerClock();
 
   const phase = useRoomStore((s) => s.phase);
   const connected = useRoomStore((s) => s.connected);
@@ -102,7 +101,7 @@ export function HostRoomClient({ code }: { code: string }) {
 
   return (
     <>
-      <HostGameStub phase={phase as RoomPhase} code={code} />
+      <HostGameScreens offsetMs={clock.offsetMs} />
       {!connected ? <HostReconnectBanner /> : null}
     </>
   );

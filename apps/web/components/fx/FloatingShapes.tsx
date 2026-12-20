@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useEffect } from "react";
+import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useReducedMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
@@ -74,14 +75,99 @@ const FLOATING_SHAPES = [
     pos: "top-12 left-[6%]",
     rot: -12,
     dur: 6.5,
+    depth: 22,
   },
-  { shape: "diamond" as const, color: "text-sky", pos: "top-20 right-[8%]", rot: 14, dur: 7.4 },
-  { shape: "circle" as const, color: "text-sun", pos: "bottom-20 left-[9%]", rot: 6, dur: 8.2 },
-  { shape: "square" as const, color: "text-lime", pos: "bottom-16 right-[7%]", rot: -10, dur: 7.0 },
+  {
+    shape: "diamond" as const,
+    color: "text-sky",
+    pos: "top-20 right-[8%]",
+    rot: 14,
+    dur: 7.4,
+    depth: -28,
+  },
+  {
+    shape: "circle" as const,
+    color: "text-sun",
+    pos: "bottom-20 left-[9%]",
+    rot: 6,
+    dur: 8.2,
+    depth: 30,
+  },
+  {
+    shape: "square" as const,
+    color: "text-lime",
+    pos: "bottom-16 right-[7%]",
+    rot: -10,
+    dur: 7.0,
+    depth: -20,
+  },
 ];
+
+function FloatingShapeItem({
+  item,
+  idx,
+  reduced,
+  pointerX,
+  pointerY,
+}: {
+  item: (typeof FLOATING_SHAPES)[number];
+  idx: number;
+  reduced: boolean;
+  pointerX: MotionValue<number>;
+  pointerY: MotionValue<number>;
+}) {
+  const parallaxX = useTransform(pointerX, [-0.5, 0.5], [-item.depth, item.depth]);
+  const parallaxY = useTransform(pointerY, [-0.5, 0.5], [-item.depth * 0.7, item.depth * 0.7]);
+
+  return (
+    <motion.div
+      style={{ x: reduced ? 0 : parallaxX, y: reduced ? 0 : parallaxY }}
+      className={cn("absolute opacity-85", item.pos, item.color)}
+    >
+      <motion.div
+        initial={{ rotate: item.rot }}
+        animate={
+          reduced
+            ? { rotate: item.rot }
+            : {
+                y: [0, idx % 2 === 0 ? -14 : 14, 0],
+                rotate: [item.rot, item.rot + (idx % 2 === 0 ? 8 : -8), item.rot],
+              }
+        }
+        transition={{
+          duration: item.dur,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      >
+        <AnswerShapeIcon shape={item.shape} className="h-12 w-12 md:h-16 md:w-16" />
+      </motion.div>
+    </motion.div>
+  );
+}
 
 export function FloatingShapes({ className }: { className?: string }) {
   const reduced = useReducedMotionPreference();
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothX = useSpring(pointerX, { stiffness: 120, damping: 24, mass: 0.5 });
+  const smoothY = useSpring(pointerY, { stiffness: 120, damping: 24, mass: 0.5 });
+
+  useEffect(() => {
+    if (reduced) {
+      pointerX.set(0);
+      pointerY.set(0);
+      return;
+    }
+    const onMove = (event: PointerEvent) => {
+      const nx = event.clientX / Math.max(1, window.innerWidth) - 0.5;
+      const ny = event.clientY / Math.max(1, window.innerHeight) - 0.5;
+      pointerX.set(nx);
+      pointerY.set(ny);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [reduced, pointerX, pointerY]);
 
   return (
     <div
@@ -89,26 +175,14 @@ export function FloatingShapes({ className }: { className?: string }) {
       className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
     >
       {FLOATING_SHAPES.map((item, idx) => (
-        <motion.div
+        <FloatingShapeItem
           key={item.shape}
-          className={cn("absolute opacity-85", item.pos, item.color)}
-          initial={{ rotate: item.rot, y: 0 }}
-          animate={
-            reduced
-              ? { rotate: item.rot, y: 0 }
-              : {
-                  y: [0, idx % 2 === 0 ? -14 : 14, 0],
-                  rotate: [item.rot, item.rot + (idx % 2 === 0 ? 8 : -8), item.rot],
-                }
-          }
-          transition={{
-            duration: item.dur,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          <AnswerShapeIcon shape={item.shape} className="h-12 w-12 md:h-16 md:w-16" />
-        </motion.div>
+          item={item}
+          idx={idx}
+          reduced={reduced}
+          pointerX={smoothX}
+          pointerY={smoothY}
+        />
       ))}
     </div>
   );
