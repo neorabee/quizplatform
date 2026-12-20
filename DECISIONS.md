@@ -70,3 +70,18 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 4. **Bot Simulator (`scripts/bots.ts`)**
    - Supports `pnpm bots -- --code <6-digits> --count <N>` to join a live room, and `pnpm bots -- --demo --count <N>` to create a demo 5-question quiz, host the room, drive transitions, and finish a full headless game with N bots.
+
+## Phase 4 — Host: Quiz Creator and Library
+
+1. **Host Identity & Room Handoff**
+   - Host identity uses a random `ownerKey` persisted in `localStorage` under `quizblast:ownerKey`. Host room tokens are stored under `quizblast:host:<code>`.
+   - "Host This" (in both the creator and library) saves the quiz, connects the shared Socket.IO client, emits `room:create`, stores `hostToken`, and routes to `/host/[code]` where the host rejoins with `hostToken`.
+   - Server base URL comes from `NEXT_PUBLIC_SERVER_URL` with default `http://localhost:4000`.
+
+2. **Creator Ergonomics**
+   - `/host/new` uses `@dnd-kit/core` + `@dnd-kit/sortable` for drag-and-drop (and keyboard) question reordering, Zod validation via `QuizCreateSchema`, an animated player-preview phone mock, and debounced `localStorage` autosave (`quizblast:draft:new` for new quizzes, `quizblast:draft:<quizId>` when editing via `?edit=<quizId>`).
+   - Default new questions have 4 answer slots (removable down to 2, addable up to 4), single-choice marking via colored shape buttons, and a 5–120s answer clock slider (step 5s).
+   - Deleting from `/host/library` uses an inline two-step confirmation rather than `window.confirm`, and `/host/library` handles empty state with `img/empty-quizzes.svg` plus a geometric fallback when the asset is absent.
+
+3. **Shared Package Resolution in Next.js**
+   - `apps/web/next.config.ts` sets webpack `resolve.extensionAlias` mapping `.js` imports to `.ts`/`.tsx` so `transpilePackages: ["@quizblast/shared"]` resolves NodeNext-style `.js` relative imports inside the shared package during both dev and production builds.

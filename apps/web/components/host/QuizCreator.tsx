@@ -1,0 +1,565 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, Plus, Rocket, Save, X } from "lucide-react";
+import {
+  QuizCreateSchema,
+  SOCKET_EVENTS,
+  type Quiz,
+  type QuizCreateInput,
+  type RoomCreateAck,
+} from "@quizblast/shared";
+import { createQuiz, getQuiz, updateQuiz } from "@/lib/api";
+import {
+  clearDraft,
+  draftStorageKey,
+  getOwnerKey,
+  readDraft,
+  setHostToken,
+  writeDraft,
+} from "@/lib/owner";
+import { emitWithAck, ensureSocketConnected, getSocketClient } from "@/lib/socket";
+import { sound } from "@/lib/sound";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { LottieSlot } from "@/components/fx/LottieSlot";
+import { QuestionEditorCard, type DraftQuestion } from "./QuestionEditorCard";
+import { QuizPreviewCard } from "./QuizPreviewCard";
+
+interface StoredDraft {
+  title: string;
+  questions: DraftQuestion[];
+  quizId?: string | null;
+  updatedAt?: number;
+}
+
+function makeId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? `q_${crypto.randomUUID()}`
+    : `q_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+}
+
+function createEmptyQuestion(): DraftQuestion {
+  return {
+    id: makeId(),
+    text: "",
+    options: ["", "", "", ""],
+    correctIndex: 0,
+    timeLimitS: 20,
+  };
+}
+
+function isValidStoredDraft(value: unknown): value is StoredDraft {
+  if (!value || typeof value !== "object") return false;
+  const draft = value as Partial<StoredDraft>;
+  if (typeof draft.title !== "string") return false;
+  if (!Array.isArray(draft.questions)) return false;
+  return draft.questions.every((q) => {
+    if (!q || typeof q !== "object") return false;
+    const item = q as Partial<DraftQuestion>;
+    return (
+      typeof item.id === "string" &&
+      typeof item.text === "string" &&
+      Array.isArray(item.options) &&
+      item.options.length >= 2 &&
+      item.options.every((o) => typeof o === "string") &&
+      typeof item.correctIndex === "number" &&
+      typeof item.timeLimitS === "number"
+    );
+  });
+}
+
+type DraftStatus = "idle" | "restored" | "saving" | "saved";
+
+export function QuizCreator() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editParam = searchParams.get("edit");
+
+  const [title, setTitle] = useState("");
+  const [questions, setQuestions] = useState<DraftQuestion[]>([]);
+  const [quizId, setQuizId] = useState<string | null>(editParam);
+  const [ready, setReady] = useState(false);
+  const [loadingRemote, setLoadingRemote] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>("idle");
+  const [saving, setSaving] = useState(false);
+  const [hosting, setHosting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [attemptedSave, setAttemptedSave] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
+
+  const didInitRef = useRef(false);
+
+  // Hydrate from autosaved draft or remote quiz
+  useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
+
+    const ownerKey = getOwnerKey();
+    const key = draftStorageKey(editParam);
+    const stored = readDraft<StoredDraft>(key);
+
+    if (stored && isValidStoredDraft(stored)) {
+      setTitle(stored.title);
+      setQuestions(stored.questions);
+      setQuizId(stored.quizId ?? editParam);
+      setDraftStatus("restored");
+      setReady(true);
+      return;
+    }
+
+    if (editParam) {
+      setQuizId(editParam);
+      setLoadingRemote(true);
+      void getQuiz(editParam, ownerKey)
+        .then((quiz) => {
+          setTitle(quiz.title);
+          setQuestions(
+            quiz.questions.map((q) => ({
+              id: q.id || makeId(),
+              text: q.text,
+              options: q.options.length >= 2 ? [...q.options] : [...q.options, ""],
+              correctIndex: Math.max(
+                0,
+                Math.min(q.correct[0] ?? 0, Math.max(0, q.options.length - 1)),
+              ),
+              timeLimitS: q.timeLimitS,
+            })),
+          );
+          setDraftStatus("idle");
+          setReady(true);
+        })
+        .catch((err: unknown) => {
+          setLoadError(err instanceof Error ? err.message : "Couldn't load that quiz.");
+        })
+        .finally(() => setLoadingRemote(false));
+      return;
+    }
+
+    setQuestions([createEmptyQuestion()]);
+    setReady(true);
+  }, [editParam]);
+
+  // Autosave draft with debounce
+  useEffect(() => {
+    if (!ready) return;
+    setDraftStatus("saving");
+    const timer = setTimeout(() => {
+      writeDraft(draftStorageKey(quizId), {
+        title,
+        questions,
+        quizId,
+        updatedAt: Date.now(),
+      } satisfies StoredDraft);
+      setDraftStatus("saved");
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [ready, title, questions, quizId]);
+
+  useEffect(() => {
+    setPreviewIndex((idx) => Math.min(idx, Math.max(0, questions.length - 1)));
+  }, [questions.length]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const totalSeconds = useMemo(
+    () => questions.reduce((sum, q) => sum + q.timeLimitS + 3, 0),
+    [questions],
+  );
+
+  const safePreviewIndex = Math.min(previewIndex, Math.max(0, questions.length - 1));
+  const previewQuestion = questions[safePreviewIndex] ?? null;
+
+  const updateQuestion = (id: string, patch: Partial<DraftQuestion>) => {
+    setAttemptedSave(false);
+    setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+  };
+
+  const addQuestion = () => {
+    const next = createEmptyQuestion();
+    setQuestions((prev) => [...prev, next]);
+    setPreviewIndex(questions.length);
+    sound.play("join-pop", 0.5);
+  };
+
+  const deleteQuestion = (id: string) => {
+    setQuestions((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((q) => q.id !== id);
+    });
+    sound.play("whoosh", 0.4);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setQuestions((prev) => {
+      const oldIndex = prev.findIndex((q) => q.id === active.id);
+      const newIndex = prev.findIndex((q) => q.id === over.id);
+      if (oldIndex < 0 || newIndex < 0) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
+  };
+
+  const validateDraft = (): { data: QuizCreateInput | null; error: string | null } => {
+    const ownerKey = getOwnerKey() || "owner_local_fallback";
+    const payload: QuizCreateInput = {
+      ownerKey,
+      title: title.trim(),
+      questions: questions.map((q) => ({
+        type: "mcq",
+        text: q.text.trim(),
+        timeLimitS: q.timeLimitS,
+        options: q.options.map((o) => o.trim()),
+        correct: [q.correctIndex],
+      })),
+    };
+
+    const parsed = QuizCreateSchema.safeParse(payload);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      if (!issue) {
+        return { data: null, error: "Double-check your quiz and try again." };
+      }
+      const path = issue.path;
+      let message: string = issue.message;
+
+      if (path[0] === "title") {
+        message = "Give your quiz a bold title first.";
+      } else if (path[0] === "questions" && typeof path[1] === "number") {
+        const qNum = path[1] + 1;
+        if (path[2] === "text") {
+          message = `Question ${qNum}: write the question before launching.`;
+        } else if (path[2] === "options" && typeof path[3] === "number") {
+          message = `Question ${qNum}: answer slot ${path[3] + 1} is empty — fill it or remove it.`;
+        } else if (path[2] === "correct") {
+          message = `Question ${qNum}: mark which answer is right.`;
+        } else {
+          message = `Question ${qNum}: ${issue.message}`;
+        }
+      } else if (path[0] === "questions") {
+        message = "Add at least one question to forge this quiz.";
+      }
+
+      return { data: null, error: message };
+    }
+    return { data: parsed.data, error: null };
+  };
+
+  const persistQuiz = async (): Promise<Quiz | null> => {
+    setError(null);
+    setSuccess(null);
+    setAttemptedSave(true);
+
+    const validation = validateDraft();
+    if (!validation.data) {
+      setError(validation.error ?? "Double-check your questions and try again.");
+      return null;
+    }
+
+    setSaving(true);
+    try {
+      const ownerKey = getOwnerKey();
+      const input = validation.data;
+      const saved = quizId
+        ? await updateQuiz(quizId, ownerKey, {
+            title: input.title,
+            questions: input.questions,
+          })
+        : await createQuiz({ ...input, ownerKey });
+
+      if (!quizId) {
+        clearDraft(draftStorageKey(null));
+        setQuizId(saved.id);
+        router.replace(`/host/new?edit=${encodeURIComponent(saved.id)}`, { scroll: false });
+      }
+      clearDraft(draftStorageKey(saved.id));
+      setDraftStatus("saved");
+      setAttemptedSave(false);
+      return saved;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save the quiz. Try again?");
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveToLibrary = async () => {
+    if (saving || hosting) return;
+    const saved = await persistQuiz();
+    if (saved) {
+      setSuccess("Saved to your vault! Ready whenever you are.");
+    }
+  };
+
+  const handleHostThis = async () => {
+    if (saving || hosting) return;
+    const saved = await persistQuiz();
+    if (!saved) return;
+
+    setHosting(true);
+    try {
+      const socket = getSocketClient();
+      await ensureSocketConnected(socket);
+      const ack = await emitWithAck<RoomCreateAck>(socket, SOCKET_EVENTS.ROOM_CREATE, {
+        quizId: saved.id,
+        ownerKey: getOwnerKey(),
+        settings: { autoAdvance: false, showLeaderboardEachRound: true },
+      });
+      if (!ack.ok) {
+        throw new Error(ack.error.message);
+      }
+      setHostToken(ack.code, ack.hostToken);
+      clearDraft(draftStorageKey(saved.id));
+      router.push(`/host/${ack.code}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't open the room. Try again?");
+    } finally {
+      setHosting(false);
+    }
+  };
+
+  const busy = saving || hosting;
+
+  return (
+    <div className="min-h-screen bg-paper">
+      <header className="border-b-4 border-ink bg-violet px-4 py-4 text-paper md:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 md:gap-4">
+            <Link
+              href="/host/library"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border-[3px] border-ink bg-paper px-3.5 py-2 font-display text-sm tracking-wider text-ink uppercase"
+              style={{ boxShadow: "3px 3px 0px var(--ink)" }}
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
+              Vault
+            </Link>
+            <h1 className="font-display text-3xl tracking-tight md:text-4xl">Quiz Forge</h1>
+            <Badge
+              tone={draftStatus === "saved" || draftStatus === "restored" ? "lime" : "sun"}
+              tilt={-2}
+            >
+              {draftStatus === "restored"
+                ? "Draft restored"
+                : draftStatus === "saving"
+                  ? "Saving draft…"
+                  : draftStatus === "saved"
+                    ? "Draft saved locally"
+                    : "Autosave armed"}
+            </Badge>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="paper"
+              size="md"
+              onClick={() => void handleSaveToLibrary()}
+              disabled={busy || !ready}
+            >
+              <Save className="h-5 w-5" strokeWidth={2.75} />
+              {saving && !hosting ? "Saving…" : "Save to Vault"}
+            </Button>
+            <Button
+              variant="sun"
+              size="md"
+              onClick={() => void handleHostThis()}
+              disabled={busy || !ready}
+            >
+              <Rocket className="h-5 w-5" strokeWidth={2.75} />
+              {hosting ? "Opening Room…" : "Host This"}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
+        {loadError ? (
+          <Card tone="paper" className="mx-auto max-w-xl text-center">
+            <h2 className="font-display text-3xl">That quiz slipped away.</h2>
+            <p className="mt-2 font-bold text-ink/80">{loadError}</p>
+            <div className="mt-5 flex justify-center">
+              <Link href="/host/library">
+                <Button variant="sun" size="md">
+                  Back to the Vault
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        ) : !ready || loadingRemote ? (
+          <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border-4 border-ink bg-paper p-8">
+            <LottieSlot name="loading-dots" size={72} />
+            <p className="font-display text-2xl">Loading the forge…</p>
+          </div>
+        ) : (
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-6">
+              <Card tone="sun" tilt={-1} className="p-4 md:p-6">
+                <Input
+                  label="Quiz title"
+                  value={title}
+                  onChange={(e) => {
+                    setAttemptedSave(false);
+                    setTitle(e.target.value);
+                  }}
+                  maxLength={120}
+                  placeholder="Name your masterpiece…"
+                  className="font-display text-2xl md:text-3xl"
+                />
+                <p className="mt-3 text-sm font-bold text-ink/75">
+                  {questions.length} {questions.length === 1 ? "question" : "questions"} on deck ·
+                  roughly {Math.round(totalSeconds / 60)} min of chaos
+                </p>
+              </Card>
+
+              <AnimatePresence mode="popLayout">
+                {error ? (
+                  <motion.div
+                    key="error-banner"
+                    role="alert"
+                    initial={{ opacity: 0, scale: 0.95, rotate: -1 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                    className="flex items-start justify-between gap-3 rounded-2xl border-4 border-ink bg-wrong p-4 font-bold text-paper"
+                    style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+                  >
+                    <span>{error}</span>
+                    <button
+                      type="button"
+                      onClick={() => setError(null)}
+                      aria-label="Dismiss error"
+                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-paper"
+                    >
+                      <X className="h-4 w-4" strokeWidth={3} />
+                    </button>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {success ? (
+                  <motion.div
+                    key="success-banner"
+                    role="status"
+                    initial={{ opacity: 0, scale: 0.95, rotate: 1 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-4 border-ink bg-lime p-4 font-bold text-ink"
+                    style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+                  >
+                    <span>{success}</span>
+                    <Link href="/host/library" className="underline">
+                      Open the Vault →
+                    </Link>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={questions.map((q) => q.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-6">
+                    <AnimatePresence initial={false}>
+                      {questions.map((question, idx) => (
+                        <QuestionEditorCard
+                          key={question.id}
+                          question={question}
+                          index={idx}
+                          canDelete={questions.length > 1}
+                          highlightEmpty={attemptedSave}
+                          onFocusCard={() => setPreviewIndex(idx)}
+                          onChange={(patch) => updateQuestion(question.id, patch)}
+                          onDelete={() => deleteQuestion(question.id)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                </SortableContext>
+              </DndContext>
+
+              <motion.div
+                layout
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ type: "spring", stiffness: 420, damping: 24 }}
+              >
+                <Button
+                  variant="lime"
+                  size="lg"
+                  onClick={addQuestion}
+                  className="w-full border-dashed"
+                >
+                  <Plus className="h-6 w-6" strokeWidth={3} />
+                  Add Another Question
+                </Button>
+              </motion.div>
+            </div>
+
+            <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+              <QuizPreviewCard
+                title={title}
+                question={previewQuestion}
+                questionIndex={safePreviewIndex}
+                totalQuestions={Math.max(1, questions.length)}
+                onPrev={() =>
+                  setPreviewIndex((idx) => Math.max(0, Math.min(idx, questions.length - 1) - 1))
+                }
+                onNext={() =>
+                  setPreviewIndex((idx) =>
+                    Math.min(
+                      Math.max(0, questions.length - 1),
+                      Math.min(idx, questions.length - 1) + 1,
+                    ),
+                  )
+                }
+              />
+
+              <Card tone="sky" tilt={1} className="p-4">
+                <h2 className="font-display text-lg uppercase">Forge tips</h2>
+                <ul className="mt-2 space-y-1.5 text-sm font-bold text-ink/85">
+                  <li>• Tap a colored shape to pick the right answer.</li>
+                  <li>• Grab the yellow handle to drag questions into order.</li>
+                  <li>• Every keystroke autosaves to this browser.</li>
+                </ul>
+              </Card>
+            </aside>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,129 @@
+import {
+  RoomCheckResultSchema,
+  QuizSchema,
+  type Quiz,
+  type QuizCreateInput,
+  type QuizQuestionInput,
+  type QuizUpdateInput,
+  type RoomCheckResult,
+} from "@quizblast/shared";
+import { z } from "zod";
+import { getServerUrl } from "./config";
+
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+
+  constructor(code: string, message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${getServerUrl()}${path}`, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError(
+      "network_error",
+      "Couldn't reach the quiz server. Is it running on port 4000?",
+      0,
+    );
+  }
+
+  const text = await res.text();
+  let json: unknown = null;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+  }
+
+  if (!res.ok) {
+    const errObj =
+      json && typeof json === "object" ? (json as { code?: string; message?: string }) : {};
+    throw new ApiError(
+      errObj.code ?? "request_failed",
+      errObj.message ?? `Request failed with status ${res.status}`,
+      res.status,
+    );
+  }
+
+  return json as T;
+}
+
+const QuizListResponseSchema = z.object({
+  quizzes: z.array(QuizSchema),
+});
+
+export async function listQuizzes(ownerKey: string): Promise<Quiz[]> {
+  const data = await apiFetch<unknown>(`/quizzes?ownerKey=${encodeURIComponent(ownerKey)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  return QuizListResponseSchema.parse(data).quizzes;
+}
+
+export async function getQuiz(id: string, ownerKey: string): Promise<Quiz> {
+  const data = await apiFetch<unknown>(
+    `/quizzes/${encodeURIComponent(id)}?ownerKey=${encodeURIComponent(ownerKey)}`,
+    { method: "GET", cache: "no-store" },
+  );
+  return QuizSchema.parse(data);
+}
+
+export async function createQuiz(input: QuizCreateInput): Promise<Quiz> {
+  const data = await apiFetch<unknown>("/quizzes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return QuizSchema.parse(data);
+}
+
+export async function updateQuiz(
+  id: string,
+  ownerKey: string,
+  input: QuizUpdateInput,
+): Promise<Quiz> {
+  const data = await apiFetch<unknown>(`/quizzes/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify({ ...input, ownerKey }),
+  });
+  return QuizSchema.parse(data);
+}
+
+export async function deleteQuiz(id: string, ownerKey: string): Promise<void> {
+  await apiFetch<{ deleted: boolean }>(
+    `/quizzes/${encodeURIComponent(id)}?ownerKey=${encodeURIComponent(ownerKey)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function duplicateQuiz(id: string, ownerKey: string): Promise<Quiz> {
+  const data = await apiFetch<unknown>(`/quizzes/${encodeURIComponent(id)}/duplicate`, {
+    method: "POST",
+    body: JSON.stringify({ ownerKey }),
+  });
+  return QuizSchema.parse(data);
+}
+
+export async function checkRoomCode(code: string): Promise<RoomCheckResult> {
+  const data = await apiFetch<unknown>(`/rooms/${encodeURIComponent(code)}/check`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  return RoomCheckResultSchema.parse(data);
+}
+
+export type { QuizQuestionInput };
