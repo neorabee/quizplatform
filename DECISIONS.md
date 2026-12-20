@@ -85,3 +85,23 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 3. **Shared Package Resolution in Next.js**
    - `apps/web/next.config.ts` sets webpack `resolve.extensionAlias` mapping `.js` imports to `.ts`/`.tsx` so `transpilePackages: ["@quizblast/shared"]` resolves NodeNext-style `.js` relative imports inside the shared package during both dev and production builds.
+
+## Phase 5 — Join Flow and Lobby
+
+1. **Extra `game:podium` Event**
+   - Added `game:podium` (carrying the same podium/leaderboard/stats payload as `game:ended`) to the shared events/schema and server broadcaster so clients can render the PODIUM phase before the host advances to ENDED. Rejoin snapshots during PODIUM also include the podium payload.
+   - `leaderboard:update` is emitted when the room actually enters LEADERBOARD (not immediately after `question:result`), keeping QUESTION_RESULT and LEADERBOARD screens unambiguously distinct on every client.
+
+2. **Web Socket Store & Clock Sync**
+   - `lib/store.ts` is a Zustand store synced from `room:state` plus every server event; `lib/roomEvents.ts` wires one shared Socket.IO client and validates every incoming payload with the shared Zod schemas.
+   - `useRoomRejoin` re-emits `room:rejoin` on initial mount and on every Socket.IO reconnect (`connect` event), so dropped sockets rebind the participant's new socket id and receive a fresh `room:state` snapshot.
+   - `lib/clock.ts` sends 5 sequential `time:ping`s on connect and every 30s, selects the lowest-RTT sample, computes `offset = serverNow + rtt/2 - receiveTime`, and exposes `useCountdownRemaining` driven by `requestAnimationFrame`.
+
+3. **Join Flow & Lobby UX**
+   - Landing validates 6-digit codes through `GET /rooms/:code/check` before routing to `/join/[code]`; `/join/[code]` picks a nickname + DiceBear sticker avatar and calls `room:join`, saving `{ playerId, reconnectToken, name, avatarSeed, role }` in `localStorage` under `quizblast:player:<code>` before navigating to `/play/[code]`.
+   - Refreshing `/play/[code]` reads that stored session and emits `room:rejoin`, restoring the lobby seamlessly without re-entering the code or name.
+   - Host lobby shows the pulsing code, QR code (`qrcode.react` → `${origin}/join/<code>`), NumberFlow player counter, animated player pops with `join-pop` sounds, lobby music loop, Start button, and live `host:settings` toggles for auto-advance and per-round leaderboard.
+   - Client-side nickname validation enforces 1–20 chars and a safe charset; duplicate names are resolved server-side (`Sam` → `Sam 2`).
+
+4. **Playwright Setup for Browser QA**
+   - Installed `@playwright/test` + Chromium and added `playwright.config.ts` (starts server + web dev servers) and `e2e/lobby.spec.ts`, verifying the full create → host → 2-player join → duplicate rename → refresh-rejoin flow.

@@ -14,10 +14,12 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
+    "e2e": "playwright test",
     "bots": "tsx scripts/bots.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
+    "@playwright/test": "^1.66.1",
     "@quizblast/shared": "workspace:*",
     "concurrently": "^9.1.2",
     "eslint": "^9.21.0",

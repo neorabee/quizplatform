@@ -27,6 +27,7 @@ export const SOCKET_EVENTS = {
   LEADERBOARD_UPDATE: "leaderboard:update",
   GAME_PAUSED: "game:paused",
   GAME_RESUMED: "game:resumed",
+  GAME_PODIUM: "game:podium",
   GAME_ENDED: "game:ended",
   PLAYER_KICKED: "player:kicked",
   ERROR: "error",

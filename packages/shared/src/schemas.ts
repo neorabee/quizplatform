@@ -382,6 +382,9 @@ export const GameEndedPayloadSchema = z.object({
 });
 export type GameEndedPayload = z.infer<typeof GameEndedPayloadSchema>;
 
+export const GamePodiumPayloadSchema = GameEndedPayloadSchema;
+export type GamePodiumPayload = GameEndedPayload;
+
 export const ErrorPayloadSchema = z.object({
   code: z.string(),
   message: z.string(),

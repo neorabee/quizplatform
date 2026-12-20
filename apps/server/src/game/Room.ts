@@ -69,6 +69,7 @@ export interface RoomEventMap {
   "leaderboard:update": LeaderboardUpdatePayload;
   "game:paused": GamePausedPayload;
   "game:resumed": GameResumedPayload;
+  "game:podium": GameEndedPayload;
   "game:ended": GameEndedPayload;
   "player:kicked": { playerId: string; socketId?: string | null };
   "room:ended_disposed": { reason: string };
@@ -756,6 +757,7 @@ export class Room {
     this.clearAutoAdvanceTimer();
     this.recomputeRanks(false);
     this.transitionTo("PODIUM");
+    this.emit("game:podium", this.buildGameEndedPayload());
   }
 
   private enterEnded(): void {
@@ -1120,7 +1122,10 @@ export class Room {
       answeredIds: this.getProgress().answeredIds,
       lastResult: this.lastResult,
       leaderboard: { top: this.getPlayerSummaries() },
-      ended: this.phase === "ENDED" ? this.buildGameEndedPayload() : undefined,
+      ended:
+        this.phase === "ENDED" || this.phase === "PODIUM"
+          ? this.buildGameEndedPayload()
+          : undefined,
     };
   }
 
@@ -1166,7 +1171,10 @@ export class Room {
             }
           : undefined,
       leaderboard: this.getLeaderboardForParticipant(playerId),
-      ended: this.phase === "ENDED" ? this.buildGameEndedPayload() : undefined,
+      ended:
+        this.phase === "ENDED" || this.phase === "PODIUM"
+          ? this.buildGameEndedPayload()
+          : undefined,
       you: p
         ? {
             playerId: p.id,

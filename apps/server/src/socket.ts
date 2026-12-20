@@ -129,8 +129,6 @@ function attachRoomBroadcaster(io: SocketIOServer, room: Room): void {
             });
           }
         }
-        // Push updated leaderboard right after the result lands
-        broadcastLeaderboard(io, room);
         break;
       }
       case "leaderboard:update": {
@@ -143,6 +141,10 @@ function attachRoomBroadcaster(io: SocketIOServer, room: Room): void {
       }
       case "game:resumed": {
         io.to(code).emit(SOCKET_EVENTS.GAME_RESUMED, event.payload);
+        break;
+      }
+      case "game:podium": {
+        io.to(code).emit(SOCKET_EVENTS.GAME_PODIUM, event.payload);
         break;
       }
       case "game:ended": {
