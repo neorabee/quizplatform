@@ -70,14 +70,15 @@ export interface RoomEventMap {
   "game:paused": GamePausedPayload;
   "game:resumed": GameResumedPayload;
   "game:ended": GameEndedPayload;
-  "player:kicked": { playerId: string };
+  "player:kicked": { playerId: string; socketId?: string | null };
   "room:ended_disposed": { reason: string };
 }
 
-export type RoomEventListener = <K extends keyof RoomEventMap>(
-  type: K,
-  payload: RoomEventMap[K],
-) => void;
+export type RoomEvent = {
+  [K in keyof RoomEventMap]: { type: K; payload: RoomEventMap[K] };
+}[keyof RoomEventMap];
+
+export type RoomEventListener = (event: RoomEvent) => void;
 
 export interface RoomInitOptions {
   code: string;
@@ -202,7 +203,7 @@ export class Room {
   }
 
   private emit<K extends keyof RoomEventMap>(type: K, payload: RoomEventMap[K]): void {
-    this.onEvent?.(type, payload);
+    this.onEvent?.({ type, payload } as RoomEvent);
   }
 
   private touch(): void {
@@ -489,9 +490,10 @@ export class Room {
     if (participant.socketId) {
       this.socketToParticipantId.delete(participant.socketId);
     }
+    const kickedSocketId = participant.socketId;
     this.participants.delete(playerId);
     this.recomputeRanks(false);
-    this.emit("player:kicked", { playerId });
+    this.emit("player:kicked", { playerId, socketId: kickedSocketId });
     this.emitLobbyUpdate();
 
     if (this.phase === "QUESTION_ACTIVE" && !this.paused) {
@@ -837,9 +839,9 @@ export class Room {
     this.remainingMsWhenPaused = undefined;
     void pausedDuration;
 
-    if (this.questionEndsAt !== null) {
-      this.emit("game:resumed", { endsAt: this.questionEndsAt });
-    }
+    const resumedEndsAt =
+      this.phase === "COUNTDOWN" ? (this.countdownEndsAt ?? now) : (this.questionEndsAt ?? now);
+    this.emit("game:resumed", { endsAt: resumedEndsAt });
 
     return true;
   }

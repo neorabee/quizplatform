@@ -13,13 +13,16 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bots": "tsx scripts/bots.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
+    "@quizblast/shared": "workspace:*",
     "concurrently": "^9.1.2",
     "eslint": "^9.21.0",
     "prettier": "^3.5.2",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.25.0",

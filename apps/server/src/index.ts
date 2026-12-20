@@ -1,11 +1,27 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import type { Pool } from "pg";
 import { registerHealthRoutes } from "./http/health.js";
+import { registerQuizRoutes } from "./http/quizzes.js";
+import { registerRoomRoutes } from "./http/rooms.js";
 import { attachSocketServer } from "./socket.js";
+import { MemoryQuizStore } from "./store/MemoryQuizStore.js";
+import { MemoryStore } from "./store/MemoryStore.js";
+import { PostgresQuizStore } from "./store/PostgresQuizStore.js";
+import { createDrizzleDb, createPostgresPool, ensurePostgresSchema } from "./db/client.js";
+import type { QuizStore } from "./store/QuizStore.js";
+import type { RoomStore } from "./store/RoomStore.js";
 
-export async function buildServer() {
+export interface BuildServerOptions {
+  quizStore?: QuizStore;
+  roomStore?: RoomStore;
+  logger?: boolean;
+  gcIntervalMs?: number;
+}
+
+export async function buildServer(options: BuildServerOptions = {}) {
   const app = Fastify({
-    logger: process.env.NODE_ENV !== "test",
+    logger: options.logger ?? process.env.NODE_ENV !== "test",
   });
 
   const allowedOrigins = process.env.CORS_ORIGIN
@@ -17,16 +33,52 @@ export async function buildServer() {
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   });
 
+  let pool: Pool | undefined;
+  let quizStore = options.quizStore;
+  if (!quizStore) {
+    if (process.env.DATABASE_URL) {
+      pool = createPostgresPool(process.env.DATABASE_URL);
+      await ensurePostgresSchema(pool);
+      quizStore = new PostgresQuizStore(createDrizzleDb(pool));
+    } else {
+      quizStore = new MemoryQuizStore();
+      if (options.logger !== false) {
+        app.log.warn(
+          "DATABASE_URL not set — using in-memory quiz store (quizzes reset on restart).",
+        );
+      }
+    }
+  }
+
+  const roomStore = options.roomStore ?? new MemoryStore();
+
   await registerHealthRoutes(app);
+  await registerQuizRoutes(app, quizStore);
+  await registerRoomRoutes(app, roomStore);
 
   await app.ready();
-  const io = attachSocketServer(app.server, allowedOrigins);
+  const io = attachSocketServer(app.server, allowedOrigins, { quizStore, roomStore });
+
+  const gcIntervalMs = options.gcIntervalMs ?? 60_000;
+  const gcTimer =
+    gcIntervalMs > 0
+      ? setInterval(() => {
+          void roomStore.gc();
+        }, gcIntervalMs)
+      : undefined;
+  gcTimer?.unref?.();
 
   app.addHook("onClose", async () => {
+    if (gcTimer) {
+      clearInterval(gcTimer);
+    }
     await io.close();
+    if (pool) {
+      await pool.end();
+    }
   });
 
-  return { app, io };
+  return { app, io, quizStore, roomStore };
 }
 
 async function start() {

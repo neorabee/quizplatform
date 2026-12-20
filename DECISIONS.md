@@ -51,3 +51,22 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **`RoomStore` & `MemoryStore`**
    - Live game state is behind `RoomStore` with an in-memory `MemoryStore` implementation plus TTL garbage collection for ended rooms (15 min) and idle hostless/empty rooms (30 min).
 
+## Phase 3 — Realtime Server (Socket.IO) + HTTP API
+
+1. **Realtime Transport & Auth**
+   - Socket.IO handlers live in `apps/server/src/socket.ts` attached to Fastify's HTTP server. Every incoming payload is validated with Zod from `@quizblast/shared`; malformed payloads are ignored/rejected.
+   - Host identity is bound to the socket by `room:create` (issuing `hostToken`) or `room:rejoin { hostToken }`; players/spectators by `room:join` / `room:rejoin { playerId, reconnectToken }`. Host-only controls reject sockets without the host binding.
+   - Per-socket token bucket rate limiter (capacity 60, 30 refills/sec) protects all state-changing events and emits `error { code: "rate_limited" }`.
+
+2. **Safe Broadcast Rules**
+   - `question:show` broadcasts only `PublicQuestion` (no `correct` field).
+   - `question:progress` sends `answeredIds` only to host/spectator sockets; players receive `{ answeredCount, totalPlayers }`.
+   - `question:result` sends full `perPlayer` rows to host/spectators and only `{ questionIndex, correct, distribution, you }` to each player.
+   - `leaderboard:update` is pushed right after every question result and again on entering the leaderboard phase, with `you` included only on player sockets.
+
+3. **Persistence (`Postgres + Drizzle` with dev fallback)**
+   - Drizzle schema and SQL migration (`apps/server/src/db/schema.ts`, `src/db/migrations/0000_init.sql`) define `quizzes`, `questions`, `games`, `game_players`, `game_answers`.
+   - When `DATABASE_URL` is set, `PostgresQuizStore` + `ensurePostgresSchema` are used automatically. When `DATABASE_URL` is unset (e.g., quick local dev/tests without Docker), the server falls back to `MemoryQuizStore` and logs a warning; no quiz functionality is blocked.
+
+4. **Bot Simulator (`scripts/bots.ts`)**
+   - Supports `pnpm bots -- --code <6-digits> --count <N>` to join a live room, and `pnpm bots -- --demo --count <N>` to create a demo 5-question quiz, host the room, drive transitions, and finish a full headless game with N bots.

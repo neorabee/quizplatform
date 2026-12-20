@@ -142,6 +142,64 @@ export const RoomJoinPayloadSchema = z.object({
 });
 export type RoomJoinPayload = z.infer<typeof RoomJoinPayloadSchema>;
 
+export const RoomCreateAckSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    code: RoomCodeSchema,
+    hostToken: z.string().min(1),
+    role: z.literal("host"),
+  }),
+  z.object({
+    ok: z.literal(false),
+    error: z.object({ code: z.string(), message: z.string() }),
+  }),
+]);
+export type RoomCreateAck = z.infer<typeof RoomCreateAckSchema>;
+
+export const RoomJoinAckSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    playerId: z.string().min(1),
+    reconnectToken: z.string().min(1),
+    role: ParticipantRoleSchema,
+    name: z.string().min(1),
+    avatarSeed: z.string().min(1),
+  }),
+  z.object({
+    ok: z.literal(false),
+    error: z.object({ code: z.string(), message: z.string() }),
+  }),
+]);
+export type RoomJoinAck = z.infer<typeof RoomJoinAckSchema>;
+
+export const RoomRejoinAckSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    role: z.enum(["host", "player", "spectator"]),
+  }),
+  z.object({
+    ok: z.literal(false),
+    error: z.object({ code: z.string(), message: z.string() }),
+  }),
+]);
+export type RoomRejoinAck = z.infer<typeof RoomRejoinAckSchema>;
+
+export const RoomCheckResultSchema = z.object({
+  exists: z.boolean(),
+  locked: z.boolean().optional(),
+  phase: RoomPhaseSchema.optional(),
+  quizTitle: z.string().optional(),
+  requiresPassword: z.boolean().optional(),
+  isPublic: z.boolean().optional(),
+  playerCount: z.number().int().min(0).optional(),
+});
+export type RoomCheckResult = z.infer<typeof RoomCheckResultSchema>;
+
+export const PlayerKickedPayloadSchema = z.object({
+  reason: z.string().default("kicked_by_host"),
+});
+export type PlayerKickedPayload = z.infer<typeof PlayerKickedPayloadSchema>;
+
 export const RoomRejoinPayloadSchema = z
   .object({
     code: RoomCodeSchema,

@@ -1,0 +1,199 @@
+import { randomUUID } from "node:crypto";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import type {
+  Quiz,
+  QuizCreateInput,
+  QuizQuestion,
+  QuizQuestionInput,
+  QuizUpdateInput,
+} from "@quizblast/shared";
+import type { DrizzleDb } from "../db/client.js";
+import { questions, quizzes } from "../db/schema.js";
+import type { QuizStore } from "./QuizStore.js";
+
+function toQuestionRows(
+  quizId: string,
+  inputs: QuizQuestionInput[],
+  existingIds?: Map<number, string>,
+): Array<typeof questions.$inferInsert> {
+  return inputs.map((q, idx) => ({
+    id: q.id ?? existingIds?.get(idx) ?? `q_${randomUUID().slice(0, 8)}`,
+    quizId,
+    position: idx,
+    type: q.type,
+    text: q.text,
+    imageUrl: q.imageUrl ?? null,
+    timeLimitS: q.timeLimitS,
+    options: [...q.options],
+    correct: Array.from(new Set(q.correct)).sort((a, b) => a - b),
+  }));
+}
+
+function mapRowsToQuiz(
+  quizRow: typeof quizzes.$inferSelect,
+  questionRows: Array<typeof questions.$inferSelect>,
+): Quiz {
+  const mappedQuestions: QuizQuestion[] = questionRows
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((q) => ({
+      id: q.id,
+      position: q.position,
+      type: q.type as QuizQuestion["type"],
+      text: q.text,
+      imageUrl: q.imageUrl,
+      timeLimitS: q.timeLimitS,
+      options: q.options,
+      correct: q.correct,
+    }));
+
+  return {
+    id: quizRow.id,
+    ownerKey: quizRow.ownerKey,
+    title: quizRow.title,
+    createdAt: quizRow.createdAt.toISOString(),
+    questions: mappedQuestions,
+  };
+}
+
+export class PostgresQuizStore implements QuizStore {
+  constructor(private readonly db: DrizzleDb) {}
+
+  private async loadQuestions(quizId: string) {
+    return this.db
+      .select()
+      .from(questions)
+      .where(eq(questions.quizId, quizId))
+      .orderBy(asc(questions.position));
+  }
+
+  async create(input: QuizCreateInput): Promise<Quiz> {
+    const id = `quiz_${randomUUID()}`;
+    const now = new Date();
+
+    const quiz = await this.db.transaction(async (tx) => {
+      const [quizRow] = await tx
+        .insert(quizzes)
+        .values({
+          id,
+          ownerKey: input.ownerKey,
+          title: input.title,
+          createdAt: now,
+        })
+        .returning();
+
+      const rows = toQuestionRows(id, input.questions);
+      if (rows.length > 0) {
+        await tx.insert(questions).values(rows);
+      }
+      const questionRows = await tx
+        .select()
+        .from(questions)
+        .where(eq(questions.quizId, id))
+        .orderBy(asc(questions.position));
+      return mapRowsToQuiz(quizRow!, questionRows);
+    });
+
+    return quiz;
+  }
+
+  async get(id: string): Promise<Quiz | undefined> {
+    const [quizRow] = await this.db.select().from(quizzes).where(eq(quizzes.id, id)).limit(1);
+    if (!quizRow) return undefined;
+    const questionRows = await this.loadQuestions(id);
+    return mapRowsToQuiz(quizRow, questionRows);
+  }
+
+  async getForOwner(id: string, ownerKey: string): Promise<Quiz | undefined> {
+    const [quizRow] = await this.db
+      .select()
+      .from(quizzes)
+      .where(and(eq(quizzes.id, id), eq(quizzes.ownerKey, ownerKey)))
+      .limit(1);
+    if (!quizRow) return undefined;
+    const questionRows = await this.loadQuestions(id);
+    return mapRowsToQuiz(quizRow, questionRows);
+  }
+
+  async listByOwner(ownerKey: string): Promise<Quiz[]> {
+    const quizRows = await this.db.select().from(quizzes).where(eq(quizzes.ownerKey, ownerKey));
+    if (quizRows.length === 0) return [];
+
+    quizRows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const ids = quizRows.map((q) => q.id);
+    const questionRows = await this.db
+      .select()
+      .from(questions)
+      .where(inArray(questions.quizId, ids))
+      .orderBy(asc(questions.position));
+
+    const byQuiz = new Map<string, Array<typeof questions.$inferSelect>>();
+    for (const row of questionRows) {
+      const list = byQuiz.get(row.quizId) ?? [];
+      list.push(row);
+      byQuiz.set(row.quizId, list);
+    }
+
+    return quizRows.map((quizRow) => mapRowsToQuiz(quizRow, byQuiz.get(quizRow.id) ?? []));
+  }
+
+  async update(id: string, ownerKey: string, input: QuizUpdateInput): Promise<Quiz | undefined> {
+    return this.db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(quizzes)
+        .where(and(eq(quizzes.id, id), eq(quizzes.ownerKey, ownerKey)))
+        .limit(1);
+      if (!existing) return undefined;
+
+      await tx
+        .update(quizzes)
+        .set({ title: input.title ?? existing.title })
+        .where(eq(quizzes.id, id));
+
+      if (input.questions) {
+        const oldRows = await tx.select().from(questions).where(eq(questions.quizId, id));
+        if (oldRows.length > 0) {
+          await tx.delete(questions).where(eq(questions.quizId, id));
+        }
+        const rows = toQuestionRows(id, input.questions);
+        if (rows.length > 0) {
+          await tx.insert(questions).values(rows);
+        }
+      }
+
+      const [updatedQuiz] = await tx.select().from(quizzes).where(eq(quizzes.id, id)).limit(1);
+      const questionRows = await tx
+        .select()
+        .from(questions)
+        .where(eq(questions.quizId, id))
+        .orderBy(asc(questions.position));
+      return mapRowsToQuiz(updatedQuiz!, questionRows);
+    });
+  }
+
+  async delete(id: string, ownerKey: string): Promise<boolean> {
+    const deleted = await this.db
+      .delete(quizzes)
+      .where(and(eq(quizzes.id, id), eq(quizzes.ownerKey, ownerKey)))
+      .returning({ id: quizzes.id });
+    return deleted.length > 0;
+  }
+
+  async duplicate(id: string, ownerKey: string): Promise<Quiz | undefined> {
+    const existing = await this.getForOwner(id, ownerKey);
+    if (!existing) return undefined;
+    return this.create({
+      ownerKey,
+      title: `${existing.title} (Copy)`.slice(0, 120),
+      questions: existing.questions.map((q) => ({
+        type: q.type,
+        text: q.text,
+        imageUrl: q.imageUrl,
+        timeLimitS: q.timeLimitS,
+        options: q.options,
+        correct: q.correct,
+      })),
+    });
+  }
+}

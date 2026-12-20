@@ -3,11 +3,12 @@ import {
   ANSWER_GRACE_MS,
   ROOM_CODE_LENGTH,
   SOCKET_EVENTS,
+  type GameEndedPayload,
   type Quiz,
   type RoomSettings,
   type RoomStateSnapshot,
 } from "@quizblast/shared";
-import { Room, type RoomEventListener, type RoomEventMap } from "./Room.js";
+import { Room, type RoomEventListener } from "./Room.js";
 import { FakeClockAndTimers } from "./timers.js";
 
 function makeQuiz(questionCount = 2, timeLimitS = 20): Quiz {
@@ -50,9 +51,9 @@ function makeRoom(options?: {
 
 describe("Room state machine (§7.1)", () => {
   it("runs a full game LOBBY -> COUNTDOWN -> QUESTION_ACTIVE -> QUESTION_RESULT -> LEADERBOARD -> PODIUM -> ENDED", () => {
-    const events: Array<{ type: keyof RoomEventMap; payload: unknown }> = [];
+    const events: Array<{ type: string; payload: unknown }> = [];
     const { room, timers } = makeRoom({
-      onEvent: (type, payload) => events.push({ type, payload }),
+      onEvent: (event) => events.push(event),
     });
 
     const host = room.addParticipant({
@@ -245,8 +246,8 @@ describe("Room state machine (§7.1)", () => {
     if (!p.ok) throw new Error("join");
 
     const emitted: unknown[] = [];
-    room.setEventListener((type, payload) => {
-      if (type === "question:show") emitted.push(payload);
+    room.setEventListener((event) => {
+      if (event.type === "question:show") emitted.push(event.payload);
     });
 
     room.start();
@@ -459,7 +460,7 @@ describe("Room state machine (§7.1)", () => {
     const listener = vi.fn();
     const { room, timers } = makeRoom({
       questionCount: 1,
-      onEvent: (type, payload) => listener(type, payload),
+      onEvent: (event) => listener(event.type, event.payload),
     });
     const p = room.addParticipant({ name: "Winner", avatarSeed: "w" });
     if (!p.ok) throw new Error("join");
@@ -470,8 +471,9 @@ describe("Room state machine (§7.1)", () => {
     expect(room.phase).toBe("ENDED");
     const endedCall = listener.mock.calls.find(([type]) => type === "game:ended");
     expect(endedCall).toBeDefined();
-    expect(endedCall?.[1].podium[0].name).toBe("Winner");
-    expect(endedCall?.[1].stats.totalPlayers).toBe(1);
+    const endedPayload = endedCall?.[1] as GameEndedPayload | undefined;
+    expect(endedPayload?.podium[0]?.name).toBe("Winner");
+    expect(endedPayload?.stats.totalPlayers).toBe(1);
   });
 
   it("room constants & event names align with project spec", () => {

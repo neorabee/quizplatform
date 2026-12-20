@@ -1,0 +1,61 @@
+import { boolean, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+
+export const quizzes = pgTable("quizzes", {
+  id: text("id").primaryKey(),
+  ownerKey: text("owner_key").notNull(),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const questions = pgTable("questions", {
+  id: text("id").primaryKey(),
+  quizId: text("quiz_id")
+    .notNull()
+    .references(() => quizzes.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  type: text("type").notNull().default("mcq"),
+  text: text("text").notNull(),
+  imageUrl: text("image_url"),
+  timeLimitS: integer("time_limit_s").notNull().default(20),
+  options: jsonb("options").$type<string[]>().notNull(),
+  correct: jsonb("correct").$type<number[]>().notNull(),
+});
+
+export const games = pgTable("games", {
+  id: text("id").primaryKey(),
+  quizId: text("quiz_id")
+    .notNull()
+    .references(() => quizzes.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+});
+
+export const gamePlayers = pgTable("game_players", {
+  id: text("id").primaryKey(),
+  gameId: text("game_id")
+    .notNull()
+    .references(() => games.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  avatarSeed: text("avatar_seed").notNull().default("fun-emoji:player"),
+  finalScore: integer("final_score").notNull().default(0),
+  finalRank: integer("final_rank").notNull().default(1),
+});
+
+export const gameAnswers = pgTable(
+  "game_answers",
+  {
+    gameId: text("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => gamePlayers.id, { onDelete: "cascade" }),
+    questionIdx: integer("question_idx").notNull(),
+    choice: jsonb("choice").$type<number[]>().notNull(),
+    correct: boolean("correct").notNull(),
+    responseMs: integer("response_ms").notNull(),
+    points: integer("points").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameId, table.playerId, table.questionIdx] })],
+);
