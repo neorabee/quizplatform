@@ -31,3 +31,23 @@ This log records technical choices made whenever `project.md` leaves implementat
 3. **Zero-Crash Asset & Audio Fallbacks**
    - `LottieSlot` fetches `/assets/lottie/<name>.json` once into a module cache and falls back to a chunky Neo-brutalist sticker icon when a file is absent.
    - `lib/sound.ts` wraps Howler with first-gesture WebAudio unlock, `localStorage` mute state (`quizblast:muted`), and `onloaderror` silent caching so missing MP3 slots never throw or block gameplay.
+
+## Phase 2 — Shared Contracts and Pure Game Logic
+
+1. **Scoring Formula Interpretation (§7.4)**
+   - Base speed points are doubled on the documented 500–1000 range: `Math.round(1000 * (1 - (responseMs / timeLimitMs) / 2))`, yielding 1000 at 0ms, 750 at 50% time, and 500 at the time limit. `responseMs` is clamped to `[0, timeLimitMs]`.
+   - Answers arriving within `timeLimitMs + 300ms` grace are accepted (scored at the 500-point floor); beyond grace returns `{ accepted: false, late: true }`.
+   - Room questions close and finalize at `timeLimitMs + 300ms` so the advertised `endsAt` stays at `startsAt + timeLimitMs` while genuinely allowing the 300ms grace window on the server.
+   - Multiple-select uses per-option counts with `fraction = (correctPicked - wrongPicked) / totalCorrect`; streak bonus applies only on an exact match (zero wrong picks).
+
+2. **Pure, Socket-Free `Room` Class**
+   - `Room` takes injected `ClockAndTimers` (`systemClockAndTimers` in prod, `FakeClockAndTimers` in Vitest) and emits typed events through an `onEvent` callback so Phase 3's Socket.IO layer can broadcast without game rules depending on sockets.
+   - Question payloads & snapshots strip `correct` and never expose other players' result rows to players; `answeredIds` is only included for host/spectator snapshots.
+
+3. **Room Codes & Names**
+   - Room codes use 6 digits in the range `100000–999999` via a `randomInt` callback (wired to `crypto.randomInt` in Phase 3) with collision retries.
+   - Duplicate player names resolve as `"Sam" -> "Sam 2" -> "Sam 3"`; control characters are stripped and names length-limited to 20 chars.
+
+4. **`RoomStore` & `MemoryStore`**
+   - Live game state is behind `RoomStore` with an in-memory `MemoryStore` implementation plus TTL garbage collection for ended rooms (15 min) and idle hostless/empty rooms (30 min).
+

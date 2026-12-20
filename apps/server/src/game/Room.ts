@@ -1,0 +1,1236 @@
+import {
+  ANSWER_GRACE_MS,
+  generateUniqueRoomCode,
+  resolveUniquePlayerName,
+  sanitizePlayerName,
+  type AnswerAckPayload,
+  type AnswerSubmitPayload,
+  type GameCountdownPayload,
+  type GameEndedPayload,
+  type GamePausedPayload,
+  type GameResumedPayload,
+  type LobbyUpdatePayload,
+  type LeaderboardUpdatePayload,
+  type PerPlayerQuestionResult,
+  type PodiumEntry,
+  type PublicQuestion,
+  type PublicRoomSettings,
+  type QuestionProgressPayload,
+  type QuestionResultPayload,
+  type Quiz,
+  type RoomPhase,
+  type RoomSettings,
+  type RoomStateSnapshot,
+} from "@quizblast/shared";
+import { canTransitionPhase, isPausablePhase } from "./stateMachine.js";
+import { evaluateQuestionSubmission } from "./scoring.js";
+import type { ClockAndTimers } from "./timers.js";
+
+export interface RoomParticipant {
+  id: string;
+  role: "player" | "spectator";
+  name: string;
+  avatarSeed: string;
+  reconnectToken: string;
+  socketId: string | null;
+  connected: boolean;
+  joinedAt: number;
+  score: number;
+  streak: number;
+  correctCount: number;
+  answeredCount: number;
+  totalResponseMs: number;
+  rank: number;
+  previousRank?: number;
+  joinedLate: boolean;
+}
+
+export interface StoredAnswer {
+  playerId: string;
+  questionIndex: number;
+  choice: number[];
+  receivedAt: number;
+  responseMs: number;
+  accepted: boolean;
+  correct: boolean;
+  points: number;
+  streak: number;
+}
+
+export interface RoomEventMap {
+  "lobby:update": LobbyUpdatePayload;
+  "game:countdown": GameCountdownPayload;
+  "question:show": PublicQuestion;
+  "question:progress": QuestionProgressPayload;
+  "question:result": {
+    host: QuestionResultPayload;
+    perPlayer: Map<string, PerPlayerQuestionResult>;
+  };
+  "leaderboard:update": LeaderboardUpdatePayload;
+  "game:paused": GamePausedPayload;
+  "game:resumed": GameResumedPayload;
+  "game:ended": GameEndedPayload;
+  "player:kicked": { playerId: string };
+  "room:ended_disposed": { reason: string };
+}
+
+export type RoomEventListener = <K extends keyof RoomEventMap>(
+  type: K,
+  payload: RoomEventMap[K],
+) => void;
+
+export interface RoomInitOptions {
+  code: string;
+  quiz: Quiz;
+  hostToken: string;
+  timers: ClockAndTimers;
+  onEvent?: RoomEventListener;
+  settings?: Partial<RoomSettings>;
+  createdAt?: number;
+  /** Precomputed password hash; plaintext password must never be stored on Room */
+  passwordHash?: string;
+}
+
+export interface RoomCreateParticipantInput {
+  name: string;
+  avatarSeed: string;
+  role?: "player" | "spectator";
+  socketId?: string | null;
+  password?: string;
+}
+
+export interface RoomCreateParticipantResult {
+  ok: true;
+  participant: RoomParticipant;
+  reconnectToken: string;
+}
+
+export interface RoomJoinError {
+  ok: false;
+  code: "room_locked" | "room_ended" | "password_required" | "invalid_password";
+  message: string;
+}
+
+export interface RoomJoinSuccess {
+  ok: true;
+  participant: RoomParticipant;
+  reconnectToken: string;
+}
+
+export type RoomJoinResult = RoomJoinSuccess | RoomJoinError;
+
+const COUNTDOWN_MS = 3000;
+const HOST_AUTO_PAUSE_MS = 10_000;
+const HOST_ABANDON_END_MS = 5 * 60 * 1000;
+const AUTO_ADVANCE_RESULT_MS = 4000;
+const AUTO_ADVANCE_LEADERBOARD_MS = 5000;
+
+function generateToken(prefix: string): string {
+  const rand =
+    typeof globalThis.crypto !== "undefined" && "randomUUID" in globalThis.crypto
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}_${rand}`;
+}
+
+export function createRoomCode(isTaken: (code: string) => boolean): string {
+  return generateUniqueRoomCode(isTaken);
+}
+
+export class Room {
+  public readonly code: string;
+  public readonly quiz: Quiz;
+  public readonly hostToken: string;
+  public readonly createdAt: number;
+  private readonly timers: ClockAndTimers;
+  private onEvent: RoomEventListener | undefined;
+  private readonly passwordHash: string | undefined;
+  private readonly verifiedPasswords = new Map<string, boolean>();
+
+  public phase: RoomPhase = "LOBBY";
+  public locked = false;
+  public hostConnected = true;
+  public hostSocketId: string | null = null;
+  public lastActivityAt: number;
+  public endedAt: number | null = null;
+
+  public paused = false;
+  public pauseReason: "host_paused" | "host_disconnected" | undefined;
+  public remainingMsWhenPaused: number | undefined;
+
+  public currentQuestionIndex = -1;
+  public countdownStartedAt: number | null = null;
+  public countdownEndsAt: number | null = null;
+  public questionStartedAt: number | null = null;
+  public questionEndsAt: number | null = null;
+
+  private participants = new Map<string, RoomParticipant>();
+  private socketToParticipantId = new Map<string, string>();
+  private spectatorSocketIds = new Set<string>();
+  private answers = new Map<number, Map<string, StoredAnswer>>();
+
+  private phaseTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
+  private hostAutoPauseTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
+  private hostAbandonTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
+  private autoAdvanceTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
+  private disposed = false;
+
+  private settings: RoomSettings;
+  private lastResult: QuestionResultPayload | undefined;
+  private lastPerPlayerResult = new Map<string, PerPlayerQuestionResult>();
+
+  constructor(options: RoomInitOptions) {
+    this.code = options.code;
+    this.quiz = options.quiz;
+    this.hostToken = options.hostToken;
+    this.timers = options.timers;
+    this.onEvent = options.onEvent;
+    this.passwordHash = options.passwordHash;
+    this.createdAt = options.createdAt ?? this.timers.now();
+    this.lastActivityAt = this.createdAt;
+    this.settings = {
+      autoAdvance: false,
+      showLeaderboardEachRound: true,
+      isPublic: false,
+      password: undefined,
+      ...options.settings,
+    };
+  }
+
+  setEventListener(listener: RoomEventListener | undefined): void {
+    this.onEvent = listener;
+  }
+
+  private emit<K extends keyof RoomEventMap>(type: K, payload: RoomEventMap[K]): void {
+    this.onEvent?.(type, payload);
+  }
+
+  private touch(): void {
+    this.lastActivityAt = this.timers.now();
+  }
+
+  public get totalQuestions(): number {
+    return this.quiz.questions.length;
+  }
+
+  public get currentQuestion() {
+    return this.quiz.questions[this.currentQuestionIndex];
+  }
+
+  public getPlayerCount(): number {
+    let count = 0;
+    for (const p of this.participants.values()) {
+      if (p.role === "player") count += 1;
+    }
+    return count;
+  }
+
+  public getSpectatorCount(): number {
+    let count = 0;
+    for (const p of this.participants.values()) {
+      if (p.role === "spectator") count += 1;
+    }
+    return count;
+  }
+
+  public getConnectedParticipantCount(): number {
+    let count = 0;
+    for (const p of this.participants.values()) {
+      if (p.connected) count += 1;
+    }
+    return count;
+  }
+
+  public getParticipants(): RoomParticipant[] {
+    return Array.from(this.participants.values());
+  }
+
+  public getParticipant(playerId: string): RoomParticipant | undefined {
+    return this.participants.get(playerId);
+  }
+
+  public getParticipantBySocket(socketId: string): RoomParticipant | undefined {
+    const id = this.socketToParticipantId.get(socketId);
+    return id ? this.participants.get(id) : undefined;
+  }
+
+  public getPublicSettings(): PublicRoomSettings {
+    return {
+      autoAdvance: this.settings.autoAdvance,
+      showLeaderboardEachRound: this.settings.showLeaderboardEachRound,
+      isPublic: this.settings.isPublic,
+      hasPassword: Boolean(this.passwordHash || this.settings.password),
+    };
+  }
+
+  public getSettings(): RoomSettings {
+    return this.settings;
+  }
+
+  public verifyPassword(password: string | undefined): boolean {
+    if (!this.passwordHash && !this.settings.password) {
+      return true;
+    }
+    if (!password) return false;
+    const cached = this.verifiedPasswords.get(password);
+    if (cached !== undefined) return cached;
+    // Phase 2 pure logic uses direct match unless an external hash verifier is wired in Phase 3
+    const ok = password === this.settings.password;
+    this.verifiedPasswords.set(password, ok);
+    return ok;
+  }
+
+  public addParticipant(
+    input: RoomCreateParticipantInput,
+    password?: string,
+  ): RoomCreateParticipantResult | RoomJoinError {
+    this.touch();
+    const role = input.role ?? "player";
+
+    if (this.phase === "ENDED") {
+      return {
+        ok: false,
+        code: "room_ended",
+        message: "This game has already wrapped up.",
+      };
+    }
+
+    if (this.locked && this.phase === "LOBBY") {
+      return {
+        ok: false,
+        code: "room_locked",
+        message: "This room is locked right now.",
+      };
+    }
+
+    if (!this.verifyPassword(password ?? input.password)) {
+      return {
+        ok: false,
+        code: password ? "invalid_password" : "password_required",
+        message: password ? "Wrong room password." : "This room needs a password.",
+      };
+    }
+
+    const existingPlayerNames = this.getParticipants()
+      .filter((p) => p.role === "player")
+      .map((p) => p.name);
+    const name =
+      role === "player"
+        ? resolveUniquePlayerName(input.name, existingPlayerNames)
+        : sanitizePlayerName(input.name);
+
+    const id = generateToken(role === "spectator" ? "spec" : "ply");
+    const reconnectToken = generateToken("rt");
+    const socketId = input.socketId ?? null;
+
+    const participant: RoomParticipant = {
+      id,
+      role,
+      name,
+      avatarSeed: input.avatarSeed || `fun-emoji:${name}`,
+      reconnectToken,
+      socketId,
+      connected: true,
+      joinedAt: this.timers.now(),
+      score: 0,
+      streak: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      totalResponseMs: 0,
+      rank: this.getPlayerCount() + 1,
+      joinedLate: this.phase !== "LOBBY" && role === "player",
+    };
+
+    this.participants.set(id, participant);
+    if (socketId) {
+      this.socketToParticipantId.set(socketId, id);
+    }
+
+    // Keep ranks consistent after adding a player
+    this.recomputeRanks(false);
+    this.emitLobbyUpdate();
+    return { ok: true, participant, reconnectToken };
+  }
+
+  public rejoinParticipant(
+    playerId: string,
+    reconnectToken: string,
+    socketId: string,
+  ): { ok: true; participant: RoomParticipant } | { ok: false; message: string } {
+    this.touch();
+    const participant = this.participants.get(playerId);
+    if (!participant || participant.reconnectToken !== reconnectToken) {
+      return { ok: false, message: "That session is no longer valid. Rejoin from the lobby." };
+    }
+
+    if (participant.socketId && participant.socketId !== socketId) {
+      this.socketToParticipantId.delete(participant.socketId);
+    }
+
+    participant.socketId = socketId;
+    participant.connected = true;
+    this.socketToParticipantId.set(socketId, participant.id);
+
+    if (this.phase === "LOBBY") {
+      this.emitLobbyUpdate();
+    }
+
+    return { ok: true, participant };
+  }
+
+  public rejoinHost(socketId: string): void {
+    this.touch();
+    if (this.hostAutoPauseTimer !== undefined) {
+      this.timers.clearTimeout(this.hostAutoPauseTimer);
+      this.hostAutoPauseTimer = undefined;
+    }
+    if (this.hostAbandonTimer !== undefined) {
+      this.timers.clearTimeout(this.hostAbandonTimer);
+      this.hostAbandonTimer = undefined;
+    }
+
+    this.hostSocketId = socketId;
+    this.hostConnected = true;
+
+    if (this.paused && this.pauseReason === "host_disconnected") {
+      this.resume();
+    }
+  }
+
+  public handleHostConnect(socketId: string): void {
+    this.hostSocketId = socketId;
+    this.hostConnected = true;
+    this.touch();
+  }
+
+  public handleHostDisconnect(socketId?: string): void {
+    if (this.phase === "ENDED") return;
+    if (socketId && this.hostSocketId && this.hostSocketId !== socketId) {
+      // Stale socket from a previous host tab — ignore
+      return;
+    }
+
+    this.touch();
+    this.hostSocketId = null;
+    this.hostConnected = false;
+
+    if (this.hostAutoPauseTimer !== undefined) {
+      this.timers.clearTimeout(this.hostAutoPauseTimer);
+    }
+    this.hostAutoPauseTimer = this.timers.setTimeout(() => {
+      this.hostAutoPauseTimer = undefined;
+      if (
+        !this.hostConnected &&
+        this.phase !== "ENDED" &&
+        !this.paused &&
+        isPausablePhase(this.phase)
+      ) {
+        this.pause("host_disconnected");
+      }
+    }, HOST_AUTO_PAUSE_MS);
+
+    if (this.hostAbandonTimer !== undefined) {
+      this.timers.clearTimeout(this.hostAbandonTimer);
+    }
+    this.hostAbandonTimer = this.timers.setTimeout(() => {
+      this.hostAbandonTimer = undefined;
+      if (!this.hostConnected && this.phase !== "ENDED") {
+        this.end();
+        this.emit("room:ended_disposed", { reason: "host_abandoned" });
+      }
+    }, HOST_ABANDON_END_MS);
+  }
+
+  public handleSocketDisconnect(socketId: string): RoomParticipant | undefined {
+    this.touch();
+    const participant = this.getParticipantBySocket(socketId);
+    if (!participant) {
+      return undefined;
+    }
+
+    participant.connected = false;
+    participant.socketId = null;
+    this.socketToParticipantId.delete(socketId);
+    this.spectatorSocketIds.delete(socketId);
+
+    if (this.phase === "LOBBY") {
+      this.emitLobbyUpdate();
+    }
+
+    return participant;
+  }
+
+  public setLocked(locked: boolean): void {
+    this.touch();
+    this.locked = locked;
+    this.emitLobbyUpdate();
+  }
+
+  public updateSettings(
+    patch: Partial<Pick<RoomSettings, "autoAdvance" | "showLeaderboardEachRound">>,
+  ): void {
+    this.touch();
+    if (typeof patch.autoAdvance === "boolean") {
+      this.settings.autoAdvance = patch.autoAdvance;
+    }
+    if (typeof patch.showLeaderboardEachRound === "boolean") {
+      this.settings.showLeaderboardEachRound = patch.showLeaderboardEachRound;
+    }
+    this.emitLobbyUpdate();
+  }
+
+  public kick(playerId: string): boolean {
+    this.touch();
+    const participant = this.participants.get(playerId);
+    if (!participant || participant.role !== "player") {
+      return false;
+    }
+
+    if (participant.socketId) {
+      this.socketToParticipantId.delete(participant.socketId);
+    }
+    this.participants.delete(playerId);
+    this.recomputeRanks(false);
+    this.emit("player:kicked", { playerId });
+    this.emitLobbyUpdate();
+
+    if (this.phase === "QUESTION_ACTIVE" && !this.paused) {
+      this.checkAllConnectedAnswered();
+    }
+
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Host Game Controls
+  // -------------------------------------------------------------------------
+
+  public start(): boolean {
+    if (this.phase !== "LOBBY") return false;
+    if (this.totalQuestions === 0) return false;
+    this.touch();
+    this.beginCountdown(0);
+    return true;
+  }
+
+  private beginCountdown(questionIndex: number): void {
+    this.clearPhaseTimer();
+    this.clearAutoAdvanceTimer();
+    this.currentQuestionIndex = questionIndex;
+    this.paused = false;
+    this.pauseReason = undefined;
+    this.remainingMsWhenPaused = undefined;
+    this.lastResult = undefined;
+    this.lastPerPlayerResult.clear();
+
+    const now = this.timers.now();
+    this.countdownStartedAt = now;
+    this.countdownEndsAt = now + COUNTDOWN_MS;
+    this.questionStartedAt = null;
+    this.questionEndsAt = null;
+    this.transitionTo("COUNTDOWN");
+
+    const payload: GameCountdownPayload = {
+      startsAt: this.countdownStartedAt,
+      endsAt: this.countdownEndsAt,
+      questionIndex,
+      totalQuestions: this.totalQuestions,
+    };
+    this.emit("game:countdown", payload);
+
+    this.phaseTimer = this.timers.setTimeout(() => {
+      this.phaseTimer = undefined;
+      if (this.phase === "COUNTDOWN" && !this.paused) {
+        this.enterQuestionActive();
+      }
+    }, COUNTDOWN_MS);
+  }
+
+  private enterQuestionActive(): void {
+    this.clearPhaseTimer();
+    const question = this.currentQuestion;
+    if (!question) {
+      this.enterPodium();
+      return;
+    }
+
+    const now = this.timers.now();
+    const limitMs = question.timeLimitS * 1000;
+    this.questionStartedAt = now;
+    this.questionEndsAt = now + limitMs;
+    this.transitionTo("QUESTION_ACTIVE");
+
+    const publicQuestion = this.getPublicQuestion();
+    if (publicQuestion) {
+      this.emit("question:show", publicQuestion);
+    }
+    this.emitProgress();
+
+    // Schedule close at limit + 300ms grace window
+    this.phaseTimer = this.timers.setTimeout(() => {
+      this.phaseTimer = undefined;
+      if (this.phase === "QUESTION_ACTIVE" && !this.paused) {
+        this.finalizeCurrentQuestion();
+      }
+    }, limitMs + ANSWER_GRACE_MS);
+  }
+
+  public next(): boolean {
+    if (this.phase === "ENDED") return false;
+    this.touch();
+    this.clearAutoAdvanceTimer();
+
+    switch (this.phase) {
+      case "LOBBY":
+        return this.start();
+      case "COUNTDOWN":
+        this.enterQuestionActive();
+        return true;
+      case "QUESTION_ACTIVE":
+        this.finalizeCurrentQuestion();
+        return true;
+      case "QUESTION_RESULT": {
+        if (this.settings.showLeaderboardEachRound) {
+          this.enterLeaderboard();
+        } else {
+          this.advanceToNextQuestionOrPodium();
+        }
+        return true;
+      }
+      case "LEADERBOARD":
+        this.advanceToNextQuestionOrPodium();
+        return true;
+      case "PODIUM":
+        this.enterEnded();
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  public skip(): boolean {
+    if (this.phase === "ENDED") return false;
+    this.touch();
+    this.clearAutoAdvanceTimer();
+
+    if (this.phase === "COUNTDOWN" || this.phase === "QUESTION_ACTIVE") {
+      this.finalizeCurrentQuestion();
+      this.markCurrentQuestionSkipped();
+      this.advanceToNextQuestionOrPodium();
+      return true;
+    }
+
+    if (this.phase === "QUESTION_RESULT" || this.phase === "LEADERBOARD") {
+      this.advanceToNextQuestionOrPodium();
+      return true;
+    }
+
+    if (this.phase === "PODIUM") {
+      return this.next();
+    }
+
+    return false;
+  }
+
+  private markCurrentQuestionSkipped(): void {
+    // Skipping discards points awarded during this question so the question doesn't count
+    const records = this.answers.get(this.currentQuestionIndex);
+    if (!records) return;
+    for (const rec of records.values()) {
+      const p = this.participants.get(rec.playerId);
+      if (p && rec.accepted) {
+        p.score = Math.max(0, p.score - rec.points);
+        p.correctCount = Math.max(0, p.correctCount - (rec.correct ? 1 : 0));
+        p.answeredCount = Math.max(0, p.answeredCount - 1);
+        p.streak = Math.max(0, rec.streak - 1);
+      }
+    }
+    records.clear();
+    this.recomputeRanks(false);
+  }
+
+  private finalizeCurrentQuestion(): void {
+    this.clearPhaseTimer();
+    const question = this.currentQuestion;
+    const qIdx = this.currentQuestionIndex;
+    if (!question || qIdx < 0) return;
+
+    const records = this.answers.get(qIdx) ?? new Map<string, StoredAnswer>();
+    const distribution = new Array<number>(question.options.length).fill(0);
+
+    const perPlayerList: PerPlayerQuestionResult[] = [];
+
+    for (const p of this.participants.values()) {
+      if (p.role !== "player") continue;
+
+      const rec = records.get(p.id);
+      if (rec && rec.accepted) {
+        for (const pick of rec.choice) {
+          if (pick >= 0 && pick < distribution.length) {
+            distribution[pick] = (distribution[pick] ?? 0) + 1;
+          }
+        }
+        const entry: PerPlayerQuestionResult = {
+          playerId: p.id,
+          correct: rec.correct,
+          pointsGained: rec.points,
+          streak: p.streak,
+          totalScore: p.score,
+          responseMs: rec.responseMs,
+          choice: rec.choice,
+        };
+        perPlayerList.push(entry);
+        this.lastPerPlayerResult.set(p.id, entry);
+      } else {
+        // Unanswered players lose their streak and receive 0 points
+        p.streak = 0;
+        const entry: PerPlayerQuestionResult = {
+          playerId: p.id,
+          correct: false,
+          pointsGained: 0,
+          streak: 0,
+          totalScore: p.score,
+          responseMs: null,
+          choice: [],
+        };
+        perPlayerList.push(entry);
+        this.lastPerPlayerResult.set(p.id, entry);
+      }
+    }
+
+    this.recomputeRanks(true);
+
+    const hostPayload: QuestionResultPayload = {
+      questionIndex: qIdx,
+      correct: [...question.correct],
+      distribution,
+      perPlayer: perPlayerList,
+    };
+    this.lastResult = hostPayload;
+    this.transitionTo("QUESTION_RESULT");
+    this.emit("question:result", {
+      host: hostPayload,
+      perPlayer: this.lastPerPlayerResult,
+    });
+
+    if (this.settings.autoAdvance) {
+      this.autoAdvanceTimer = this.timers.setTimeout(() => {
+        this.autoAdvanceTimer = undefined;
+        if (this.phase === "QUESTION_RESULT" && !this.paused) {
+          this.next();
+        }
+      }, AUTO_ADVANCE_RESULT_MS);
+    }
+  }
+
+  private enterLeaderboard(): void {
+    this.clearPhaseTimer();
+    this.transitionTo("LEADERBOARD");
+    this.emit("leaderboard:update", {
+      top: this.getPlayerSummaries().slice(0, 10),
+    });
+
+    if (this.settings.autoAdvance) {
+      this.autoAdvanceTimer = this.timers.setTimeout(() => {
+        this.autoAdvanceTimer = undefined;
+        if (this.phase === "LEADERBOARD" && !this.paused) {
+          this.next();
+        }
+      }, AUTO_ADVANCE_LEADERBOARD_MS);
+    }
+  }
+
+  private advanceToNextQuestionOrPodium(): void {
+    const nextIndex = this.currentQuestionIndex + 1;
+    if (nextIndex < this.totalQuestions) {
+      this.beginCountdown(nextIndex);
+    } else {
+      this.enterPodium();
+    }
+  }
+
+  private enterPodium(): void {
+    this.clearPhaseTimer();
+    this.clearAutoAdvanceTimer();
+    this.recomputeRanks(false);
+    this.transitionTo("PODIUM");
+  }
+
+  private enterEnded(): void {
+    if (this.phase === "ENDED") return;
+    this.clearPhaseTimer();
+    this.clearAutoAdvanceTimer();
+    this.paused = false;
+    this.pauseReason = undefined;
+    this.phase = "ENDED";
+    this.endedAt = this.timers.now();
+    this.emit("game:ended", this.buildGameEndedPayload());
+  }
+
+  public end(): void {
+    if (this.phase === "ENDED") return;
+    this.touch();
+    this.enterEnded();
+  }
+
+  public pause(reason: "host_paused" | "host_disconnected" = "host_paused"): boolean {
+    if (this.phase === "ENDED" || this.paused) return false;
+    if (!isPausablePhase(this.phase)) return false;
+
+    this.touch();
+    const now = this.timers.now();
+    let remaining = 0;
+
+    if (this.phase === "COUNTDOWN" && this.countdownEndsAt !== null) {
+      remaining = Math.max(0, this.countdownEndsAt - now);
+    } else if (this.phase === "QUESTION_ACTIVE" && this.questionEndsAt !== null) {
+      remaining = Math.max(0, this.questionEndsAt + ANSWER_GRACE_MS - now);
+    }
+
+    this.clearPhaseTimer();
+    this.clearAutoAdvanceTimer();
+    this.paused = true;
+    this.pauseReason = reason;
+    this.remainingMsWhenPaused = remaining;
+
+    this.emit("game:paused", {
+      pausedAt: now,
+      remainingMs: remaining,
+      reason,
+    });
+    return true;
+  }
+
+  public resume(): boolean {
+    if (this.phase === "ENDED") return false;
+    if (!this.paused) return false;
+
+    this.touch();
+    const now = this.timers.now();
+    const remaining = this.remainingMsWhenPaused ?? 0;
+    const pausedDuration = 0; // endsAt shifts forward from now
+
+    if (this.phase === "COUNTDOWN" && this.countdownEndsAt !== null) {
+      this.countdownStartedAt = (this.countdownStartedAt ?? now) + 0;
+      this.countdownEndsAt = now + remaining;
+      this.phaseTimer = this.timers.setTimeout(() => {
+        this.phaseTimer = undefined;
+        if (this.phase === "COUNTDOWN" && !this.paused) {
+          this.enterQuestionActive();
+        }
+      }, remaining);
+    } else if (this.phase === "QUESTION_ACTIVE" && this.questionEndsAt !== null) {
+      // remaining included the grace period; shift endsAt relative to now
+      const grace = ANSWER_GRACE_MS;
+      const remainingLimit = Math.max(0, remaining - grace);
+      this.questionEndsAt = now + remainingLimit;
+      this.phaseTimer = this.timers.setTimeout(() => {
+        this.phaseTimer = undefined;
+        if (this.phase === "QUESTION_ACTIVE" && !this.paused) {
+          this.finalizeCurrentQuestion();
+        }
+      }, remaining);
+    }
+
+    this.paused = false;
+    this.pauseReason = undefined;
+    this.remainingMsWhenPaused = undefined;
+    void pausedDuration;
+
+    if (this.questionEndsAt !== null) {
+      this.emit("game:resumed", { endsAt: this.questionEndsAt });
+    }
+
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Answer Submission
+  // -------------------------------------------------------------------------
+
+  public submitAnswer(playerId: string, payload: AnswerSubmitPayload): AnswerAckPayload {
+    this.touch();
+    const participant = this.participants.get(playerId);
+    if (!participant) {
+      return { accepted: false, reason: "not_in_room" };
+    }
+    if (participant.role === "spectator") {
+      return { accepted: false, reason: "spectator" };
+    }
+    if (this.phase !== "QUESTION_ACTIVE" || this.paused) {
+      return { accepted: false, reason: "invalid_phase" };
+    }
+    if (payload.questionIndex !== this.currentQuestionIndex) {
+      return { accepted: false, reason: "invalid_phase" };
+    }
+
+    const question = this.currentQuestion;
+    if (!question || this.questionStartedAt === null) {
+      return { accepted: false, reason: "invalid_phase" };
+    }
+
+    // Validate choice indices
+    const uniqueChoice = Array.from(new Set(payload.choice));
+    const outOfBounds = uniqueChoice.some((c) => c < 0 || c >= question.options.length);
+    if (outOfBounds || uniqueChoice.length === 0) {
+      return { accepted: false, reason: "invalid_choice" };
+    }
+    if (question.type !== "multi" && uniqueChoice.length !== 1) {
+      return { accepted: false, reason: "invalid_choice" };
+    }
+
+    const questionAnswers =
+      this.answers.get(payload.questionIndex) ?? new Map<string, StoredAnswer>();
+    if (!this.answers.has(payload.questionIndex)) {
+      this.answers.set(payload.questionIndex, questionAnswers);
+    }
+
+    // Duplicate gate (§7.5): first valid submission wins
+    if (questionAnswers.has(playerId)) {
+      return { accepted: false, reason: "duplicate" };
+    }
+
+    const receivedAt = this.timers.now();
+    const { responseMs, score } = evaluateQuestionSubmission({
+      question,
+      choice: uniqueChoice,
+      questionStartedAt: this.questionStartedAt,
+      receivedAt,
+      currentStreak: participant.streak,
+    });
+
+    if (!score.accepted) {
+      return { accepted: false, reason: "late" };
+    }
+
+    const record: StoredAnswer = {
+      playerId,
+      questionIndex: payload.questionIndex,
+      choice: uniqueChoice,
+      receivedAt,
+      responseMs,
+      accepted: true,
+      correct: score.isCorrect,
+      points: score.points,
+      streak: score.nextStreak,
+    };
+    questionAnswers.set(playerId, record);
+
+    participant.score += score.points;
+    participant.streak = score.nextStreak;
+    participant.correctCount += score.isCorrect ? 1 : 0;
+    participant.answeredCount += 1;
+    participant.totalResponseMs += responseMs;
+    this.recomputeRanks(false);
+
+    const ack: AnswerAckPayload = { accepted: true };
+    this.emitProgress();
+    this.checkAllConnectedAnswered();
+    return ack;
+  }
+
+  private checkAllConnectedAnswered(): void {
+    if (this.phase !== "QUESTION_ACTIVE" || this.paused) return;
+    const connectedPlayers = this.getParticipants().filter(
+      (p) => p.role === "player" && p.connected,
+    );
+    if (connectedPlayers.length === 0) return;
+    const qAnswers = this.answers.get(this.currentQuestionIndex);
+    if (!qAnswers) return;
+    const allAnswered = connectedPlayers.every((p) => qAnswers.has(p.id));
+    if (allAnswered) {
+      this.finalizeCurrentQuestion();
+    }
+  }
+
+  private emitProgress(): void {
+    const qAnswers = this.answers.get(this.currentQuestionIndex);
+    const answeredIds = qAnswers ? Array.from(qAnswers.keys()) : [];
+    this.emit("question:progress", {
+      answeredCount: answeredIds.length,
+      totalPlayers: this.getPlayerCount(),
+      answeredIds,
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Snapshots & Read Models (§7.2 / §7.6)
+  // -------------------------------------------------------------------------
+
+  /** Strips `correct` so clients never receive the answer before reveal (§4.4) */
+  public getPublicQuestion(): PublicQuestion | undefined {
+    const question = this.currentQuestion;
+    if (!question || this.questionStartedAt === null || this.questionEndsAt === null) {
+      return undefined;
+    }
+    return {
+      index: this.currentQuestionIndex,
+      total: this.totalQuestions,
+      text: question.text,
+      type: question.type,
+      options: [...question.options],
+      imageUrl: question.imageUrl ?? undefined,
+      timeLimitS: question.timeLimitS,
+      startsAt: this.questionStartedAt,
+      endsAt: this.questionEndsAt,
+    };
+  }
+
+  private recomputeRanks(recordPrevious: boolean): void {
+    const players = Array.from(this.participants.values()).filter((p) => p.role === "player");
+    players.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.joinedAt !== b.joinedAt) return a.joinedAt - b.joinedAt;
+      return a.id.localeCompare(b.id);
+    });
+
+    players.forEach((p, idx) => {
+      const newRank = idx + 1;
+      if (recordPrevious && p.rank !== newRank) {
+        p.previousRank = p.rank;
+      } else if (recordPrevious && p.previousRank === undefined) {
+        p.previousRank = newRank;
+      }
+      p.rank = newRank;
+    });
+  }
+
+  public getPlayerSummaries() {
+    const players = Array.from(this.participants.values())
+      .filter((p) => p.role === "player")
+      .sort((a, b) => a.rank - b.rank);
+
+    return players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      avatarSeed: p.avatarSeed,
+      score: p.score,
+      streak: p.streak,
+      connected: p.connected,
+      rank: p.rank,
+      previousRank: p.previousRank,
+    }));
+  }
+
+  public getLobbyUpdate(): LobbyUpdatePayload {
+    return {
+      players: this.getPlayerSummaries(),
+      spectatorCount: this.getSpectatorCount(),
+      locked: this.locked,
+      settings: this.getPublicSettings(),
+    };
+  }
+
+  private emitLobbyUpdate(): void {
+    this.emit("lobby:update", this.getLobbyUpdate());
+  }
+
+  public getProgress(): QuestionProgressPayload {
+    const qAnswers = this.answers.get(this.currentQuestionIndex);
+    const answeredIds = qAnswers ? Array.from(qAnswers.keys()) : [];
+    return {
+      answeredCount: answeredIds.length,
+      totalPlayers: this.getPlayerCount(),
+      answeredIds,
+    };
+  }
+
+  public hasParticipantAnswered(playerId: string): boolean {
+    return Boolean(this.answers.get(this.currentQuestionIndex)?.has(playerId));
+  }
+
+  public getSubmittedChoice(playerId: string): number[] | undefined {
+    return this.answers.get(this.currentQuestionIndex)?.get(playerId)?.choice;
+  }
+
+  public getLeaderboardForParticipant(playerId?: string): LeaderboardUpdatePayload {
+    const top = this.getPlayerSummaries();
+    if (!playerId) {
+      return { top };
+    }
+    const p = this.participants.get(playerId);
+    if (!p) return { top };
+    return {
+      top,
+      you: {
+        rank: p.rank,
+        previousRank: p.previousRank,
+        score: p.score,
+        streak: p.streak,
+      },
+    };
+  }
+
+  public getLastResultForHost(): QuestionResultPayload | undefined {
+    return this.lastResult;
+  }
+
+  public getLastResultForPlayer(playerId: string): PerPlayerQuestionResult | undefined {
+    return this.lastPerPlayerResult.get(playerId);
+  }
+
+  public buildGameEndedPayload(): GameEndedPayload {
+    const leaderboard = this.getPlayerSummaries();
+    const podium: PodiumEntry[] = leaderboard.slice(0, 3).map((p, idx) => ({
+      place: idx + 1,
+      playerId: p.id,
+      name: p.name,
+      avatarSeed: p.avatarSeed,
+      score: p.score,
+      correctCount: this.participants.get(p.id)?.correctCount ?? 0,
+      totalQuestions: Math.max(1, this.totalQuestions),
+    }));
+
+    const players = Array.from(this.participants.values()).filter((p) => p.role === "player");
+    const answeredTotal = players.reduce((sum, p) => sum + p.answeredCount, 0);
+    const correctTotal = players.reduce((sum, p) => sum + p.correctCount, 0);
+    const averageAccuracy = answeredTotal > 0 ? correctTotal / answeredTotal : 0;
+
+    return {
+      podium,
+      leaderboard,
+      stats: {
+        totalQuestions: this.totalQuestions,
+        totalPlayers: players.length,
+        averageAccuracy,
+      },
+    };
+  }
+
+  public getSnapshotForHost(): RoomStateSnapshot {
+    const base = this.buildBaseSnapshot("host");
+    return {
+      ...base,
+      countdown:
+        this.phase === "COUNTDOWN" &&
+        this.countdownStartedAt !== null &&
+        this.countdownEndsAt !== null
+          ? {
+              startsAt: this.countdownStartedAt,
+              endsAt: this.countdownEndsAt,
+              questionIndex: this.currentQuestionIndex,
+              totalQuestions: this.totalQuestions,
+            }
+          : undefined,
+      currentQuestion: this.getPublicQuestion(),
+      answeredCount: this.getProgress().answeredCount,
+      totalPlayers: this.getPlayerCount(),
+      answeredIds: this.getProgress().answeredIds,
+      lastResult: this.lastResult,
+      leaderboard: { top: this.getPlayerSummaries() },
+      ended: this.phase === "ENDED" ? this.buildGameEndedPayload() : undefined,
+    };
+  }
+
+  public getSnapshotForSpectator(): RoomStateSnapshot {
+    return {
+      ...this.getSnapshotForHost(),
+      role: "spectator",
+    };
+  }
+
+  public getSnapshotForPlayer(playerId: string): RoomStateSnapshot {
+    const p = this.participants.get(playerId);
+    const base = this.buildBaseSnapshot("player");
+    const myResult = this.lastPerPlayerResult.get(playerId);
+
+    return {
+      ...base,
+      countdown:
+        this.phase === "COUNTDOWN" &&
+        this.countdownStartedAt !== null &&
+        this.countdownEndsAt !== null
+          ? {
+              startsAt: this.countdownStartedAt,
+              endsAt: this.countdownEndsAt,
+              questionIndex: this.currentQuestionIndex,
+              totalQuestions: this.totalQuestions,
+            }
+          : undefined,
+      currentQuestion: this.getPublicQuestion(),
+      // Only host & spectators receive answeredIds (§7.2)
+      answeredCount: this.getProgress().answeredCount,
+      totalPlayers: this.getPlayerCount(),
+      hasAnswered: this.hasParticipantAnswered(playerId),
+      submittedChoice: this.getSubmittedChoice(playerId),
+      // In QUESTION_RESULT a player only receives their own result row
+      lastResult:
+        this.phase === "QUESTION_RESULT" && myResult
+          ? {
+              questionIndex: this.currentQuestionIndex,
+              correct: this.lastResult?.correct ?? [],
+              distribution: this.lastResult?.distribution ?? [],
+              you: myResult,
+            }
+          : undefined,
+      leaderboard: this.getLeaderboardForParticipant(playerId),
+      ended: this.phase === "ENDED" ? this.buildGameEndedPayload() : undefined,
+      you: p
+        ? {
+            playerId: p.id,
+            name: p.name,
+            avatarSeed: p.avatarSeed,
+            score: p.score,
+            streak: p.streak,
+            rank: p.rank,
+            previousRank: p.previousRank,
+          }
+        : undefined,
+    };
+  }
+
+  private buildBaseSnapshot(role: "host" | "player" | "spectator"): RoomStateSnapshot {
+    return {
+      code: this.code,
+      quizId: this.quiz.id,
+      quizTitle: this.quiz.title,
+      phase: this.phase,
+      paused: this.paused,
+      pauseReason: this.pauseReason,
+      remainingMsWhenPaused: this.remainingMsWhenPaused,
+      locked: this.locked,
+      spectatorCount: this.getSpectatorCount(),
+      settings: this.getPublicSettings(),
+      role,
+      players: this.getPlayerSummaries(),
+      answeredCount: this.getProgress().answeredCount,
+      totalPlayers: this.getPlayerCount(),
+    };
+  }
+
+  private transitionTo(nextPhase: RoomPhase): void {
+    if (!canTransitionPhase(this.phase, nextPhase)) {
+      throw new Error(`Illegal phase transition: ${this.phase} -> ${nextPhase}`);
+    }
+    this.phase = nextPhase;
+  }
+
+  private clearPhaseTimer(): void {
+    if (this.phaseTimer !== undefined) {
+      this.timers.clearTimeout(this.phaseTimer);
+      this.phaseTimer = undefined;
+    }
+  }
+
+  private clearAutoAdvanceTimer(): void {
+    if (this.autoAdvanceTimer !== undefined) {
+      this.timers.clearTimeout(this.autoAdvanceTimer);
+      this.autoAdvanceTimer = undefined;
+    }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.clearPhaseTimer();
+    this.clearAutoAdvanceTimer();
+    if (this.hostAutoPauseTimer !== undefined) {
+      this.timers.clearTimeout(this.hostAutoPauseTimer);
+      this.hostAutoPauseTimer = undefined;
+    }
+    if (this.hostAbandonTimer !== undefined) {
+      this.timers.clearTimeout(this.hostAbandonTimer);
+      this.hostAbandonTimer = undefined;
+    }
+  }
+}

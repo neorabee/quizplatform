@@ -1,0 +1,374 @@
+import { z } from "zod";
+
+export const RoomPhaseSchema = z.enum([
+  "LOBBY",
+  "COUNTDOWN",
+  "QUESTION_ACTIVE",
+  "QUESTION_RESULT",
+  "LEADERBOARD",
+  "PODIUM",
+  "ENDED",
+]);
+
+export type RoomPhase = z.infer<typeof RoomPhaseSchema>;
+
+export const QuestionTypeSchema = z.enum(["mcq", "tf", "multi", "image"]);
+export type QuestionTypeValue = z.infer<typeof QuestionTypeSchema>;
+
+export const ParticipantRoleSchema = z.enum(["player", "spectator"]);
+export type ParticipantRole = z.infer<typeof ParticipantRoleSchema>;
+
+export const RoomCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Room code must be 6 digits");
+
+export const RoomSettingsSchema = z.object({
+  autoAdvance: z.boolean().default(false),
+  showLeaderboardEachRound: z.boolean().default(true),
+  isPublic: z.boolean().default(false),
+  password: z.string().max(64).optional(),
+});
+
+export type RoomSettings = z.infer<typeof RoomSettingsSchema>;
+
+export const PublicRoomSettingsSchema = z.object({
+  autoAdvance: z.boolean(),
+  showLeaderboardEachRound: z.boolean(),
+  isPublic: z.boolean(),
+  hasPassword: z.boolean(),
+});
+
+export type PublicRoomSettings = z.infer<typeof PublicRoomSettingsSchema>;
+
+// ---------------------------------------------------------------------------
+// Quiz & Question REST / Creator Schemas
+// ---------------------------------------------------------------------------
+
+export const QuizQuestionInputSchema = z
+  .object({
+    id: z.string().optional(),
+    type: QuestionTypeSchema.default("mcq"),
+    text: z.string().trim().min(1, "Question text is required").max(280),
+    imageUrl: z.string().trim().max(2048).nullable().optional(),
+    timeLimitS: z.number().int().min(5).max(120).default(20),
+    options: z.array(z.string().trim().min(1, "Option cannot be empty").max(140)).min(2).max(4),
+    correct: z.array(z.number().int().min(0).max(3)).min(1),
+  })
+  .superRefine((val, ctx) => {
+    if (val.type === "tf" && val.options.length !== 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "True/False questions must have exactly 2 options",
+        path: ["options"],
+      });
+    }
+    for (const c of val.correct) {
+      if (c >= val.options.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Correct index out of bounds for options",
+          path: ["correct"],
+        });
+      }
+    }
+    if (val.type !== "multi" && val.correct.length !== 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Single-answer questions must have exactly 1 correct option",
+        path: ["correct"],
+      });
+    }
+  });
+
+export type QuizQuestionInput = z.infer<typeof QuizQuestionInputSchema>;
+
+export const QuizQuestionSchema = z.object({
+  id: z.string(),
+  position: z.number().int().min(0),
+  type: QuestionTypeSchema,
+  text: z.string(),
+  imageUrl: z.string().nullable().optional(),
+  timeLimitS: z.number().int().min(5).max(120),
+  options: z.array(z.string()).min(2).max(4),
+  correct: z.array(z.number().int().min(0).max(3)).min(1),
+});
+
+export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
+
+export const QuizCreateSchema = z.object({
+  ownerKey: z.string().trim().min(4).max(128),
+  title: z.string().trim().min(1, "Quiz title is required").max(120),
+  questions: z.array(QuizQuestionInputSchema).min(1, "Add at least one question").max(50),
+});
+
+export type QuizCreateInput = z.infer<typeof QuizCreateSchema>;
+
+export const QuizUpdateSchema = QuizCreateSchema.partial({ ownerKey: true });
+export type QuizUpdateInput = z.infer<typeof QuizUpdateSchema>;
+
+export const QuizSchema = z.object({
+  id: z.string(),
+  ownerKey: z.string(),
+  title: z.string(),
+  createdAt: z.string(),
+  questions: z.array(QuizQuestionSchema),
+});
+
+export type Quiz = z.infer<typeof QuizSchema>;
+
+// ---------------------------------------------------------------------------
+// Client -> Server Socket Payloads (§7.2)
+// ---------------------------------------------------------------------------
+
+export const RoomCreatePayloadSchema = z.object({
+  quizId: z.string().min(1),
+  ownerKey: z.string().max(128).optional(),
+  settings: RoomSettingsSchema.partial().optional(),
+});
+export type RoomCreatePayload = z.infer<typeof RoomCreatePayloadSchema>;
+
+export const RoomCheckPayloadSchema = z.object({
+  code: RoomCodeSchema,
+});
+export type RoomCheckPayload = z.infer<typeof RoomCheckPayloadSchema>;
+
+export const RoomJoinPayloadSchema = z.object({
+  code: RoomCodeSchema,
+  name: z.string().trim().min(1).max(32),
+  avatarSeed: z.string().trim().min(1).max(128),
+  role: ParticipantRoleSchema.default("player"),
+  password: z.string().max(64).optional(),
+});
+export type RoomJoinPayload = z.infer<typeof RoomJoinPayloadSchema>;
+
+export const RoomRejoinPayloadSchema = z
+  .object({
+    code: RoomCodeSchema,
+    playerId: z.string().min(1).optional(),
+    reconnectToken: z.string().min(1).optional(),
+    hostToken: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.hostToken) || Boolean(data.playerId && data.reconnectToken), {
+    message: "Either hostToken or playerId + reconnectToken is required",
+  });
+export type RoomRejoinPayload = z.infer<typeof RoomRejoinPayloadSchema>;
+
+export const HostRoomActionSchema = z.object({
+  code: RoomCodeSchema.optional(),
+});
+
+export const HostKickPayloadSchema = z.object({
+  playerId: z.string().min(1),
+});
+export type HostKickPayload = z.infer<typeof HostKickPayloadSchema>;
+
+export const HostLockPayloadSchema = z.object({
+  locked: z.boolean(),
+});
+export type HostLockPayload = z.infer<typeof HostLockPayloadSchema>;
+
+export const HostSettingsUpdatePayloadSchema = z.object({
+  autoAdvance: z.boolean().optional(),
+  showLeaderboardEachRound: z.boolean().optional(),
+});
+export type HostSettingsUpdatePayload = z.infer<typeof HostSettingsUpdatePayloadSchema>;
+
+export const AnswerSubmitPayloadSchema = z.object({
+  questionIndex: z.number().int().min(0),
+  choice: z.array(z.number().int().min(0).max(3)).min(1).max(4),
+});
+export type AnswerSubmitPayload = z.infer<typeof AnswerSubmitPayloadSchema>;
+
+export const TimePingPayloadSchema = z.object({
+  t0: z.number(),
+});
+export type TimePingPayload = z.infer<typeof TimePingPayloadSchema>;
+
+// ---------------------------------------------------------------------------
+// Server -> Client Socket Payloads (§7.2)
+// ---------------------------------------------------------------------------
+
+/** Public question sent to clients — NEVER includes `correct` (§4.4) */
+export const PublicQuestionSchema = z.object({
+  index: z.number().int().min(0),
+  total: z.number().int().min(1),
+  text: z.string(),
+  type: QuestionTypeSchema,
+  options: z.array(z.string()),
+  imageUrl: z.string().nullable().optional(),
+  timeLimitS: z.number().int().min(5).max(120),
+  startsAt: z.number(),
+  endsAt: z.number(),
+});
+export type PublicQuestion = z.infer<typeof PublicQuestionSchema>;
+
+export const PlayerSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  avatarSeed: z.string(),
+  score: z.number().int(),
+  streak: z.number().int().min(0),
+  connected: z.boolean(),
+  rank: z.number().int().min(1),
+  previousRank: z.number().int().min(1).optional(),
+});
+export type PlayerSummary = z.infer<typeof PlayerSummarySchema>;
+
+export const LobbyUpdatePayloadSchema = z.object({
+  players: z.array(PlayerSummarySchema),
+  spectatorCount: z.number().int().min(0),
+  locked: z.boolean(),
+  settings: PublicRoomSettingsSchema,
+});
+export type LobbyUpdatePayload = z.infer<typeof LobbyUpdatePayloadSchema>;
+
+export const GameCountdownPayloadSchema = z.object({
+  startsAt: z.number(),
+  endsAt: z.number(),
+  questionIndex: z.number().int().min(0),
+  totalQuestions: z.number().int().min(1),
+});
+export type GameCountdownPayload = z.infer<typeof GameCountdownPayloadSchema>;
+
+export const QuestionShowPayloadSchema = PublicQuestionSchema;
+export type QuestionShowPayload = PublicQuestion;
+
+export const AnswerRejectReasonSchema = z.enum([
+  "duplicate",
+  "late",
+  "invalid_phase",
+  "invalid_choice",
+  "spectator",
+  "not_in_room",
+]);
+export type AnswerRejectReason = z.infer<typeof AnswerRejectReasonSchema>;
+
+export const AnswerAckPayloadSchema = z.object({
+  accepted: z.boolean(),
+  reason: AnswerRejectReasonSchema.optional(),
+});
+export type AnswerAckPayload = z.infer<typeof AnswerAckPayloadSchema>;
+
+export const QuestionProgressPayloadSchema = z.object({
+  answeredCount: z.number().int().min(0),
+  totalPlayers: z.number().int().min(0),
+  answeredIds: z.array(z.string()).optional(),
+});
+export type QuestionProgressPayload = z.infer<typeof QuestionProgressPayloadSchema>;
+
+export const PerPlayerQuestionResultSchema = z.object({
+  playerId: z.string(),
+  correct: z.boolean(),
+  pointsGained: z.number().int().min(0),
+  streak: z.number().int().min(0),
+  totalScore: z.number().int().min(0),
+  responseMs: z.number().nullable(),
+  choice: z.array(z.number().int()),
+});
+export type PerPlayerQuestionResult = z.infer<typeof PerPlayerQuestionResultSchema>;
+
+export const QuestionResultPayloadSchema = z.object({
+  questionIndex: z.number().int().min(0),
+  correct: z.array(z.number().int()),
+  distribution: z.array(z.number().int().min(0)),
+  perPlayer: z.array(PerPlayerQuestionResultSchema).optional(),
+  you: PerPlayerQuestionResultSchema.optional(),
+});
+export type QuestionResultPayload = z.infer<typeof QuestionResultPayloadSchema>;
+
+export const LeaderboardUpdatePayloadSchema = z.object({
+  top: z.array(PlayerSummarySchema),
+  you: z
+    .object({
+      rank: z.number().int().min(1),
+      previousRank: z.number().int().min(1).optional(),
+      score: z.number().int().min(0),
+      streak: z.number().int().min(0),
+    })
+    .optional(),
+});
+export type LeaderboardUpdatePayload = z.infer<typeof LeaderboardUpdatePayloadSchema>;
+
+export const GamePausedPayloadSchema = z.object({
+  pausedAt: z.number(),
+  remainingMs: z.number().min(0),
+  reason: z.enum(["host_paused", "host_disconnected"]).default("host_paused"),
+});
+export type GamePausedPayload = z.infer<typeof GamePausedPayloadSchema>;
+
+export const GameResumedPayloadSchema = z.object({
+  endsAt: z.number(),
+});
+export type GameResumedPayload = z.infer<typeof GameResumedPayloadSchema>;
+
+export const PodiumEntrySchema = z.object({
+  place: z.number().int().min(1).max(3),
+  playerId: z.string(),
+  name: z.string(),
+  avatarSeed: z.string(),
+  score: z.number().int().min(0),
+  correctCount: z.number().int().min(0),
+  totalQuestions: z.number().int().min(1),
+});
+export type PodiumEntry = z.infer<typeof PodiumEntrySchema>;
+
+export const GameEndedPayloadSchema = z.object({
+  podium: z.array(PodiumEntrySchema),
+  leaderboard: z.array(PlayerSummarySchema),
+  stats: z.object({
+    totalQuestions: z.number().int().min(0),
+    totalPlayers: z.number().int().min(0),
+    averageAccuracy: z.number().min(0).max(1),
+  }),
+});
+export type GameEndedPayload = z.infer<typeof GameEndedPayloadSchema>;
+
+export const ErrorPayloadSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+});
+export type ErrorPayload = z.infer<typeof ErrorPayloadSchema>;
+
+export const TimePongPayloadSchema = z.object({
+  t0: z.number(),
+  serverNow: z.number(),
+});
+export type TimePongPayload = z.infer<typeof TimePongPayloadSchema>;
+
+export const RoomStateSnapshotSchema = z.object({
+  code: RoomCodeSchema,
+  quizId: z.string(),
+  quizTitle: z.string(),
+  phase: RoomPhaseSchema,
+  paused: z.boolean(),
+  pauseReason: z.enum(["host_paused", "host_disconnected"]).optional(),
+  remainingMsWhenPaused: z.number().min(0).optional(),
+  locked: z.boolean(),
+  spectatorCount: z.number().int().min(0),
+  settings: PublicRoomSettingsSchema,
+  role: z.enum(["host", "player", "spectator"]),
+  players: z.array(PlayerSummarySchema),
+  countdown: GameCountdownPayloadSchema.optional(),
+  currentQuestion: PublicQuestionSchema.optional(),
+  answeredCount: z.number().int().min(0),
+  totalPlayers: z.number().int().min(0),
+  answeredIds: z.array(z.string()).optional(),
+  hasAnswered: z.boolean().optional(),
+  submittedChoice: z.array(z.number().int()).optional(),
+  lastResult: QuestionResultPayloadSchema.optional(),
+  leaderboard: LeaderboardUpdatePayloadSchema.optional(),
+  ended: GameEndedPayloadSchema.optional(),
+  you: z
+    .object({
+      playerId: z.string(),
+      name: z.string(),
+      avatarSeed: z.string(),
+      score: z.number().int(),
+      streak: z.number().int(),
+      rank: z.number().int().min(1),
+      previousRank: z.number().int().min(1).optional(),
+    })
+    .optional(),
+});
+export type RoomStateSnapshot = z.infer<typeof RoomStateSnapshotSchema>;
