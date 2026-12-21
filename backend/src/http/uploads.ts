@@ -18,7 +18,7 @@ const ALLOWED_IMAGE_TYPES: Record<string, string> = {
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export function defaultUploadsDir(): string {
-  // Resolves to apps/server/uploads from both src/http/ and dist/http/
+  // Resolves to backend/uploads from both src/http/ and dist/http/
   return (
     process.env.UPLOADS_DIR ??
     path.resolve(fileURLToPath(new URL("../../uploads", import.meta.url)))

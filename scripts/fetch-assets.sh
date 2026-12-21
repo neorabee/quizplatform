@@ -6,7 +6,7 @@ set -euo pipefail
 # All remaining slots require human selection/license review on LottieFiles, Kenney, Pixabay, etc.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ASSETS_DIR="${ROOT_DIR}/apps/web/public/assets"
+ASSETS_DIR="${ROOT_DIR}/frontend/public/assets"
 
 mkdir -p "${ASSETS_DIR}/lottie" "${ASSETS_DIR}/sfx" "${ASSETS_DIR}/music" "${ASSETS_DIR}/img" "${ASSETS_DIR}/fonts"
 
@@ -19,7 +19,7 @@ curl -fsSL \
 echo "  [OK] lottie/fire-streak.json (Noto Emoji Animation 1f525, CC BY 4.0)"
 
 # ------------------------------------------------------------------------------
-# TODO: Manual downloads — place files in apps/web/public/assets/ and log in CREDITS.md
+# TODO: Manual downloads — place files in frontend/public/assets/ and log in CREDITS.md
 # ------------------------------------------------------------------------------
 # Lottie animations (https://lottiefiles.com/featured-free-animations or https://iconscout.com/lottie-animations):
 #   TODO: lottie/confetti-burst.json    (search: "confetti burst")

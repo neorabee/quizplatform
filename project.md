@@ -71,30 +71,28 @@ quizblast/
 ├─ DECISIONS.md                # agent logs choices here
 ├─ CREDITS.md                  # every third-party asset: name, author, license, URL
 ├─ ASSETS.md                   # asset manifest (see §6) — user fills in downloads
-├─ docker-compose.yml
 ├─ pnpm-workspace.yaml
-├─ apps/
-│  ├─ web/                     # Next.js
-│  │  ├─ app/
-│  │  │  ├─ page.tsx                      # landing + PIN entry
-│  │  │  ├─ join/[code]/page.tsx          # pick name + avatar
-│  │  │  ├─ play/[code]/page.tsx          # player screen (phone-first)
-│  │  │  ├─ host/new/page.tsx             # quiz creator
-│  │  │  ├─ host/library/page.tsx         # my quizzes
-│  │  │  ├─ host/[code]/page.tsx          # presenter/host screen (big screen)
-│  │  │  ├─ spectate/[code]/page.tsx
-│  │  │  ├─ browse/page.tsx               # public rooms (brownie)
-│  │  │  └─ history/page.tsx              # stats (brownie)
-│  │  ├─ components/ (ui/, game/, fx/)
-│  │  ├─ lib/ (socket.ts, clock.ts, sound.ts, store.ts)
-│  │  └─ public/assets/ (lottie/, sfx/, music/, img/, fonts/)
-│  └─ server/
-│     └─ src/
-│        ├─ index.ts, socket.ts
-│        ├─ game/ (Room.ts, stateMachine.ts, scoring.ts, timers.ts)
-│        ├─ store/ (RoomStore.ts, MemoryStore.ts, RedisStore.ts)
-│        ├─ http/ (quizzes.ts, health.ts)
-│        └─ db/ (schema.ts, migrations/)
+├─ frontend/                   # Next.js (own Dockerfile + docker-compose.yml)
+│  ├─ app/
+│  │  ├─ page.tsx                      # landing + PIN entry
+│  │  ├─ join/[code]/page.tsx          # pick name + avatar
+│  │  ├─ play/[code]/page.tsx          # player screen (phone-first)
+│  │  ├─ host/new/page.tsx             # quiz creator
+│  │  ├─ host/library/page.tsx         # my quizzes
+│  │  ├─ host/[code]/page.tsx          # presenter/host screen (big screen)
+│  │  ├─ spectate/[code]/page.tsx
+│  │  ├─ browse/page.tsx               # public rooms (brownie)
+│  │  └─ history/page.tsx              # stats (brownie)
+│  ├─ components/ (ui/, game/, fx/)
+│  ├─ lib/ (socket.ts, clock.ts, sound.ts, store.ts)
+│  └─ public/assets/ (lottie/, sfx/, music/, img/, fonts/)
+├─ backend/                    # Fastify + Socket.IO (own Dockerfile + docker-compose.yml)
+│  └─ src/
+│     ├─ index.ts, socket.ts
+│     ├─ game/ (Room.ts, stateMachine.ts, scoring.ts, timers.ts)
+│     ├─ store/ (RoomStore.ts, MemoryStore.ts, RedisStore.ts)
+│     ├─ http/ (quizzes.ts, health.ts)
+│     └─ db/ (schema.ts, migrations/)
 ├─ packages/
 │  └─ shared/                  # zod schemas, event names, TS types, scoring fn
 └─ scripts/
@@ -181,7 +179,7 @@ Short, punchy, a bit cheeky. Examples: "Got a code? Slam it in." / "Waiting for 
 ### 6.1 Workflow (important)
 
 1. In **Phase 0**, the agent generates `ASSETS.md`: a table of every asset **slot** (filename, where it's used, suggested search keywords, preferred source link). The table below is the starting list; extend as needed.
-2. **The human downloads the files** into `apps/web/public/assets/...` using exactly those filenames (about 20 min of work), OR runs `scripts/fetch-assets.sh` for the ones with stable URLs.
+2. **The human downloads the files** into `frontend/public/assets/...` using exactly those filenames (about 20 min of work), OR runs `scripts/fetch-assets.sh` for the ones with stable URLs.
 3. The agent builds all UI against those filenames with fallbacks, so development never blocks.
 4. Agent appends each used asset to `CREDITS.md` (title, author, license, URL).
 
@@ -363,10 +361,10 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 
 **Tasks**
 
-- Init pnpm monorepo: `apps/web` (Next.js + TS + Tailwind v4), `apps/server` (Fastify + Socket.IO + TS, `tsx` for dev), `packages/shared`.
+- Init pnpm monorepo: `frontend` (Next.js + TS + Tailwind v4), `backend` (Fastify + Socket.IO + TS, `tsx` for dev), `packages/shared`.
 - ESLint, Prettier, `tsconfig` paths, shared package consumed by both apps.
 - Create `DECISIONS.md`, `CREDITS.md`, **`ASSETS.md`** (from §6.3, with a "downloaded?" checkbox column).
-- Create empty `apps/web/public/assets/{lottie,sfx,music,img,fonts}` folders with `.gitkeep`.
+- Create empty `frontend/public/assets/{lottie,sfx,music,img,fonts}` folders with `.gitkeep`.
 - Write `scripts/fetch-assets.sh` that downloads only assets with stable, verified URLs (Noto animated emoji); leave the rest as TODO comments with source links.
 - `pnpm dev` runs web + server together (`concurrently` or turbo).
 
@@ -391,7 +389,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Tasks**
 
 - In `packages/shared`: Zod schemas for every event in §7.2, enums for phases, `scoring.ts` (§7.4), room code util.
-- In `apps/server/game`: `Room` class + state machine (§7.1) as **pure, socket-free logic** with injected clock/timers so it is testable.
+- In `backend/game`: `Room` class + state machine (§7.1) as **pure, socket-free logic** with injected clock/timers so it is testable.
 - `RoomStore` interface + `MemoryStore`.
 - Unit tests (Vitest): scoring edge cases (0ms, at limit, grace, wrong, streak cap, multi-select), duplicate answers, phase transitions, kicking, early-finish when all answered.
 

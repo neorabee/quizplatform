@@ -7,7 +7,7 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "concurrently -k -n web,server -c cyan,magenta \"pnpm --filter @quizblast/web dev\" \"pnpm --filter @quizblast/server dev\"",
+    "dev": "concurrently -k -n frontend,backend -c cyan,magenta \"pnpm --filter @quizblast/web dev\" \"pnpm --filter @quizblast/server dev\"",
     "build": "pnpm --filter @quizblast/shared build && pnpm --filter @quizblast/server build && pnpm --filter @quizblast/web build",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -4,6 +4,6 @@ dist
 build
 coverage
 pnpm-lock.yaml
-apps/web/public/assets
+frontend/public/assets
 project.md
 

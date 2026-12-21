@@ -219,7 +219,7 @@ importers:
         specifier: ^3.0.7
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@8.1.1)(tsx@4.23.16)
 
-  apps/server:
+  backend:
     dependencies:
       '@fastify/cors':
         specifier: ^11.0.0
@@ -268,7 +268,7 @@ importers:
         specifier: ^4.19.3
         version: 4.23.16
 
-  apps/web:
+  frontend:
     dependencies:
       '@dicebear/collection':
         specifier: ^9.4.3

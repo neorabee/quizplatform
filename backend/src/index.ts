@@ -1,18 +1,20 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import Redis from "ioredis";
 import type { Pool } from "pg";
 
-// Load a local .env file when present (root or apps/server cwd); real env vars win.
+// Load a local .env file when present (repo root or backend cwd); real env vars win.
 try {
   const processWithEnvFile = process as NodeJS.Process & {
     loadEnvFile?: (envPath?: string) => void;
   };
   if (typeof processWithEnvFile.loadEnvFile === "function") {
     const candidates = [
-      path.resolve(process.cwd(), "../../.env"),
+      fileURLToPath(new URL("../../.env", import.meta.url)),
+      path.resolve(process.cwd(), "../.env"),
       path.resolve(process.cwd(), ".env"),
     ];
     for (const candidate of candidates) {

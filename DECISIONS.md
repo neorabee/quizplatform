@@ -5,7 +5,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 ## Phase 0 — Scaffolding and Asset Manifest
 
 1. **Runtime & Workspace Tooling**
-   - Standardized on Node.js 22 LTS (`>=20.9.0`) and `pnpm` workspaces (`apps/*`, `packages/*`) so Next.js 15+ App Router, Tailwind CSS v4, and Fastify v5 run cleanly.
+   - Standardized on Node.js 22 LTS (`>=20.9.0`) and `pnpm` workspaces (`frontend`, `backend`, `packages/*`) so Next.js 15+ App Router, Tailwind CSS v4, and Fastify v5 run cleanly.
    - Root `pnpm dev` uses `concurrently` to boot `@quizblast/web` (`http://localhost:3000`) and `@quizblast/server` (`http://localhost:4000`) side-by-side.
 
 2. **Shared Package Consumption (`@quizblast/shared`)**
@@ -17,7 +17,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Asset Manifest & `scripts/fetch-assets.sh`**
    - Verified `https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/lottie.json` returns HTTP `200` with valid Lottie JSON before scripting it for `lottie/fire-streak.json` (CC BY 4.0).
    - Left all non-deterministic / portal-gated third-party assets (LottieFiles, Pixabay, Kenney, Mixkit, Haikei, Transparent Textures, unDraw) as explicit TODO entries with exact destination paths and source URLs per §6.1 and Phase 0 instructions.
-   - Ignored downloaded asset payloads under `apps/web/public/assets/*/*` in `.gitignore` (keeping `.gitkeep`) while ensuring all UI renders graceful CSS/SVG/silent fallbacks when files are absent.
+   - Ignored downloaded asset payloads under `frontend/public/assets/*/*` in `.gitignore` (keeping `.gitkeep`) while ensuring all UI renders graceful CSS/SVG/silent fallbacks when files are absent.
 
 ## Phase 1 — Design System and Base Components
 
@@ -26,7 +26,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Matched `@dicebear/core@^9.4.3` to `@dicebear/collection@^9.4.3` (`funEmoji`, `bottts`, `thumbs`) so player avatars render deterministically offline without external runtime requests.
 
 2. **`/_design` App Router Segment**
-   - Placed the Phase 1 visual QA showcase in `apps/web/app/%5Fdesign/page.tsx` because Next.js App Router treats raw `_folder` names as private non-routable directories unless URL-encoded (`%5F`). The route returns `notFound()` in production unless `NEXT_PUBLIC_ENABLE_DESIGN_ROUTE=1`.
+   - Placed the Phase 1 visual QA showcase in `frontend/app/%5Fdesign/page.tsx` because Next.js App Router treats raw `_folder` names as private non-routable directories unless URL-encoded (`%5F`). The route returns `notFound()` in production unless `NEXT_PUBLIC_ENABLE_DESIGN_ROUTE=1`.
 
 3. **Zero-Crash Asset & Audio Fallbacks**
    - `LottieSlot` fetches `/assets/lottie/<name>.json` once into a module cache and falls back to a chunky Neo-brutalist sticker icon when a file is absent.
@@ -54,7 +54,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 ## Phase 3 — Realtime Server (Socket.IO) + HTTP API
 
 1. **Realtime Transport & Auth**
-   - Socket.IO handlers live in `apps/server/src/socket.ts` attached to Fastify's HTTP server. Every incoming payload is validated with Zod from `@quizblast/shared`; malformed payloads are ignored/rejected.
+   - Socket.IO handlers live in `backend/src/socket.ts` attached to Fastify's HTTP server. Every incoming payload is validated with Zod from `@quizblast/shared`; malformed payloads are ignored/rejected.
    - Host identity is bound to the socket by `room:create` (issuing `hostToken`) or `room:rejoin { hostToken }`; players/spectators by `room:join` / `room:rejoin { playerId, reconnectToken }`. Host-only controls reject sockets without the host binding.
    - Per-socket token bucket rate limiter (capacity 60, 30 refills/sec) protects all state-changing events and emits `error { code: "rate_limited" }`.
 
@@ -65,7 +65,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - `leaderboard:update` is pushed right after every question result and again on entering the leaderboard phase, with `you` included only on player sockets.
 
 3. **Persistence (`Postgres + Drizzle` with dev fallback)**
-   - Drizzle schema and SQL migration (`apps/server/src/db/schema.ts`, `src/db/migrations/0000_init.sql`) define `quizzes`, `questions`, `games`, `game_players`, `game_answers`.
+   - Drizzle schema and SQL migration (`backend/src/db/schema.ts`, `src/db/migrations/0000_init.sql`) define `quizzes`, `questions`, `games`, `game_players`, `game_answers`.
    - When `DATABASE_URL` is set, `PostgresQuizStore` + `ensurePostgresSchema` are used automatically. When `DATABASE_URL` is unset (e.g., quick local dev/tests without Docker), the server falls back to `MemoryQuizStore` and logs a warning; no quiz functionality is blocked.
 
 4. **Bot Simulator (`scripts/bots.ts`)**
@@ -84,7 +84,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Deleting from `/host/library` uses an inline two-step confirmation rather than `window.confirm`, and `/host/library` handles empty state with `img/empty-quizzes.svg` plus a geometric fallback when the asset is absent.
 
 3. **Shared Package Resolution in Next.js**
-   - `apps/web/next.config.ts` sets webpack `resolve.extensionAlias` mapping `.js` imports to `.ts`/`.tsx` so `transpilePackages: ["@quizblast/shared"]` resolves NodeNext-style `.js` relative imports inside the shared package during both dev and production builds.
+   - `frontend/next.config.ts` sets webpack `resolve.extensionAlias` mapping `.js` imports to `.ts`/`.tsx` so `transpilePackages: ["@quizblast/shared"]` resolves NodeNext-style `.js` relative imports inside the shared package during both dev and production builds.
 
 ## Phase 5 — Join Flow and Lobby
 
@@ -126,7 +126,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 ## Phase 7 — Robustness and MVP Hardening
 
-1. **Server Hardening Tests (`apps/server/src/hardening.test.ts`)**
+1. **Server Hardening Tests (`backend/src/hardening.test.ts`)**
    - Verified `MemoryStore` TTL GC (ended rooms expire after 15 min, idle hostless rooms after 30 min, active rooms survive) and that `Room.dispose()` cancels pending host auto-pause/abandon timers.
    - Added Zod malformed/unknown payload fuzzing across all socket events, per-socket token-bucket rate-limit verification (abusive socket gets `rate_limited`, fresh socket unaffected), late-join mid-question starting at 0 and scoring on the active question, and `room_not_found` / `room_ended` error handling.
 
@@ -173,7 +173,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Live player preview renders the active format: 2-option TF tiles, multi-select check indicators and multiple picks, uploaded image flip-in preview, and type tags (`MULTI-SELECT`, `TRUE / FALSE`, `PICTURE`).
 
 3. **Image Uploads (`POST /uploads`)**
-   - Added `@fastify/multipart` + `@fastify/static` in `apps/server/src/http/uploads.ts`. Accepts PNG/JPEG/WEBP/GIF up to 4MB, rejects other MIME types (415) and oversized files (413), stores files under `apps/server/uploads/` (configurable via `UPLOADS_DIR` / `uploadsDir`), and serves them at `/uploads/<filename>`.
+   - Added `@fastify/multipart` + `@fastify/static` in `backend/src/http/uploads.ts`. Accepts PNG/JPEG/WEBP/GIF up to 4MB, rejects other MIME types (415) and oversized files (413), stores files under `backend/uploads/` (configurable via `UPLOADS_DIR` / `uploadsDir`), and serves them at `/uploads/<filename>`.
    - Web resolves server-relative `/uploads/...` URLs through `resolveMediaUrl()` (using the configured server origin) in creator previews, host question screen, and player question screen.
 
 4. **Gameplay UIs**
@@ -181,7 +181,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Host question screen shows format badges (`True or False`, `Select all that apply`, `Picture Round`), giant TF tiles, and flip-in question image. Host result screen already supports multiple correct tiles and distribution bars; player result shows all correct answers.
 
 5. **Verification**
-   - Added `apps/server/src/http/uploads.test.ts` (PNG upload + static serving + content equality, unsupported MIME rejection, >4MB rejection).
+   - Added `backend/src/http/uploads.test.ts` (PNG upload + static serving + content equality, unsupported MIME rejection, >4MB rejection).
    - Added `e2e/question-formats.spec.ts`: host creates TF + multi-select + image (with real UI upload) quiz, player joins, plays all three formats through to podium including `Lock It In`, correct streak, and loaded image (`naturalWidth > 0`) on both host and player.
 
 ## Phase 10 — Brownie: Spectator Mode and Private/Public Rooms
@@ -210,13 +210,13 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Spectators remain blocked from answering server-side (`answer:ack { accepted:false, reason:"spectator" }`).
 
 5. **Verification**
-   - Added `apps/server/src/publicRooms.test.ts`: asserts bcrypt hash prefix, no plaintext on Room/settings, join gating for missing/wrong password, password rotation + clearing, public listing toggling, and spectator counter/progress live distribution/oversized spectator answer rejection.
+   - Added `backend/src/publicRooms.test.ts`: asserts bcrypt hash prefix, no plaintext on Room/settings, join gating for missing/wrong password, password rotation + clearing, public listing toggling, and spectator counter/progress live distribution/oversized spectator answer rejection.
    - Added `e2e/spectator-browse.spec.ts`: private-by-default `/browse` check, public toggle + password set, browse card discovery, wrong vs correct password join, spectator join via role toggle, separate host counters, read-only spectator question, live distribution bar update while question stays active, result reveal, and spectator leaderboard.
 
 ## Phase 11 — Brownie: History and Analytics
 
 1. **Persistence Layer (`HistoryStore`)**
-   - Added `apps/server/src/history/analytics.ts` with pure `buildGameSummary` / `computeGameAnalytics` functions: per-player rank/score/correct count/accuracy/average response time (submitted answers only)/answered count; hardest questions sorted by accuracy ascending then slower average response; game-level average accuracy, average response time, winner, question count.
+   - Added `backend/src/history/analytics.ts` with pure `buildGameSummary` / `computeGameAnalytics` functions: per-player rank/score/correct count/accuracy/average response time (submitted answers only)/answered count; hardest questions sorted by accuracy ascending then slower average response; game-level average accuracy, average response time, winner, question count.
    - `MemoryHistoryStore` (fallback without `DATABASE_URL`, consistent with earlier phases) and `PostgresHistoryStore` (Drizzle) implement `HistoryStore`: `saveGame`, `listGamesByOwner`, `getGameAnalytics(gameId, ownerKey)`, `getPlayerHistory(playerId)`. Added a `total_questions` column to the Drizzle `games` schema + migration/INIT_SQL (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`).
    - `Room.start()` stamps `gameStartedAt`; `Room.buildPersistableGame()` exports a full player × question answer matrix (using `responseMs: -1` + empty choice for unanswered/skipped questions) with question prompt snapshots. The socket broadcaster persists exactly once per room (tracked via `WeakSet<Room>`) when `game:ended` fires for a game that actually started.
    - No live PostgreSQL/Docker is available in this environment, so runtime verification exercises `MemoryHistoryStore`; `PostgresHistoryStore` shares the same interface, Drizzle schema, and analytics functions.
@@ -231,7 +231,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Added entry points from Landing, Host Library, Host Podium ENDED footer, and Player Podium ENDED footer.
 
 4. **Verification**
-   - Added `apps/server/src/history.test.ts`: full 2-question game flow with answered + unanswered questions, verifies persisted summary, ownership guards, hardest-question ordering, per-player accuracy/avg response, player history endpoint, and no duplicate persistence.
+   - Added `backend/src/history.test.ts`: full 2-question game flow with answered + unanswered questions, verifies persisted summary, ownership guards, hardest-question ordering, per-player accuracy/avg response, player history endpoint, and no duplicate persistence.
    - Added `e2e/history.spec.ts`: complete UI game where Sam gets Q1 right and Q2 wrong, host opens `/history` to see Recharts SVGs, 50% accuracy, hardest ordering (`What is 2 + 2?` 0% before Q1 100%), per-player table; player records the game and opens `View History` to see placement/accuracy/avg response/hardest question.
 
 ## Phase 12 — Brownie: Redis + Docker
@@ -246,9 +246,9 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Without `REDIS_URL` the server continues using `MemoryStore`.
 
 3. **Production Build & Containers**
-   - `packages/shared` now exports built `dist/` JS + declarations (tests excluded from build); server production build uses `apps/server/tsconfig.build.json` (`rootDir: src`, excludes tests) producing a clean `dist/index.js` that resolves `@quizblast/shared` at runtime. Added root `tsconfig.json` paths so `scripts/bots.ts` still runs from TS source via `tsx`. Verified `node apps/server/dist/index.js` boots and `GET /health` returns ok.
-   - `apps/web/next.config.ts` enables `output: "standalone"` with monorepo `outputFileTracingRoot`.
-   - Added multi-stage, non-root (`USER node`) `apps/server/Dockerfile` and `apps/web/Dockerfile`, `docker/nginx.conf` (sticky `ip_hash` upstream with WebSocket upgrade headers for port 4000), `docker-compose.yml` (postgres, redis, 2-replica server with shared uploads volume + healthcheck, nginx sticky proxy, web on 3000), `.env.example`, and `.dockerignore`.
+   - `packages/shared` now exports built `dist/` JS + declarations (tests excluded from build); server production build uses `backend/tsconfig.build.json` (`rootDir: src`, excludes tests) producing a clean `dist/index.js` that resolves `@quizblast/shared` at runtime. Added root `tsconfig.json` paths so `scripts/bots.ts` still runs from TS source via `tsx`. Verified `node backend/dist/index.js` boots and `GET /health` returns ok.
+   - `frontend/next.config.ts` enables `output: "standalone"` with monorepo `outputFileTracingRoot`.
+   - Added multi-stage, non-root (`USER node`) `backend/Dockerfile` and `frontend/Dockerfile`, `docker/nginx.conf` (sticky `ip_hash` upstream with WebSocket upgrade headers for port 4000), `docker-compose.yml` (postgres, redis, 2-replica server with shared uploads volume + healthcheck, nginx sticky proxy, web on 3000), `.env.example`, and `.dockerignore`.
    - Added `README.md` with Docker quickstart (`docker compose up --build` → http://localhost:3000), local dev, env vars, Mermaid architecture diagram, route map, full Socket.IO event protocol table + REST API, scoring/clock/reconnect notes, scripts/testing and project structure. Logged Recharts in `CREDITS.md`.
 
 4. **Verification & Environment Note**
@@ -270,7 +270,7 @@ This direction explicitly supersedes the Phase 1–12 neo-brutalist look describ
    - Logged in `CREDITS.md`; README font note updated.
 
 3. **User-Supplied Photo Backdrops**
-   - Optimized all nine user-supplied Pexels photos from `img/` into WebP (~0.5 MB total) under `apps/web/public/assets/img/quiz/` and mapped them in `components/fx/DynamicBackdrop.tsx`:
+   - Optimized all nine user-supplied Pexels photos from `img/` into WebP (~0.5 MB total) under `frontend/public/assets/img/quiz/` and mapped them in `components/fx/DynamicBackdrop.tsx`:
      - Landing / `_design`: `neon-shards.webp`
      - Join + room lobbies: `glass-folds.webp`
      - Creator/library: `golden-forest.webp`
@@ -307,9 +307,36 @@ This direction explicitly supersedes the Phase 1–12 neo-brutalist look describ
    - The server's CORS allowlist only contained `http://localhost:3000`, blocking LAN-origin API preflights and Socket.IO handshakes (`204` without `access-control-allow-origin`).
 
 2. **Fixes**
-   - `apps/web/lib/config.ts`: `getServerUrl()` now rewrites a loopback `NEXT_PUBLIC_SERVER_URL` host (`localhost`/`127.0.0.1`) to `window.location.hostname` whenever the page itself was opened via a LAN IP or hostname, preserving the API port. Added optional build-time `NEXT_PUBLIC_PUBLIC_URL` (`getPublicWebUrl()`) for fixed QR/join origins behind tunnels or custom domains.
-   - `apps/server/src/http/origin.ts` (+ unit tests): CORS check now allows explicit `CORS_ORIGIN` entries (including `*`) plus localhost and private LAN hostnames (`192.168.x.x`, `10.x`, `172.16–31.x`, `.local`, IPv6 ULA/link-local). Wired into both `@fastify/cors` and Socket.IO via an origin callback.
+   - `frontend/lib/config.ts`: `getServerUrl()` now rewrites a loopback `NEXT_PUBLIC_SERVER_URL` host (`localhost`/`127.0.0.1`) to `window.location.hostname` whenever the page itself was opened via a LAN IP or hostname, preserving the API port. Added optional build-time `NEXT_PUBLIC_PUBLIC_URL` (`getPublicWebUrl()`) for fixed QR/join origins behind tunnels or custom domains.
+   - `backend/src/http/origin.ts` (+ unit tests): CORS check now allows explicit `CORS_ORIGIN` entries (including `*`) plus localhost and private LAN hostnames (`192.168.x.x`, `10.x`, `172.16–31.x`, `.local`, IPv6 ULA/link-local). Wired into both `@fastify/cors` and Socket.IO via an origin callback.
    - `HostLobby`: join origin uses `NEXT_PUBLIC_PUBLIC_URL` when set, otherwise `window.location.origin`; when opened on localhost it requests `/api/lan-origins` and uses the detected LAN origin (`http://<lan-ip>:3000`) for the QR code and join link automatically (no warning needed).
-   - `apps/web/lib/lanOrigins.ts` + `apps/web/app/api/lan-origins/route.ts`: enumerates `os.networkInterfaces()`, keeps private IPv4 LAN addresses, filters loopback/Docker/VM/virtual bridges, and ranks Wi-Fi/Ethernet adapters first. Docker Compose's `web` service uses `network_mode: host` so the container can see the host's real LAN interfaces.
-   - `docker-compose.yml`, `apps/web/Dockerfile`, `.env.example`, and `README.md`: pass `NEXT_PUBLIC_PUBLIC_URL`, document LAN phone joining and troubleshooting, and note that Docker builds must be rebuilt with `docker compose up --build -d` after changing build-time `NEXT_PUBLIC_*` values.
+   - `frontend/lib/lanOrigins.ts` + `frontend/app/api/lan-origins/route.ts`: enumerates `os.networkInterfaces()`, keeps private IPv4 LAN addresses, filters loopback/Docker/VM/virtual bridges, and ranks Wi-Fi/Ethernet adapters first. Docker Compose's `web` service uses `network_mode: host` so the container can see the host's real LAN interfaces.
+   - `docker-compose.yml`, `frontend/Dockerfile`, `.env.example`, and `README.md`: pass `NEXT_PUBLIC_PUBLIC_URL`, document LAN phone joining and troubleshooting, and note that Docker builds must be rebuilt with `docker compose up --build -d` after changing build-time `NEXT_PUBLIC_*` values.
    - Verified via Playwright: host opened on localhost gets a QR/join link on `http://192.168.1.73:3100`; a phone-sized player opens that LAN URL, joins, receives a question, and answers over LAN API/Socket.IO; CORS + Socket.IO handshake return LAN `Access-Control-Allow-Origin`. Unit tests cover origin detection + CORS helpers and all pass.
+
+## Directory Restructure — `frontend/` + `backend/`
+
+1. **Layout**
+   - Moved `apps/web/` → top-level `frontend/` and `apps/server/` → top-level `backend/`; removed the `apps/` directory. `packages/shared/`, root `e2e/`, `scripts/`, `img/`, and docs remain at the repo root.
+   - Updated `pnpm-workspace.yaml` to include `frontend`, `backend`, and `packages/*`; updated `pnpm-lock.yaml` importer keys and relinked workspace dependencies.
+   - Updated relative path assumptions:
+     - `frontend/tsconfig.json` and `backend/tsconfig.json`: extend `../tsconfig.base.json`, shared path `../packages/shared/src/index.ts`.
+     - `frontend/next.config.ts`: `outputFileTracingRoot: path.join(__dirname, "..")` (standalone output now contains `frontend/server.js`).
+     - `backend/src/index.ts`: `.env` loading now resolves repo-root `.env` from module location (`../../.env`) plus `../.env` / `.env` candidates from cwd.
+     - `backend/src/http/uploads.ts`: default uploads path resolves to `backend/uploads` (unchanged relative math, comment updated).
+     - `.gitignore`, `.prettierignore`, `.dockerignore`, `vitest.config.ts`, `scripts/fetch-assets.sh`, Dockerfiles, tests, and docs updated for the new paths.
+
+2. **Independent Docker Environments**
+   - Removed the single root `docker-compose.yml` that ran frontend and backend together.
+   - Added `backend/docker-compose.yml` (Postgres, Redis, 2× server replicas, nginx sticky proxy on host port 4000) with `backend/Dockerfile` and `backend/nginx.conf`.
+   - Added `frontend/docker-compose.yml` (Next.js standalone `web` on host network port 3000) with `frontend/Dockerfile`.
+   - Each side builds from its own Compose project; Dockerfile-specific ignore files (`frontend/Dockerfile.dockerignore`, `backend/Dockerfile.dockerignore`) exclude the opposite source tree from the build context, and Dockerfiles only require their own app plus `packages/shared`.
+   - Existing host URLs, ports, routes and endpoints are unchanged: web `http://localhost:3000`, API/proxy `http://localhost:4000`, Socket.IO and `/api/lan-origins` behave the same.
+   - Docs updated with separate start/stop commands:
+     - `docker compose -f backend/docker-compose.yml --env-file .env up --build -d`
+     - `docker compose -f frontend/docker-compose.yml --env-file .env up --build -d`
+
+3. **Verification**
+   - `pnpm lint`, `pnpm typecheck`, `pnpm test` (67 tests across 13 files), `pnpm build` (standalone emits `frontend/server.js`).
+   - Both Compose configs validate via `docker compose ... config -q`.
+   - Local dev smoke test after move: `/health`, `/rooms/public`, `/api/lan-origins` (returns `http://192.168.1.73:3100`), and `/`, `/join/:code`, `/browse`, `/history`, `/host/new`, `/host/library` all return 200.

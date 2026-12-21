@@ -10,6 +10,6 @@ test-results
 playwright-report
 coverage
 e2e
-apps/server/uploads
+backend/uploads
 *.log
 .DS_Store

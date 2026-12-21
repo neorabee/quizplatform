@@ -20,7 +20,7 @@ Every external asset, font, icon pack, or algorithmic avatar collection referenc
 
 ## Photography (user-supplied, Pexels License)
 
-The nine photos in `img/` were provided by the project owner and optimized to WebP for use as darkened, phase-aware quiz backgrounds under `apps/web/public/assets/img/quiz/` (mapped in `components/fx/DynamicBackdrop.tsx`).
+The nine photos in `img/` were provided by the project owner and optimized to WebP for use as darkened, phase-aware quiz backgrounds under `frontend/public/assets/img/quiz/` (mapped in `components/fx/DynamicBackdrop.tsx`).
 
 | Source file in `img/`                           | Optimized asset        | Photographer / Source                                    | License        |
 | ----------------------------------------------- | ---------------------- | -------------------------------------------------------- | -------------- |

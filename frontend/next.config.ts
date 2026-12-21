@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   devIndicators: false,
   output: "standalone",
-  outputFileTracingRoot: path.join(__dirname, "../.."),
+  outputFileTracingRoot: path.join(__dirname, ".."),
   transpilePackages: ["@quizblast/shared"],
   webpack(config) {
     config.resolve = config.resolve ?? {};

@@ -8,26 +8,36 @@ A Kahoot/Mentimeter-style live party quiz: a host builds quizzes and opens a **6
 
 ## Quick Start (Docker Compose)
 
+Frontend and backend have separate Docker Compose environments so each side can be built, deployed, and restarted independently:
+
+- `frontend/` — Next.js standalone web app (`frontend/Dockerfile`, `frontend/docker-compose.yml`)
+- `backend/` — Fastify + Socket.IO API, Postgres, Redis and nginx (`backend/Dockerfile`, `backend/docker-compose.yml`)
+
 ```bash
 cp .env.example .env
-docker compose up --build
+
+# 1. Backend (API on port 4000, Postgres/Redis internal)
+docker compose -f backend/docker-compose.yml --env-file .env up --build -d
+
+# 2. Frontend (web UI on port 3000)
+docker compose -f frontend/docker-compose.yml --env-file .env up --build -d
 ```
 
 Then open **http://localhost:3000**.
 
-> **Joining from a phone on the same Wi-Fi?** Just open the lobby. When the host page is opened at `http://localhost:3000`, the web app asks `/api/lan-origins` for the machine's LAN IP (e.g. `192.168.1.73`) and builds the QR code and join link from that address automatically. Phone browsers then talk to `<lan-ip>:4000`, with LAN origins allowed by the server. The Docker `web` service uses `network_mode: host` so it can read the host's real Wi-Fi/Ethernet interface; if you run behind a tunnel/custom domain, set `NEXT_PUBLIC_PUBLIC_URL`, `NEXT_PUBLIC_SERVER_URL`, and `CORS_ORIGIN`, then rebuild with `docker compose up --build -d`.
+> **Joining from a phone on the same Wi-Fi?** Just open the lobby. When the host page is opened at `http://localhost:3000`, the web app asks `/api/lan-origins` for the machine's LAN IP (e.g. `192.168.1.73`) and builds the QR code and join link from that address automatically. Phone browsers then talk to `<lan-ip>:4000`, with LAN origins allowed by the server. The Docker `web` service uses `network_mode: host` so it can read the host's real Wi-Fi/Ethernet interface; if you run behind a tunnel/custom domain, set `NEXT_PUBLIC_PUBLIC_URL`, `NEXT_PUBLIC_SERVER_URL`, and `CORS_ORIGIN`, then rebuild the frontend with `docker compose -f frontend/docker-compose.yml --env-file .env up --build -d`.
 
 What comes up:
 
-| Service                | Port (host)     | Description                                                     |
-| ---------------------- | --------------- | --------------------------------------------------------------- |
-| `web`                  | `3000`          | Next.js standalone production build (UI)                        |
-| `proxy`                | `4000`          | Nginx sticky reverse proxy in front of 2 `server` replicas      |
-| `server` (×2 replicas) | internal `4000` | Fastify + Socket.IO API, Redis adapter + room-owner locks       |
-| `postgres`             | internal `5432` | PostgreSQL 16 — quizzes, questions, game history                |
-| `redis`                | internal `6379` | Room snapshots with TTL, Socket.IO adapter pub/sub, owner locks |
+| Service                | Compose file                  | Port (host)     | Description                                                     |
+| ---------------------- | ----------------------------- | --------------- | --------------------------------------------------------------- |
+| `web`                  | `frontend/docker-compose.yml` | `3000`          | Next.js standalone production build (UI)                        |
+| `proxy`                | `backend/docker-compose.yml`  | `4000`          | Nginx sticky reverse proxy in front of 2 `server` replicas      |
+| `server` (×2 replicas) | `backend/docker-compose.yml`  | internal `4000` | Fastify + Socket.IO API, Redis adapter + room-owner locks       |
+| `postgres`             | `backend/docker-compose.yml`  | internal `5432` | PostgreSQL 16 — quizzes, questions, game history                |
+| `redis`                | `backend/docker-compose.yml`  | internal `6379` | Room snapshots with TTL, Socket.IO adapter pub/sub, owner locks |
 
-The browser talks to the game server at `NEXT_PUBLIC_SERVER_URL` (default `http://localhost:4000`; loopback hosts are auto-rewritten to the page hostname when opened from a LAN IP). Stop and remove volumes with `docker compose down -v`.
+The browser talks to the game server at `NEXT_PUBLIC_SERVER_URL` (default `http://localhost:4000`; loopback hosts are auto-rewritten to the page hostname when opened from a LAN IP). Stop the frontend with `docker compose -f frontend/docker-compose.yml --env-file .env down`; stop the backend and remove its volumes with `docker compose -f backend/docker-compose.yml --env-file .env down -v`.
 
 > **Notes:** `uploads` is a shared named volume so image questions uploaded on one server replica work on the other. The sticky proxy pins Socket.IO sessions, while `@socket.io/redis-adapter` broadcasts events across both server replicas and `RedisStore` serializes live rooms to `quizblast:room:<code>` with a 24h TTL. Each room's timer ownership is held via `SET quizblast:room:<code>:owner <instanceId> NX PX 5000` with a 2s heartbeat.
 
@@ -44,35 +54,35 @@ pnpm dev
 
 - Web: http://localhost:3000
 - Server: http://localhost:4000 (`GET /health` → `{ "status": "ok", ... }`)
-- `pnpm dev` runs both apps together via `concurrently`.
+- `pnpm dev` runs `frontend` and `backend` together via `concurrently`.
 
 **No Docker?** Just start the server without `DATABASE_URL`/`REDIS_URL`:
 
 - Quiz store, history store and room store fall back to in-memory implementations (data resets on restart).
-- To use real Postgres + Redis locally, start them however you prefer (e.g. `docker compose up -d postgres redis`) and export the variables from `.env.example` (or place a `.env` in the repo root). The server auto-runs `CREATE TABLE IF NOT EXISTS` migrations at boot.
+- To use real Postgres + Redis locally, start them from the backend compose file (e.g. `docker compose -f backend/docker-compose.yml --env-file .env up -d postgres redis`) and export the variables from `.env.example` (or place a `.env` in the repo root). The server auto-runs `CREATE TABLE IF NOT EXISTS` migrations at boot.
 
 ---
 
 ## Environment Variables
 
-| Variable                                              | Used by          | Default                                        | Description                                                                                                         |
-| ----------------------------------------------------- | ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                        | server           | _unset_                                        | PostgreSQL connection string. When unset, in-memory quiz/history stores are used.                                   |
-| `REDIS_URL`                                           | server           | _unset_                                        | Redis connection string. Enables `RedisStore`, Socket.IO Redis adapter, and room-owner locks.                       |
-| `PORT`                                                | server           | `4000`                                         | HTTP + Socket.IO port.                                                                                              |
-| `HOST`                                                | server           | `0.0.0.0`                                      | Bind host.                                                                                                          |
-| `CORS_ORIGIN`                                         | server           | `http://localhost:3000`                        | Comma-separated extra allowed browser origins. Loopback and private LAN origins are always allowed for phone joins. |
-| `UPLOADS_DIR`                                         | server           | `apps/server/uploads` (Docker: `/app/uploads`) | Where uploaded question images are stored and served from `/uploads/<file>`.                                        |
-| `INSTANCE_ID`                                         | server           | auto-generated from PID                        | Identity used in Redis room-owner lock keys.                                                                        |
-| `NEXT_PUBLIC_SERVER_URL`                              | web (build-time) | `http://localhost:4000`                        | Game server origin for browser fetches and Socket.IO. Loopback hosts auto-swap to the page hostname on LAN access.  |
-| `NEXT_PUBLIC_PUBLIC_URL`                              | web (build-time) | _unset_                                        | Optional fixed public web origin printed in host-lobby QR/link (useful behind a tunnel/domain).                     |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | compose          | `quizblast`                                    | Postgres container credentials used by `docker-compose.yml`.                                                        |
+| Variable                                              | Used by          | Default                                    | Description                                                                                                         |
+| ----------------------------------------------------- | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                        | server           | _unset_                                    | PostgreSQL connection string. When unset, in-memory quiz/history stores are used.                                   |
+| `REDIS_URL`                                           | server           | _unset_                                    | Redis connection string. Enables `RedisStore`, Socket.IO Redis adapter, and room-owner locks.                       |
+| `PORT`                                                | server           | `4000`                                     | HTTP + Socket.IO port.                                                                                              |
+| `HOST`                                                | server           | `0.0.0.0`                                  | Bind host.                                                                                                          |
+| `CORS_ORIGIN`                                         | server           | `http://localhost:3000`                    | Comma-separated extra allowed browser origins. Loopback and private LAN origins are always allowed for phone joins. |
+| `UPLOADS_DIR`                                         | server           | `backend/uploads` (Docker: `/app/uploads`) | Where uploaded question images are stored and served from `/uploads/<file>`.                                        |
+| `INSTANCE_ID`                                         | server           | auto-generated from PID                    | Identity used in Redis room-owner lock keys.                                                                        |
+| `NEXT_PUBLIC_SERVER_URL`                              | web (build-time) | `http://localhost:4000`                    | Game server origin for browser fetches and Socket.IO. Loopback hosts auto-swap to the page hostname on LAN access.  |
+| `NEXT_PUBLIC_PUBLIC_URL`                              | web (build-time) | _unset_                                    | Optional fixed public web origin printed in host-lobby QR/link (useful behind a tunnel/domain).                     |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | compose          | `quizblast`                                | Postgres container credentials used by `backend/docker-compose.yml`.                                                |
 
 ### Phone can't join
 
 - **QR code / join link:** when the host screen is opened on `localhost`, the web app automatically detects the machine's private LAN IPv4 address via `/api/lan-origins` and uses it in the QR code and join link (`http://<lan-ip>:3000/join/<code>`). No `localhost` warning is needed.
 - **Phone network:** make sure the phone is on the same Wi-Fi/network and your firewall allows TCP ports `3000` and `4000`. The web app automatically points API/Socket.IO calls at `http://<lan-ip>:4000`, and the server allows localhost/private LAN origins.
-- **Docker:** the `web` container uses `network_mode: host` so it can see the host's Wi-Fi/Ethernet and Docker bridge interfaces (bridges are filtered out). Rebuild after pulling changes with `docker compose up --build -d`.
+- **Docker:** the `web` container uses `network_mode: host` so it can see the host's Wi-Fi/Ethernet and Docker bridge interfaces (bridges are filtered out). Rebuild after pulling changes with `docker compose -f frontend/docker-compose.yml --env-file .env up --build -d` (and `docker compose -f backend/docker-compose.yml --env-file .env up --build -d` for backend changes).
 - **Multiple NICs / VPNs:** if detection picks the wrong adapter, set `NEXT_PUBLIC_PUBLIC_URL=http://<lan-ip>:3000` (and `CORS_ORIGIN` with your origin) before building.
 - **Tunnels/custom domains:** set `CORS_ORIGIN=https://quiz.example.com`, `NEXT_PUBLIC_SERVER_URL=https://api.quiz.example`, and `NEXT_PUBLIC_PUBLIC_URL=https://quiz.example.com` before building.
 
@@ -219,21 +229,23 @@ All payloads are defined once in [`packages/shared/src/schemas.ts`](./packages/s
 ```text
 quizblast/
 ├─ project.md / DECISIONS.md / CREDITS.md / ASSETS.md / README.md
-├─ docker-compose.yml / .dockerignore / .env.example
-├─ docker/nginx.conf                     # sticky proxy → server replicas
-├─ apps/
-│  ├─ web/                               # Next.js App Router + Tailwind v4 + Zustand + Motion/GSAP/Recharts
-│  │  ├─ app/                            # /, join, play, spectate, browse, history, host/*, _design
-│  │  ├─ components/ (ui/, game/, host/, player/, spectator/, join/, browse/, history/, fx/)
-│  │  ├─ lib/ (api, socket, store, clock, session, sound, fx, media, playedGames, ...)
-│  │  └─ public/assets/ (lottie/, sfx/, music/, img/, fonts/)
-│  └─ server/                            # Fastify + Socket.IO + Drizzle
-│     ├─ src/game/ (Room, stateMachine, scoring, timers)
-│     ├─ src/store/ (QuizStore, Memory/Postgres, RoomStore, Memory/Redis, RoomOwnerLock, HistoryStore)
-│     ├─ src/http/ (health, quizzes, rooms, uploads, history)
-│     ├─ src/history/analytics.ts
-│     ├─ src/db/ (schema, client, migrations)
-│     └─ Dockerfile
+├─ .dockerignore / .env.example / pnpm-workspace.yaml
+├─ frontend/                             # Next.js App Router + Tailwind v4 + Zustand + Motion/GSAP/Recharts
+│  ├─ app/                               # /, join, play, spectate, browse, history, host/*, api/lan-origins, _design
+│  ├─ components/ (ui/, game/, host/, player/, spectator/, join/, browse/, history/, fx/)
+│  ├─ lib/ (api, socket, store, clock, session, sound, fx, media, playedGames, ...)
+│  ├─ public/assets/ (lottie/, sfx/, music/, img/, fonts/)
+│  ├─ Dockerfile                         # standalone web image
+│  └─ docker-compose.yml                 # frontend-only Compose environment
+├─ backend/                              # Fastify + Socket.IO + Drizzle
+│  ├─ src/game/ (Room, stateMachine, scoring, timers)
+│  ├─ src/store/ (QuizStore, Memory/Postgres, RoomStore, Memory/Redis, RoomOwnerLock, HistoryStore)
+│  ├─ src/http/ (health, quizzes, rooms, uploads, history, origin/CORS)
+│  ├─ src/history/analytics.ts
+│  ├─ src/db/ (schema, client, migrations)
+│  ├─ nginx.conf                         # sticky proxy → server replicas
+│  ├─ Dockerfile                         # API image
+│  └─ docker-compose.yml                 # backend Compose environment (postgres, redis, server, proxy)
 ├─ packages/shared/                      # Zod contracts, socket event names, scoring fn, room code utils
 ├─ scripts/ (bots.ts, fetch-assets.sh)
 └─ e2e/                                  # Playwright specs

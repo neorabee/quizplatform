@@ -2,11 +2,11 @@
 
 > **Workflow (§6.1):**
 >
-> 1. Download files into `apps/web/public/assets/<slot>` using the **exact** filenames below, or run `./scripts/fetch-assets.sh` for assets with stable verified URLs (`lottie/fire-streak.json`).
+> 1. Download files into `frontend/public/assets/<slot>` using the **exact** filenames below, or run `./scripts/fetch-assets.sh` for assets with stable verified URLs (`lottie/fire-streak.json`).
 > 2. Check each item's license on download and log attribution in `CREDITS.md`.
 > 3. **Never block on missing files:** every UI component and audio trigger in QuizBlast gracefully falls back (CSS/inline geometric shape or silent no-op) if its asset file is not yet present.
 
-## Asset Slots (`apps/web/public/assets/…`)
+## Asset Slots (`frontend/public/assets/…`)
 
 | Downloaded? | Slot (filename in `public/assets/…`) | Used in                       | Search keywords / source                                                                                               |
 | :---------: | ------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
