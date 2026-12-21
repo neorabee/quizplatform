@@ -15,6 +15,8 @@ docker compose up --build
 
 Then open **http://localhost:3000**.
 
+> **Joining from a phone on the same Wi-Fi?** Open the host screen via your computer's LAN address (`http://<lan-ip>:3000`, e.g. `http://192.168.1.73:3000`) instead of `localhost`, so the QR code and join link use that reachable address. The web app automatically points phones at `<lan-ip>:4000`, and the server allows local/LAN origins. The host lobby warns you if you're still on `localhost`. For tunnels/custom domains, set `NEXT_PUBLIC_PUBLIC_URL`, `NEXT_PUBLIC_SERVER_URL`, and `CORS_ORIGIN`, then rebuild with `docker compose up --build -d`.
+
 What comes up:
 
 | Service                | Port (host)     | Description                                                     |
@@ -25,7 +27,7 @@ What comes up:
 | `postgres`             | internal `5432` | PostgreSQL 16 — quizzes, questions, game history                |
 | `redis`                | internal `6379` | Room snapshots with TTL, Socket.IO adapter pub/sub, owner locks |
 
-The browser talks to the game server at `http://localhost:4000` (`NEXT_PUBLIC_SERVER_URL`). Stop and remove volumes with `docker compose down -v`.
+The browser talks to the game server at `NEXT_PUBLIC_SERVER_URL` (default `http://localhost:4000`; loopback hosts are auto-rewritten to the page hostname when opened from a LAN IP). Stop and remove volumes with `docker compose down -v`.
 
 > **Notes:** `uploads` is a shared named volume so image questions uploaded on one server replica work on the other. The sticky proxy pins Socket.IO sessions, while `@socket.io/redis-adapter` broadcasts events across both server replicas and `RedisStore` serializes live rooms to `quizblast:room:<code>` with a 24h TTL. Each room's timer ownership is held via `SET quizblast:room:<code>:owner <instanceId> NX PX 5000` with a 2s heartbeat.
 
@@ -53,17 +55,28 @@ pnpm dev
 
 ## Environment Variables
 
-| Variable                                              | Used by          | Default                                        | Description                                                                                   |
-| ----------------------------------------------------- | ---------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                        | server           | _unset_                                        | PostgreSQL connection string. When unset, in-memory quiz/history stores are used.             |
-| `REDIS_URL`                                           | server           | _unset_                                        | Redis connection string. Enables `RedisStore`, Socket.IO Redis adapter, and room-owner locks. |
-| `PORT`                                                | server           | `4000`                                         | HTTP + Socket.IO port.                                                                        |
-| `HOST`                                                | server           | `0.0.0.0`                                      | Bind host.                                                                                    |
-| `CORS_ORIGIN`                                         | server           | `http://localhost:3000`                        | Comma-separated allowed browser origins.                                                      |
-| `UPLOADS_DIR`                                         | server           | `apps/server/uploads` (Docker: `/app/uploads`) | Where uploaded question images are stored and served from `/uploads/<file>`.                  |
-| `INSTANCE_ID`                                         | server           | auto-generated from PID                        | Identity used in Redis room-owner lock keys.                                                  |
-| `NEXT_PUBLIC_SERVER_URL`                              | web (build-time) | `http://localhost:4000`                        | Game server origin used by browser fetches and Socket.IO.                                     |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | compose          | `quizblast`                                    | Postgres container credentials used by `docker-compose.yml`.                                  |
+| Variable                                              | Used by          | Default                                        | Description                                                                                                         |
+| ----------------------------------------------------- | ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                        | server           | _unset_                                        | PostgreSQL connection string. When unset, in-memory quiz/history stores are used.                                   |
+| `REDIS_URL`                                           | server           | _unset_                                        | Redis connection string. Enables `RedisStore`, Socket.IO Redis adapter, and room-owner locks.                       |
+| `PORT`                                                | server           | `4000`                                         | HTTP + Socket.IO port.                                                                                              |
+| `HOST`                                                | server           | `0.0.0.0`                                      | Bind host.                                                                                                          |
+| `CORS_ORIGIN`                                         | server           | `http://localhost:3000`                        | Comma-separated extra allowed browser origins. Loopback and private LAN origins are always allowed for phone joins. |
+| `UPLOADS_DIR`                                         | server           | `apps/server/uploads` (Docker: `/app/uploads`) | Where uploaded question images are stored and served from `/uploads/<file>`.                                        |
+| `INSTANCE_ID`                                         | server           | auto-generated from PID                        | Identity used in Redis room-owner lock keys.                                                                        |
+| `NEXT_PUBLIC_SERVER_URL`                              | web (build-time) | `http://localhost:4000`                        | Game server origin for browser fetches and Socket.IO. Loopback hosts auto-swap to the page hostname on LAN access.  |
+| `NEXT_PUBLIC_PUBLIC_URL`                              | web (build-time) | _unset_                                        | Optional fixed public web origin printed in host-lobby QR/link (useful behind a tunnel/domain).                     |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | compose          | `quizblast`                                    | Postgres container credentials used by `docker-compose.yml`.                                                        |
+
+### Phone can't join / QR link says `localhost`
+
+- **Cause:** if the host screen is opened at `http://localhost:3000`, the QR/link becomes `http://localhost:3000/join/<code>`, and on a phone `localhost` is the phone itself. A browser opened on the phone also can't reach a web bundle that calls `http://localhost:4000`.
+- **Fix (same Wi-Fi):**
+  1. Find your computer's LAN IP (`hostname -I` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows).
+  2. On the host device open `http://<lan-ip>:3000` (not `localhost`). The QR/link now uses that IP, and the browser automatically talks to `http://<lan-ip>:4000`.
+  3. Make sure the phone is on the same Wi-Fi/network and your firewall allows TCP ports `3000` and `4000`.
+- **Docker:** after changing `.env` or pulling new code, rebuild with `docker compose up --build -d` so the web bundle picks up build-time `NEXT_PUBLIC_*` values.
+- **Tunnels/custom domains:** set `CORS_ORIGIN=https://quiz.example.com`, `NEXT_PUBLIC_SERVER_URL=https://api.quiz.example`, and `NEXT_PUBLIC_PUBLIC_URL=https://quiz.example.com` before building.
 
 ---
 

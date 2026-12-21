@@ -298,3 +298,17 @@ This direction explicitly supersedes the Phase 1–12 neo-brutalist look describ
    - 54 Vitest unit/integration tests pass (with `.env` cleared: `DATABASE_URL= REDIS_URL= UPLOADS_DIR=/tmp/opencode/test-uploads pnpm test`, since local `.env` points at container-only Postgres/Redis).
    - 12 Playwright e2e specs pass against fresh dev servers (`NEXT_PUBLIC_SERVER_URL=http://localhost:4100` + local config targeting port 3100; default ports 3000/4000 were occupied by pre-existing Docker containers in this environment).
    - Visual QA screenshots captured for desktop + mobile landing, creator, join, lobbies, browse, countdown, question, paused overlay, results, leaderboards, podiums, history, empty states, and `/_design`.
+
+## Phone Join / LAN Networking Fix
+
+1. **Root Cause**
+   - Opening the host screen on `http://localhost:3000` produced QR/join links containing `localhost`, which on a phone points at the phone itself.
+   - The production web bundle baked `NEXT_PUBLIC_SERVER_URL=http://localhost:4000`, so even when the phone loaded the web page via the computer's LAN IP (`http://192.168.1.73:3000`), browser fetches and Socket.IO still targeted `localhost:4000`.
+   - The server's CORS allowlist only contained `http://localhost:3000`, blocking LAN-origin API preflights and Socket.IO handshakes (`204` without `access-control-allow-origin`).
+
+2. **Fixes**
+   - `apps/web/lib/config.ts`: `getServerUrl()` now rewrites a loopback `NEXT_PUBLIC_SERVER_URL` host (`localhost`/`127.0.0.1`) to `window.location.hostname` whenever the page itself was opened via a LAN IP or hostname, preserving the API port. Added optional build-time `NEXT_PUBLIC_PUBLIC_URL` (`getPublicWebUrl()`) for fixed QR/join origins behind tunnels or custom domains.
+   - `apps/server/src/http/origin.ts` (+ unit tests): CORS check now allows explicit `CORS_ORIGIN` entries (including `*`) plus localhost and private LAN hostnames (`192.168.x.x`, `10.x`, `172.16–31.x`, `.local`, IPv6 ULA/link-local). Wired into both `@fastify/cors` and Socket.IO via an origin callback.
+   - `HostLobby`: join origin uses `NEXT_PUBLIC_PUBLIC_URL` when set, otherwise `window.location.origin`; shows a clear warning when still on a loopback origin explaining to reopen the host screen via the computer's Wi-Fi address.
+   - `docker-compose.yml`, `apps/web/Dockerfile`, `.env.example`, and `README.md`: pass `NEXT_PUBLIC_PUBLIC_URL`, document LAN phone joining and troubleshooting, and note that Docker builds must be rebuilt with `docker compose up --build -d` after changing build-time `NEXT_PUBLIC_*` values.
+   - Verified via LAN Playwright run (`http://192.168.1.73:3100` host + phone-sized player) — API requests resolved to `192.168.1.73:4100`, CORS + Socket.IO passed, player joined and answered a question, and localhost host lobby showed the warning. Unit tests now 63 passing; targeted Playwright e2e specs (5 tests) passing.

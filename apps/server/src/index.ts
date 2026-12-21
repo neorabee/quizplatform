@@ -28,6 +28,7 @@ try {
 import { createAdapter } from "@socket.io/redis-adapter";
 import { registerHealthRoutes } from "./http/health.js";
 import { registerHistoryRoutes } from "./http/history.js";
+import { isOriginAllowed, parseAllowedOrigins } from "./http/origin.js";
 import { registerQuizRoutes } from "./http/quizzes.js";
 import { registerRoomRoutes } from "./http/rooms.js";
 import { registerUploadRoutes } from "./http/uploads.js";
@@ -64,12 +65,18 @@ export async function buildServer(options: BuildServerOptions = {}) {
     logger: options.logger ?? process.env.NODE_ENV !== "test",
   });
 
-  const allowedOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",").map((s) => s.trim())
-    : ["http://localhost:3000", "http://127.0.0.1:3000"];
+  const configuredOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN);
+  const allowedOrigins =
+    configuredOrigins.length > 0
+      ? configuredOrigins
+      : ["http://localhost:3000", "http://127.0.0.1:3000"];
+  const checkOrigin = (origin: string | undefined): boolean =>
+    isOriginAllowed(origin, allowedOrigins);
 
   await app.register(cors, {
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      callback(null, checkOrigin(origin));
+    },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   });
 
@@ -134,7 +141,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
   await registerHistoryRoutes(app, historyStore);
 
   await app.ready();
-  const io = attachSocketServer(app.server, allowedOrigins, {
+  const io = attachSocketServer(app.server, checkOrigin, {
     quizStore,
     roomStore,
     historyStore,

@@ -192,7 +192,7 @@ function broadcastLeaderboard(io: SocketIOServer, room: Room): void {
 
 export function attachSocketServer(
   httpServer: HttpServer,
-  corsOrigin: string | string[],
+  checkOrigin: (origin: string | undefined) => boolean,
   deps: SocketServerDeps,
 ): SocketIOServer {
   const { quizStore, roomStore, historyStore } = deps;
@@ -200,7 +200,9 @@ export function attachSocketServer(
 
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: corsOrigin,
+      origin: (origin, callback) => {
+        callback(null, checkOrigin(origin));
+      },
       methods: ["GET", "POST"],
     },
   });
