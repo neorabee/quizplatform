@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { Server as HttpServer } from "node:http";
 import bcrypt from "bcryptjs";
-import { Server as SocketIOServer, type Socket } from "socket.io";
+import { Server as SocketIOServer } from "socket.io";
 import {
   AnswerSubmitPayloadSchema,
   HostKickPayloadSchema,
@@ -27,11 +27,13 @@ import { systemClockAndTimers } from "./game/timers.js";
 import type { QuizStore } from "./store/QuizStore.js";
 import type { RoomStore } from "./store/RoomStore.js";
 import type { HistoryStore } from "./store/HistoryStore.js";
+import type { RoomOwnerLock } from "./store/RoomOwnerLock.js";
 
 export interface SocketServerDeps {
   quizStore: QuizStore;
   roomStore: RoomStore;
   historyStore: HistoryStore;
+  ownerLock?: RoomOwnerLock;
 }
 
 interface SocketSessionData {
@@ -65,24 +67,22 @@ class SocketRateLimiter {
   }
 }
 
-function getRoomSockets(io: SocketIOServer, code: string): Socket[] {
-  const room = io.sockets.adapter.rooms.get(code);
-  if (!room) return [];
-  const sockets: Socket[] = [];
-  for (const id of room) {
-    const s = io.sockets.sockets.get(id);
-    if (s) sockets.push(s);
-  }
-  return sockets;
-}
+const hostRoom = (code: string) => `${code}:host`;
+const spectatorsRoom = (code: string) => `${code}:spectators`;
+const playersRoom = (code: string) => `${code}:players`;
+const playerRoom = (code: string, playerId: string) => `${code}:player:${playerId}`;
 
 function attachRoomBroadcaster(
   io: SocketIOServer,
   room: Room,
   historyStore: HistoryStore,
   persistedRooms: WeakSet<Room>,
+  roomStore: RoomStore,
 ): void {
   const code = room.code;
+  const persistRoom = () => {
+    void roomStore.set(code, room).catch(() => undefined);
+  };
 
   room.setEventListener((event) => {
     switch (event.type) {
@@ -101,42 +101,34 @@ function attachRoomBroadcaster(
       }
       case "question:progress": {
         const payload = event.payload;
-        const sockets = getRoomSockets(io, code);
-        for (const s of sockets) {
-          const data = s.data as SocketSessionData;
-          if (data.role === "host" || data.role === "spectator") {
-            s.emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
-              answeredCount: payload.answeredCount,
-              totalPlayers: payload.totalPlayers,
-              answeredIds: payload.answeredIds ?? [],
-              liveDistribution: payload.liveDistribution ?? [],
-            });
-          } else {
-            // Players never receive answeredIds (§7.2)
-            s.emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
-              answeredCount: payload.answeredCount,
-              totalPlayers: payload.totalPlayers,
-            });
-          }
-        }
+        // Host & spectators see IDs + live distribution; players get counts only (§7.2)
+        io.to([hostRoom(code), spectatorsRoom(code)]).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
+          answeredCount: payload.answeredCount,
+          totalPlayers: payload.totalPlayers,
+          answeredIds: payload.answeredIds ?? [],
+          liveDistribution: payload.liveDistribution ?? [],
+        });
+        io.to(playersRoom(code)).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
+          answeredCount: payload.answeredCount,
+          totalPlayers: payload.totalPlayers,
+        });
         break;
       }
       case "question:result": {
         const payload = event.payload;
-        const sockets = getRoomSockets(io, code);
-        for (const s of sockets) {
-          const data = s.data as SocketSessionData;
-          if (data.role === "host" || data.role === "spectator") {
-            s.emit(SOCKET_EVENTS.QUESTION_RESULT, payload.host);
-          } else if (data.role === "player" && data.playerId) {
-            const you = payload.perPlayer.get(data.playerId);
-            s.emit(SOCKET_EVENTS.QUESTION_RESULT, {
-              questionIndex: payload.host.questionIndex,
-              correct: payload.host.correct,
-              distribution: payload.host.distribution,
-              ...(you ? { you } : {}),
-            });
-          }
+        io.to([hostRoom(code), spectatorsRoom(code)]).emit(
+          SOCKET_EVENTS.QUESTION_RESULT,
+          payload.host,
+        );
+        for (const participant of room.getParticipants()) {
+          if (participant.role !== "player") continue;
+          const you = payload.perPlayer.get(participant.id);
+          io.to(playerRoom(code, participant.id)).emit(SOCKET_EVENTS.QUESTION_RESULT, {
+            questionIndex: payload.host.questionIndex,
+            correct: payload.host.correct,
+            distribution: payload.host.distribution,
+            ...(you ? { you } : {}),
+          });
         }
         break;
       }
@@ -166,13 +158,11 @@ function attachRoomBroadcaster(
       }
       case "player:kicked": {
         const payload = event.payload;
-        if (payload.socketId) {
-          const target = io.sockets.sockets.get(payload.socketId);
-          if (target) {
-            target.emit(SOCKET_EVENTS.PLAYER_KICKED, { reason: "kicked_by_host" });
-            target.leave(code);
-            target.data = {} satisfies SocketSessionData;
-          }
+        const targets = [payload.socketId ?? undefined, playerRoom(code, payload.playerId)].filter(
+          (target): target is string => Boolean(target),
+        );
+        if (targets.length > 0) {
+          io.to(targets).emit(SOCKET_EVENTS.PLAYER_KICKED, { reason: "kicked_by_host" });
         }
         break;
       }
@@ -181,18 +171,22 @@ function attachRoomBroadcaster(
         break;
       }
     }
+    persistRoom();
   });
 }
 
 function broadcastLeaderboard(io: SocketIOServer, room: Room): void {
-  const sockets = getRoomSockets(io, room.code);
-  for (const s of sockets) {
-    const data = s.data as SocketSessionData;
-    if (data.role === "player" && data.playerId) {
-      s.emit(SOCKET_EVENTS.LEADERBOARD_UPDATE, room.getLeaderboardForParticipant(data.playerId));
-    } else {
-      s.emit(SOCKET_EVENTS.LEADERBOARD_UPDATE, room.getLeaderboardForParticipant());
-    }
+  const code = room.code;
+  io.to([hostRoom(code), spectatorsRoom(code)]).emit(
+    SOCKET_EVENTS.LEADERBOARD_UPDATE,
+    room.getLeaderboardForParticipant(),
+  );
+  for (const participant of room.getParticipants()) {
+    if (participant.role !== "player") continue;
+    io.to(playerRoom(code, participant.id)).emit(
+      SOCKET_EVENTS.LEADERBOARD_UPDATE,
+      room.getLeaderboardForParticipant(participant.id),
+    );
   }
 }
 
@@ -210,6 +204,21 @@ export function attachSocketServer(
       methods: ["GET", "POST"],
     },
   });
+
+  const broadcastRooms = new WeakSet<Room>();
+  const heartbeatStops = new Map<string, () => void>();
+
+  const ensureBroadcaster = (room: Room): void => {
+    if (broadcastRooms.has(room)) return;
+    broadcastRooms.add(room);
+    attachRoomBroadcaster(io, room, historyStore, persistedRooms, roomStore);
+  };
+
+  const loadRoom = async (code: string): Promise<Room | undefined> => {
+    const room = await roomStore.get(code);
+    if (room) ensureBroadcaster(room);
+    return room;
+  };
 
   async function allocateUniqueCode(): Promise<string> {
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -261,7 +270,7 @@ export function attachSocketServer(
       if (parsed.data.code && parsed.data.code !== session.roomCode) {
         return { error: "unauthorized", message: "That host token doesn't match this room." };
       }
-      const room = await roomStore.get(session.roomCode);
+      const room = await loadRoom(session.roomCode);
       if (!room) {
         return { error: "room_not_found", message: "That room vanished into thin air." };
       }
@@ -323,9 +332,19 @@ export function attachSocketServer(
         });
         room.handleHostConnect(socket.id);
         await roomStore.set(code, room);
-        attachRoomBroadcaster(io, room, historyStore, persistedRooms);
+        ensureBroadcaster(room);
 
-        await socket.join(code);
+        if (deps.ownerLock) {
+          const acquired = await deps.ownerLock.acquire(code);
+          if (acquired) {
+            const stop = deps.ownerLock.startHeartbeat(code, () => {
+              heartbeatStops.delete(code);
+            });
+            heartbeatStops.set(code, stop);
+          }
+        }
+
+        await socket.join([code, hostRoom(code)]);
         socket.data = {
           roomCode: code,
           role: "host",
@@ -347,7 +366,7 @@ export function attachSocketServer(
           ack?.({ exists: false });
           return;
         }
-        const room = await roomStore.get(parsed.data.code);
+        const room = await loadRoom(parsed.data.code);
         if (!room) {
           ack?.({ exists: false });
           return;
@@ -379,7 +398,7 @@ export function attachSocketServer(
       }
 
       const { code, name, avatarSeed, role, password } = parsed.data;
-      const room = await roomStore.get(code);
+      const room = await loadRoom(code);
       if (!room) {
         const error = { code: "room_not_found", message: "That code's not live. Double-check it?" };
         sendError(error.code, error.message);
@@ -412,12 +431,18 @@ export function attachSocketServer(
         return;
       }
 
-      await socket.join(code);
+      if (added.participant.role === "spectator") {
+        await socket.join([code, spectatorsRoom(code)]);
+      } else {
+        await socket.join([code, playersRoom(code), playerRoom(code, added.participant.id)]);
+      }
       socket.data = {
         roomCode: code,
         role: added.participant.role,
         playerId: added.participant.id,
       } satisfies SocketSessionData;
+
+      await roomStore.set(code, room);
 
       const res: RoomJoinAck = {
         ok: true,
@@ -450,7 +475,7 @@ export function attachSocketServer(
         }
 
         const { code, playerId, reconnectToken, hostToken } = parsed.data;
-        const room = await roomStore.get(code);
+        const room = await loadRoom(code);
         if (!room) {
           const error = { code: "room_not_found", message: "That room's no longer live." };
           sendError(error.code, error.message);
@@ -466,8 +491,9 @@ export function attachSocketServer(
             return;
           }
           room.rejoinHost(socket.id);
-          await socket.join(code);
+          await socket.join([code, hostRoom(code)]);
           socket.data = { roomCode: code, role: "host" } satisfies SocketSessionData;
+          await roomStore.set(code, room);
           ack?.({ ok: true, role: "host" });
           socket.emit(SOCKET_EVENTS.ROOM_STATE, room.getSnapshotForHost());
           if (room.phase === "LOBBY") {
@@ -491,13 +517,18 @@ export function attachSocketServer(
           return;
         }
 
-        await socket.join(code);
+        if (rejoined.participant.role === "spectator") {
+          await socket.join([code, spectatorsRoom(code)]);
+        } else {
+          await socket.join([code, playersRoom(code), playerRoom(code, rejoined.participant.id)]);
+        }
         socket.data = {
           roomCode: code,
           role: rejoined.participant.role,
           playerId: rejoined.participant.id,
         } satisfies SocketSessionData;
 
+        await roomStore.set(code, room);
         ack?.({ ok: true, role: rejoined.participant.role });
         const snapshot =
           rejoined.participant.role === "spectator"
@@ -531,6 +562,7 @@ export function attachSocketServer(
           return;
         }
         const ok = handler(resolved.room);
+        await roomStore.set(resolved.room.code, resolved.room);
         if (!ok) {
           sendError("invalid_action", "That move isn't allowed right now.");
         }
@@ -559,9 +591,11 @@ export function attachSocketServer(
         sendError("invalid_payload", "Invalid kick payload.");
         return;
       }
-      const room = await roomStore.get(session.roomCode);
+      const room = await loadRoom(session.roomCode);
       if (!room) return;
-      if (!room.kick(parsed.data.playerId)) {
+      const kicked = room.kick(parsed.data.playerId);
+      await roomStore.set(room.code, room);
+      if (!kicked) {
         sendError("player_not_found", "That player isn't in this room.");
       }
     });
@@ -578,9 +612,10 @@ export function attachSocketServer(
         sendError("invalid_payload", "Invalid lock payload.");
         return;
       }
-      const room = await roomStore.get(session.roomCode);
+      const room = await loadRoom(session.roomCode);
       if (!room) return;
       room.setLocked(parsed.data.locked);
+      await roomStore.set(room.code, room);
     });
 
     socket.on(SOCKET_EVENTS.HOST_SETTINGS, async (raw: unknown) => {
@@ -595,7 +630,7 @@ export function attachSocketServer(
         sendError("invalid_payload", "Invalid settings payload.");
         return;
       }
-      const room = await roomStore.get(session.roomCode);
+      const room = await loadRoom(session.roomCode);
       if (!room) return;
 
       const { password, ...rest } = parsed.data;
@@ -620,6 +655,7 @@ export function attachSocketServer(
       if (Object.keys(patch).length > 0) {
         room.updateSettings(patch);
       }
+      await roomStore.set(room.code, room);
     });
 
     // -----------------------------------------------------------------------
@@ -648,13 +684,14 @@ export function attachSocketServer(
         return;
       }
 
-      const room = await roomStore.get(session.roomCode);
+      const room = await loadRoom(session.roomCode);
       if (!room) {
         reject("not_in_room");
         return;
       }
 
       const ack = room.submitAnswer(session.playerId, parsed.data);
+      await roomStore.set(room.code, room);
       socket.emit(SOCKET_EVENTS.ANSWER_ACK, ack);
     });
 
@@ -665,7 +702,7 @@ export function attachSocketServer(
       const session = getSession();
       if (!session.roomCode) return;
 
-      const room = await roomStore.get(session.roomCode);
+      const room = await loadRoom(session.roomCode);
       if (!room) return;
 
       if (session.role === "host") {
@@ -676,6 +713,7 @@ export function attachSocketServer(
           io.to(room.code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
         }
       }
+      await roomStore.set(room.code, room);
     });
   });
 

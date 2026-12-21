@@ -59,6 +59,33 @@ export interface StoredAnswer {
   streak: number;
 }
 
+export interface SerializedRoomState {
+  code: string;
+  quiz: Quiz;
+  hostToken: string;
+  passwordHash?: string;
+  createdAt: number;
+  lastActivityAt: number;
+  endedAt: number | null;
+  gameStartedAt: number | null;
+  phase: RoomPhase;
+  locked: boolean;
+  hostConnected: boolean;
+  paused: boolean;
+  pauseReason?: "host_paused" | "host_disconnected";
+  remainingMsWhenPaused?: number;
+  currentQuestionIndex: number;
+  countdownStartedAt: number | null;
+  countdownEndsAt: number | null;
+  questionStartedAt: number | null;
+  questionEndsAt: number | null;
+  settings: Omit<RoomSettings, "password">;
+  participants: RoomParticipant[];
+  answers: Array<{ questionIndex: number; records: StoredAnswer[] }>;
+  lastResult?: QuestionResultPayload;
+  lastPerPlayerResults: Array<{ playerId: string; result: PerPlayerQuestionResult }>;
+}
+
 export interface RoomEventMap {
   "lobby:update": LobbyUpdatePayload;
   "game:countdown": GameCountdownPayload;
@@ -1126,6 +1153,91 @@ export class Room {
         averageAccuracy,
       },
     };
+  }
+
+  public exportSerializableState(): SerializedRoomState {
+    return {
+      code: this.code,
+      quiz: this.quiz,
+      hostToken: this.hostToken,
+      passwordHash: this.passwordHash,
+      createdAt: this.createdAt,
+      lastActivityAt: this.lastActivityAt,
+      endedAt: this.endedAt,
+      gameStartedAt: this.gameStartedAt,
+      phase: this.phase,
+      locked: this.locked,
+      hostConnected: this.hostConnected,
+      paused: this.paused,
+      pauseReason: this.pauseReason,
+      remainingMsWhenPaused: this.remainingMsWhenPaused,
+      currentQuestionIndex: this.currentQuestionIndex,
+      countdownStartedAt: this.countdownStartedAt,
+      countdownEndsAt: this.countdownEndsAt,
+      questionStartedAt: this.questionStartedAt,
+      questionEndsAt: this.questionEndsAt,
+      settings: { ...this.settings },
+      participants: Array.from(this.participants.values()).map((p) => ({ ...p })),
+      answers: Array.from(this.answers.entries()).map(([questionIndex, records]) => ({
+        questionIndex,
+        records: Array.from(records.values()).map((r) => ({
+          ...r,
+          choice: [...r.choice],
+        })),
+      })),
+      lastResult: this.lastResult,
+      lastPerPlayerResults: Array.from(this.lastPerPlayerResult.entries()).map(
+        ([playerId, result]) => ({ playerId, result }),
+      ),
+    };
+  }
+
+  public static fromSerializableState(
+    state: SerializedRoomState,
+    timers: ClockAndTimers,
+    onEvent?: RoomEventListener,
+  ): Room {
+    const room = new Room({
+      code: state.code,
+      quiz: state.quiz,
+      hostToken: state.hostToken,
+      timers,
+      onEvent,
+      settings: state.settings,
+      passwordHash: state.passwordHash,
+      createdAt: state.createdAt,
+    });
+    room.lastActivityAt = state.lastActivityAt;
+    room.endedAt = state.endedAt;
+    room.gameStartedAt = state.gameStartedAt;
+    room.phase = state.phase;
+    room.locked = state.locked;
+    room.hostConnected = state.hostConnected;
+    room.hostSocketId = null;
+    room.paused = state.paused;
+    room.pauseReason = state.pauseReason;
+    room.remainingMsWhenPaused = state.remainingMsWhenPaused;
+    room.currentQuestionIndex = state.currentQuestionIndex;
+    room.countdownStartedAt = state.countdownStartedAt;
+    room.countdownEndsAt = state.countdownEndsAt;
+    room.questionStartedAt = state.questionStartedAt;
+    room.questionEndsAt = state.questionEndsAt;
+    room.settings = { ...state.settings };
+    room.participants = new Map(state.participants.map((p) => [p.id, { ...p, socketId: null }]));
+    room.socketToParticipantId = new Map();
+    room.answers = new Map(
+      state.answers.map(({ questionIndex, records }) => [
+        questionIndex,
+        new Map(
+          records.map((record) => [record.playerId, { ...record, choice: [...record.choice] }]),
+        ),
+      ]),
+    );
+    room.lastResult = state.lastResult;
+    room.lastPerPlayerResult = new Map(
+      state.lastPerPlayerResults.map(({ playerId, result }) => [playerId, result]),
+    );
+    return room;
   }
 
   public buildPersistableGame(): SaveGameInput {

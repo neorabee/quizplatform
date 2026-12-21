@@ -233,3 +233,24 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Verification**
    - Added `apps/server/src/history.test.ts`: full 2-question game flow with answered + unanswered questions, verifies persisted summary, ownership guards, hardest-question ordering, per-player accuracy/avg response, player history endpoint, and no duplicate persistence.
    - Added `e2e/history.spec.ts`: complete UI game where Sam gets Q1 right and Q2 wrong, host opens `/history` to see Recharts SVGs, 50% accuracy, hardest ordering (`What is 2 + 2?` 0% before Q1 100%), per-player table; player records the game and opens `View History` to see placement/accuracy/avg response/hardest question.
+
+## Phase 12 — Brownie: Redis + Docker
+
+1. **Room Serialization & `RedisStore`**
+   - Added `Room.exportSerializableState()` / `Room.fromSerializableState(state, timers, onEvent)` capturing full game state (participants, answers map, phase timers, settings, password hash, results).
+   - `RedisStore` implements `RoomStore` on top of a small `RedisLike` interface: rooms are stored at `quizblast:room:<code>` as `{ version: 1, savedAt, state }` JSON with a 24h TTL (`SET ... EX`). `get()` checks the raw Redis value against the cached copy before returning a cached `Room`, rehydrating a fresh `Room` when another instance updated Redis. `listPublicRooms` / `values` / `gc` read room keys fresh from Redis; GC also deletes the owner lock key.
+   - Socket handlers/room broadcaster persist mutated rooms (`roomStore.set`) after events/actions, and `ensureBroadcaster` re-attaches the room event listener to rehydrated rooms.
+
+2. **Socket.IO Redis Adapter & Room-Owner Lock**
+   - When `REDIS_URL` is set, the server creates dedicated Redis connections for pub/sub and attaches `@socket.io/redis-adapter`; `RoomOwnerLock` implements `SET quizblast:room:<code>:owner <instanceId> NX PX 5000`, owner-checked renew/release and a 2s heartbeat with `onLost` callback (acquired on room create, auto-cleaned when lost). The adapter uses room-targeted broadcasts (`<code>:host`, `<code>:spectators`, `<code>:players`, `<code>:player:<id>`) so host/spectator/player-scoped events route correctly across replicas.
+   - Without `REDIS_URL` the server continues using `MemoryStore`.
+
+3. **Production Build & Containers**
+   - `packages/shared` now exports built `dist/` JS + declarations (tests excluded from build); server production build uses `apps/server/tsconfig.build.json` (`rootDir: src`, excludes tests) producing a clean `dist/index.js` that resolves `@quizblast/shared` at runtime. Added root `tsconfig.json` paths so `scripts/bots.ts` still runs from TS source via `tsx`. Verified `node apps/server/dist/index.js` boots and `GET /health` returns ok.
+   - `apps/web/next.config.ts` enables `output: "standalone"` with monorepo `outputFileTracingRoot`.
+   - Added multi-stage, non-root (`USER node`) `apps/server/Dockerfile` and `apps/web/Dockerfile`, `docker/nginx.conf` (sticky `ip_hash` upstream with WebSocket upgrade headers for port 4000), `docker-compose.yml` (postgres, redis, 2-replica server with shared uploads volume + healthcheck, nginx sticky proxy, web on 3000), `.env.example`, and `.dockerignore`.
+   - Added `README.md` with Docker quickstart (`docker compose up --build` → http://localhost:3000), local dev, env vars, Mermaid architecture diagram, route map, full Socket.IO event protocol table + REST API, scoring/clock/reconnect notes, scripts/testing and project structure. Logged Recharts in `CREDITS.md`.
+
+4. **Verification & Environment Note**
+   - Added `RedisStore.test.ts` and `RoomOwnerLock.test.ts` using an in-process `FakeRedis` (`RedisLike`): serialization roundtrip across two simulated instances, TTL set, public listing, GC expiry, corrupted payload handling, mutual exclusion, ownership transfer, heartbeat renewal/expiry and `onLost`.
+   - **Limitation:** Docker, Redis server and PostgreSQL binaries are not present in this agent environment, so `docker compose up --build` and live two-replica verification could not be executed here. Compose YAML was parsed successfully, production builds + compiled server entrypoint were smoke-tested, and all unit/integration/e2e tests run against the in-memory/Postgres-interface fallbacks. Running `docker compose up --build` on a machine with Docker is the remaining manual check.

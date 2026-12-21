@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+.git
+.gitignore
+test-results
+playwright-report
+coverage
+e2e
+apps/server/uploads
+*.log
+.DS_Store

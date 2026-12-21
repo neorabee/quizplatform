@@ -1,6 +1,31 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import Redis from "ioredis";
 import type { Pool } from "pg";
+
+// Load a local .env file when present (root or apps/server cwd); real env vars win.
+try {
+  const processWithEnvFile = process as NodeJS.Process & {
+    loadEnvFile?: (envPath?: string) => void;
+  };
+  if (typeof processWithEnvFile.loadEnvFile === "function") {
+    const candidates = [
+      path.resolve(process.cwd(), "../../.env"),
+      path.resolve(process.cwd(), ".env"),
+    ];
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) {
+        processWithEnvFile.loadEnvFile(candidate);
+        break;
+      }
+    }
+  }
+} catch {
+  // Ignore malformed or missing local .env files
+}
+import { createAdapter } from "@socket.io/redis-adapter";
 import { registerHealthRoutes } from "./http/health.js";
 import { registerHistoryRoutes } from "./http/history.js";
 import { registerQuizRoutes } from "./http/quizzes.js";
@@ -12,6 +37,9 @@ import { MemoryQuizStore } from "./store/MemoryQuizStore.js";
 import { MemoryStore } from "./store/MemoryStore.js";
 import { PostgresHistoryStore } from "./store/PostgresHistoryStore.js";
 import { PostgresQuizStore } from "./store/PostgresQuizStore.js";
+import { RedisStore } from "./store/RedisStore.js";
+import { RoomOwnerLock } from "./store/RoomOwnerLock.js";
+import type { RedisLike } from "./store/redisClient.js";
 import {
   createDrizzleDb,
   createPostgresPool,
@@ -67,9 +95,37 @@ export async function buildServer(options: BuildServerOptions = {}) {
     }
   }
 
-  const roomStore = options.roomStore ?? new MemoryStore();
   const historyStore: HistoryStore =
     options.historyStore ?? (db ? new PostgresHistoryStore(db) : new MemoryHistoryStore());
+
+  // Optional Redis-backed room store, Socket.IO adapter and room-owner lock (§7.9)
+  const redisUrl = process.env.REDIS_URL;
+  let storeRedis: Redis | undefined;
+  let pubRedis: Redis | undefined;
+  let subRedis: Redis | undefined;
+  let ownerLock: RoomOwnerLock | undefined;
+  if (redisUrl) {
+    storeRedis = new Redis(redisUrl, { maxRetriesPerRequest: 3 });
+    storeRedis.on("error", (err) => {
+      if (options.logger !== false) app.log.error({ err }, "Redis store connection error");
+    });
+    pubRedis = storeRedis.duplicate();
+    subRedis = storeRedis.duplicate();
+    pubRedis.on("error", (err) => {
+      if (options.logger !== false) app.log.error({ err }, "Redis pub connection error");
+    });
+    subRedis.on("error", (err) => {
+      if (options.logger !== false) app.log.error({ err }, "Redis sub connection error");
+    });
+    const instanceId =
+      process.env.INSTANCE_ID ??
+      `instance_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
+    ownerLock = new RoomOwnerLock(storeRedis as unknown as RedisLike, instanceId);
+  }
+
+  const roomStore: RoomStore =
+    options.roomStore ??
+    (storeRedis ? new RedisStore(storeRedis as unknown as RedisLike) : new MemoryStore());
 
   await registerHealthRoutes(app);
   await registerUploadRoutes(app, options.uploadsDir);
@@ -82,7 +138,11 @@ export async function buildServer(options: BuildServerOptions = {}) {
     quizStore,
     roomStore,
     historyStore,
+    ownerLock,
   });
+  if (pubRedis && subRedis) {
+    io.adapter(createAdapter(pubRedis, subRedis));
+  }
 
   const gcIntervalMs = options.gcIntervalMs ?? 60_000;
   const gcTimer =
@@ -98,6 +158,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
       clearInterval(gcTimer);
     }
     await io.close();
+    await Promise.allSettled([storeRedis?.quit(), pubRedis?.quit(), subRedis?.quit()]);
     if (pool) {
       await pool.end();
     }
