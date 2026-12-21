@@ -340,3 +340,11 @@ This direction explicitly supersedes the Phase 1–12 neo-brutalist look describ
    - `pnpm lint`, `pnpm typecheck`, `pnpm test` (67 tests across 13 files), `pnpm build` (standalone emits `frontend/server.js`).
    - Both Compose configs validate via `docker compose ... config -q`.
    - Local dev smoke test after move: `/health`, `/rooms/public`, `/api/lan-origins` (returns `http://192.168.1.73:3100`), and `/`, `/join/:code`, `/browse`, `/history`, `/host/new`, `/host/library` all return 200.
+
+## Public Deployment Readiness (Vercel + backend container host)
+
+- `frontend/next.config.ts` only enables `output: "standalone"` outside Vercel (`process.env.VERCEL ? undefined : "standalone"`), since Vercel manages Next.js output itself while Docker still needs standalone.
+- Added `frontend/vercel.json` with `framework: "nextjs"` and an explicit build command that compiles `@quizblast/shared` before `@quizblast/web` (the web app imports the shared package's `dist/`).
+- Fixed `frontend/Dockerfile` to also build `@quizblast/shared` before `@quizblast/web`, and made `backend/Dockerfile`'s healthcheck honor the platform's `$PORT`.
+- Added [`DEPLOYMENT.md`](./DEPLOYMENT.md) with exact Vercel (root directory `frontend`, include-outside-root enabled, `NEXT_PUBLIC_SERVER_URL`, optional `NEXT_PUBLIC_PUBLIC_URL`, pnpm workspace build) and backend (Render/Docker, Postgres, Redis, `CORS_ORIGIN`, persistent `/app/uploads` disk) setup steps.
+- Added `.vercel` to `.gitignore`.

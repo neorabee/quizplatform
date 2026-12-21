@@ -24,6 +24,9 @@ test-results/
 *.db
 backend/uploads/
 
+# Vercel CLI
+.vercel
+
 # Logs & OS
 npm-debug.log*
 yarn-debug.log*

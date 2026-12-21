@@ -2,7 +2,7 @@
 
 A Kahoot/Mentimeter-style live party quiz: a host builds quizzes and opens a **6-digit room code**, players and spectators join from their own devices, every device sees the same question with a server-synced countdown, answers are scored on the server by correctness + speed, and the leaderboard reshuffles live until the podium.
 
-> Complete specification, phase plan and hard rules live in [`project.md`](./project.md). Technical decisions are logged in [`DECISIONS.md`](./DECISIONS.md), asset slots in [`ASSETS.md`](./ASSETS.md), and licenses in [`CREDITS.md`](./CREDITS.md).
+> Complete specification, phase plan and hard rules live in [`project.md`](./project.md). Technical decisions are logged in [`DECISIONS.md`](./DECISIONS.md), asset slots in [`ASSETS.md`](./ASSETS.md), and licenses in [`CREDITS.md`](./CREDITS.md). Public deployment instructions for Vercel + a backend container host are in [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 
 ---
 

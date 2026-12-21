@@ -19,7 +19,8 @@ RUN pnpm install --frozen-lockfile
 COPY packages ./packages
 COPY frontend ./frontend
 
-RUN pnpm --filter @quizblast/web build
+RUN pnpm --filter @quizblast/shared build \
+  && pnpm --filter @quizblast/web build
 
 # ---------- Runtime stage ----------
 FROM node:22-alpine AS runtime
