@@ -109,7 +109,38 @@ export function HostLobby({ code }: { code: string }) {
   const [passwordDraft, setPasswordDraft] = useState("");
 
   useEffect(() => {
-    setOrigin(getPublicWebUrl() ?? window.location.origin);
+    let active = true;
+    const configured = getPublicWebUrl();
+    if (configured) {
+      setOrigin(configured);
+      return;
+    }
+
+    const pageOrigin = window.location.origin;
+    if (!isLoopbackOrigin(pageOrigin)) {
+      setOrigin(pageOrigin);
+      return;
+    }
+
+    // Host page opened on localhost — ask the web server for the machine's LAN
+    // address so the QR code and join link are reachable from phones.
+    void fetch("/api/lan-origins", { cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as { origins?: unknown }) : null))
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data?.origins) ? data.origins : [];
+        const candidate = list.find(
+          (item): item is string => typeof item === "string" && item.length > 0,
+        );
+        setOrigin(candidate ?? pageOrigin);
+      })
+      .catch(() => {
+        if (active) setOrigin(pageOrigin);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Lobby background music loop
@@ -137,7 +168,6 @@ export function HostLobby({ code }: { code: string }) {
   }, [players]);
 
   const joinUrl = `${origin || "http://localhost:3000"}/join/${code}`;
-  const usingLoopbackJoinUrl = Boolean(origin) && !getPublicWebUrl() && isLoopbackOrigin(origin);
 
   const handleStart = () => {
     if (starting || players.length === 0 || !connected) return;
@@ -258,17 +288,6 @@ export function HostLobby({ code }: { code: string }) {
                     ? "Room is locked — new players can't slam in until you unlock it."
                     : "Open the join link on any phone — no app needed."}
                 </p>
-                {usingLoopbackJoinUrl ? (
-                  <p
-                    role="note"
-                    className="mt-3 max-w-md rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-dashed border-[#fde047]/80 bg-[#2a1637]/75 px-3 py-2 font-sans text-sm font-bold text-[#fde047]"
-                  >
-                    Phones can&apos;t reach <span className="font-mono">localhost</span>. Open this
-                    host page at your computer&apos;s Wi-Fi address (like{" "}
-                    <span className="font-mono">http://192.168.x.x:3000</span>) on the same Wi-Fi so
-                    the QR and link point to your network.
-                  </p>
-                ) : null}
               </div>
 
               <div className="qr-plate relative flex rotate-2 flex-col items-center gap-2 justify-self-center p-3 pt-4">

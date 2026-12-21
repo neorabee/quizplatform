@@ -73,9 +73,10 @@ services:
       args:
         NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL:-http://localhost:4000}
         NEXT_PUBLIC_PUBLIC_URL: ${NEXT_PUBLIC_PUBLIC_URL:-}
+    # Host networking lets /api/lan-origins read the machine's real Wi-Fi/Ethernet
+    # address so the host lobby QR code always points phones at a reachable URL.
+    network_mode: host
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     environment:
       NODE_ENV: production
       PORT: 3000

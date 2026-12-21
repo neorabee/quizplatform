@@ -15,7 +15,7 @@ docker compose up --build
 
 Then open **http://localhost:3000**.
 
-> **Joining from a phone on the same Wi-Fi?** Open the host screen via your computer's LAN address (`http://<lan-ip>:3000`, e.g. `http://192.168.1.73:3000`) instead of `localhost`, so the QR code and join link use that reachable address. The web app automatically points phones at `<lan-ip>:4000`, and the server allows local/LAN origins. The host lobby warns you if you're still on `localhost`. For tunnels/custom domains, set `NEXT_PUBLIC_PUBLIC_URL`, `NEXT_PUBLIC_SERVER_URL`, and `CORS_ORIGIN`, then rebuild with `docker compose up --build -d`.
+> **Joining from a phone on the same Wi-Fi?** Just open the lobby. When the host page is opened at `http://localhost:3000`, the web app asks `/api/lan-origins` for the machine's LAN IP (e.g. `192.168.1.73`) and builds the QR code and join link from that address automatically. Phone browsers then talk to `<lan-ip>:4000`, with LAN origins allowed by the server. The Docker `web` service uses `network_mode: host` so it can read the host's real Wi-Fi/Ethernet interface; if you run behind a tunnel/custom domain, set `NEXT_PUBLIC_PUBLIC_URL`, `NEXT_PUBLIC_SERVER_URL`, and `CORS_ORIGIN`, then rebuild with `docker compose up --build -d`.
 
 What comes up:
 
@@ -68,14 +68,12 @@ pnpm dev
 | `NEXT_PUBLIC_PUBLIC_URL`                              | web (build-time) | _unset_                                        | Optional fixed public web origin printed in host-lobby QR/link (useful behind a tunnel/domain).                     |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | compose          | `quizblast`                                    | Postgres container credentials used by `docker-compose.yml`.                                                        |
 
-### Phone can't join / QR link says `localhost`
+### Phone can't join
 
-- **Cause:** if the host screen is opened at `http://localhost:3000`, the QR/link becomes `http://localhost:3000/join/<code>`, and on a phone `localhost` is the phone itself. A browser opened on the phone also can't reach a web bundle that calls `http://localhost:4000`.
-- **Fix (same Wi-Fi):**
-  1. Find your computer's LAN IP (`hostname -I` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows).
-  2. On the host device open `http://<lan-ip>:3000` (not `localhost`). The QR/link now uses that IP, and the browser automatically talks to `http://<lan-ip>:4000`.
-  3. Make sure the phone is on the same Wi-Fi/network and your firewall allows TCP ports `3000` and `4000`.
-- **Docker:** after changing `.env` or pulling new code, rebuild with `docker compose up --build -d` so the web bundle picks up build-time `NEXT_PUBLIC_*` values.
+- **QR code / join link:** when the host screen is opened on `localhost`, the web app automatically detects the machine's private LAN IPv4 address via `/api/lan-origins` and uses it in the QR code and join link (`http://<lan-ip>:3000/join/<code>`). No `localhost` warning is needed.
+- **Phone network:** make sure the phone is on the same Wi-Fi/network and your firewall allows TCP ports `3000` and `4000`. The web app automatically points API/Socket.IO calls at `http://<lan-ip>:4000`, and the server allows localhost/private LAN origins.
+- **Docker:** the `web` container uses `network_mode: host` so it can see the host's Wi-Fi/Ethernet and Docker bridge interfaces (bridges are filtered out). Rebuild after pulling changes with `docker compose up --build -d`.
+- **Multiple NICs / VPNs:** if detection picks the wrong adapter, set `NEXT_PUBLIC_PUBLIC_URL=http://<lan-ip>:3000` (and `CORS_ORIGIN` with your origin) before building.
 - **Tunnels/custom domains:** set `CORS_ORIGIN=https://quiz.example.com`, `NEXT_PUBLIC_SERVER_URL=https://api.quiz.example`, and `NEXT_PUBLIC_PUBLIC_URL=https://quiz.example.com` before building.
 
 ---
