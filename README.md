@@ -232,4 +232,4 @@ quizblast/
 
 ## Assets & Art Policy
 
-No AI-generated art or sound is produced by the codebase. Any optional Lottie animations, sound effects, music loops, grain textures and illustrations are consumed by fixed filenames from [`ASSETS.md`](./ASSETS.md), with graceful CSS/SVG/silent fallbacks whenever a file is missing. Fonts (Lilita One, DM Sans, Space Mono), DiceBear avatars and Lucide icons are loaded via `next/font` / local npm packages and credited in [`CREDITS.md`](./CREDITS.md).
+No AI-generated art or sound is produced by the codebase. Any optional Lottie animations, sound effects, music loops, grain textures and illustrations are consumed by fixed filenames from [`ASSETS.md`](./ASSETS.md), with graceful CSS/SVG/silent fallbacks whenever a file is missing. Fonts (Bricolage Grotesque, Figtree, Space Mono), DiceBear avatars and Lucide icons are loaded via `next/font` / local npm packages and credited in [`CREDITS.md`](./CREDITS.md).

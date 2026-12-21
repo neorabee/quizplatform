@@ -10,6 +10,7 @@ import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
 import { LottieSlot } from "@/components/fx/LottieSlot";
+import { Sparkle } from "@/components/fx/Doodles";
 import { Badge } from "@/components/ui/Badge";
 
 export function PlayerResultScreen() {
@@ -58,19 +59,38 @@ export function PlayerResultScreen() {
     };
   }, [effectKey, reduced, isCorrect, points]);
 
-  const finalBg = isCorrect ? "#22C55E" : "#FF3B3B";
+  const wash = isCorrect
+    ? "radial-gradient(115% 85% at 50% 0%, rgba(52,211,153,0.34) 0%, rgba(6,38,29,0.32) 44%, rgba(5,9,18,0.64) 100%)"
+    : "radial-gradient(115% 85% at 50% 0%, rgba(251,113,133,0.34) 0%, rgba(46,10,27,0.32) 44%, rgba(9,5,16,0.64) 100%)";
 
   return (
     <motion.main
       key={effectKey}
-      initial={{ backgroundColor: reduced ? finalBg : "#FFF3DC", opacity: 0 }}
-      animate={{ backgroundColor: finalBg, opacity: 1 }}
-      transition={{ duration: reduced ? 0.14 : 0.3, ease: "easeOut" }}
-      className={cn(
-        "flex min-h-dvh flex-col items-center justify-between px-5 py-6 text-center",
-        isCorrect ? "text-ink" : "text-paper",
-      )}
+      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.992, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={
+        reduced
+          ? { duration: 0.14, ease: "easeOut" }
+          : { type: "spring", stiffness: 260, damping: 28 }
+      }
+      className="relative flex min-h-dvh flex-col items-center justify-between overflow-hidden px-5 py-6 text-center text-[#fff7e8]"
     >
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: reduced ? 0.14 : 0.45, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{ background: wash }}
+      />
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute -top-24 left-1/2 -z-10 h-72 w-[28rem] -translate-x-1/2 rounded-full blur-3xl",
+          isCorrect ? "bg-emerald-400/25" : "bg-rose-500/25",
+        )}
+      />
+
       <p role="status" aria-live="polite" className="sr-only">
         {isCorrect
           ? `Correct! Plus ${points} points. Total score ${totalScore}.`
@@ -78,13 +98,11 @@ export function PlayerResultScreen() {
       </p>
 
       <header className="flex w-full flex-wrap items-center justify-between gap-2">
-        <Badge tone="paper" tilt={-2}>
+        <Badge tone={isCorrect ? "correct" : "wrong"} tilt={-2}>
           Question {questionIndex + 1} of {totalQuestions}
         </Badge>
         {quizTitle ? (
-          <span className="font-mono text-[11px] font-bold tracking-wider uppercase opacity-80">
-            {quizTitle}
-          </span>
+          <span className="font-display text-sm font-bold text-[#fff4dc]/80">{quizTitle}</span>
         ) : null}
       </header>
 
@@ -103,10 +121,20 @@ export function PlayerResultScreen() {
           />
         </motion.div>
 
-        <h1 className="mt-2 font-display text-5xl leading-none tracking-tight sm:text-6xl">
+        <h1
+          className={cn(
+            "mt-3 font-display text-5xl leading-none font-extrabold tracking-tight sm:text-6xl",
+            isCorrect ? "text-gradient" : "text-[#fff4dc]",
+          )}
+          style={
+            isCorrect
+              ? { filter: "drop-shadow(4px 5px 0 #24143f)" }
+              : { textShadow: "4px 5px 0 rgba(10, 4, 22, 0.45)" }
+          }
+        >
           {isCorrect ? "Nailed it!" : "Ouch. Next one."}
         </h1>
-        <p className="mt-2 max-w-xs text-base font-extrabold opacity-90">
+        <p className="mt-3 max-w-xs font-sans text-base font-bold text-[#fff4dc]/90">
           {isCorrect
             ? "Lightning quick — points banked."
             : answered
@@ -117,15 +145,21 @@ export function PlayerResultScreen() {
         <div className="mt-4 flex flex-col items-center">
           {isCorrect || points > 0 ? (
             <>
-              <div className="font-mono text-5xl font-bold tracking-tight sm:text-6xl">
+              <div
+                className="flex items-center gap-1 font-display text-6xl font-extrabold tracking-tight text-[#fde047] sm:text-7xl"
+                style={{
+                  textShadow: "4px 5px 0 #24143f",
+                  filter: "drop-shadow(0 0 30px rgba(253, 224, 71, 0.4))",
+                }}
+              >
                 +<NumberFlow value={displayPoints} />
               </div>
-              <span className="mt-1 font-display text-sm tracking-[0.2em] uppercase opacity-80">
+              <span className="mt-1 font-display text-base font-extrabold text-[#fff4dc]/85">
                 points banked
               </span>
             </>
           ) : (
-            <span className="rounded-full border-[3px] border-paper/70 px-4 py-1.5 font-mono text-lg font-bold">
+            <span className="paper-card rotate-1 px-4 py-1.5 font-display text-lg font-extrabold">
               0 pts this round
             </span>
           )}
@@ -136,44 +170,44 @@ export function PlayerResultScreen() {
             initial={reduced ? { opacity: 0 } : { scale: 0.2, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-            className="mt-3 inline-flex items-center gap-2 rounded-full border-[3px] border-ink bg-tangerine px-3.5 py-1.5 text-ink"
-            style={{ boxShadow: "4px 4px 0px var(--ink)" }}
+            className="paper-card mt-4 inline-flex rotate-[-1.5deg] items-center gap-2 px-4 py-1.5"
+            style={{ background: "linear-gradient(135deg, #fed7aa 0%, #fdba74 100%)" }}
           >
             <LottieSlot name="fire-streak" size={34} />
-            <span className="font-display text-lg tracking-wide">Streak ×{streak}</span>
+            <span className="font-display text-lg font-extrabold text-[#3d1a0d]">
+              Streak ×{streak}
+            </span>
           </motion.div>
         ) : isCorrect ? (
-          <p className="mt-3 text-sm font-extrabold opacity-85">
+          <p className="mt-3 font-display text-sm font-bold text-[#fff4dc]/80">
             Streak started — keep the fire warm.
           </p>
         ) : null}
 
         {correctAnswerText ? (
-          <div
-            className="mt-5 w-full rounded-2xl border-4 border-ink bg-paper px-4 py-3 text-ink"
-            style={{ boxShadow: "5px 5px 0px var(--ink)" }}
-          >
-            <p className="font-mono text-[10px] font-bold tracking-[0.2em] uppercase opacity-70">
+          <div className="paper-card mt-5 w-full rotate-[0.6deg] px-4 py-3 text-left">
+            <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#24143f]/75">
+              <Sparkle className="h-4 w-4" color="#db2777" />
               Correct answer
             </p>
-            <p className="mt-1 flex items-center justify-center gap-2 font-display text-xl leading-tight">
+            <p className="mt-1 flex items-center justify-center gap-2 text-center font-display text-2xl leading-tight font-extrabold text-[#24143f]">
               {isCorrect ? (
-                <Check className="h-5 w-5 text-correct" strokeWidth={3} />
+                <Check className="h-5 w-5 text-[#047857]" strokeWidth={3.2} />
               ) : (
-                <X className="h-5 w-5 text-wrong" strokeWidth={3} />
+                <X className="h-5 w-5 text-[#be123c]" strokeWidth={3.2} />
               )}
               {correctAnswerText}
             </p>
           </div>
         ) : null}
 
-        <p className="mt-4 font-mono text-sm font-bold">
+        <p className="mt-4 font-mono text-sm font-bold text-[#fff4dc]/90">
           Total score: <NumberFlow value={totalScore} />
         </p>
       </section>
 
       <footer className="flex w-full flex-col items-center gap-2">
-        <div className="flex items-center gap-2 text-sm font-extrabold opacity-85">
+        <div className="flex items-center gap-2 font-display text-sm font-bold text-[#fff4dc]/80">
           <LottieSlot name="loading-dots" size={30} />
           Waiting for the host to call the next move…
         </div>

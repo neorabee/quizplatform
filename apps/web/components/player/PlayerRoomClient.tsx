@@ -56,31 +56,30 @@ export function PlayerRoomClient({ code }: { code: string }) {
 
   if (session === "loading") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-[#fff7e8]">
         <LottieSlot name="loading-dots" size={72} />
-        <p className="font-display text-2xl">Grabbing your seat…</p>
+        <p className="font-display text-3xl font-extrabold">Grabbing your seat…</p>
       </main>
     );
   }
 
   if (session !== null && session.role === "spectator") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-[#fff7e8]">
         <LottieSlot name="loading-dots" size={72} />
-        <p className="font-display text-3xl">Heading to the spectator couch…</p>
+        <p className="font-display text-3xl font-extrabold">Heading to the spectator couch…</p>
       </main>
     );
   }
 
   if (kicked) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-wrong px-5 py-10 text-center text-paper">
+      <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center text-[#fff7e8]">
         <motion.div
           initial={{ opacity: 0, scale: 0.9, rotate: -2 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 22 }}
-          className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-6 text-ink"
-          style={{ boxShadow: "8px 8px 0px var(--ink)" }}
+          className="paper-card w-full max-w-md rotate-[-1deg] p-6 text-center"
         >
           <Badge tone="wrong" tilt={-2}>
             Kicked
@@ -88,8 +87,10 @@ export function PlayerRoomClient({ code }: { code: string }) {
           <div className="mt-4 flex justify-center">
             <LottieSlot name="cross-wrong" size={76} />
           </div>
-          <h1 className="mt-3 font-display text-4xl leading-none">You got yeeted!</h1>
-          <p className="mt-2 font-bold text-ink/80">
+          <h1 className="mt-3 font-display text-4xl leading-none font-extrabold text-[#24143f]">
+            You got yeeted!
+          </h1>
+          <p className="mt-2 font-sans font-bold text-[#24143f]/80">
             The host booted you from the room. Shake it off — there&apos;s always the next quiz.
           </p>
           <div className="mt-6 flex justify-center">
@@ -112,16 +113,13 @@ export function PlayerRoomClient({ code }: { code: string }) {
 
   if (session === null) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-10 text-center">
-        <div
-          className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-6"
-          style={{ boxShadow: "8px 8px 0px var(--ink)" }}
-        >
+      <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center text-[#fff7e8]">
+        <div className="doodle-panel w-full max-w-md p-6 text-center">
           <div className="flex justify-center">
             <LottieSlot name="waiting-lobby" size={84} />
           </div>
-          <h1 className="mt-3 font-display text-3xl">No seat saved yet.</h1>
-          <p className="mt-2 font-bold text-ink/75">
+          <h1 className="mt-3 font-display text-4xl font-extrabold">No seat saved yet.</h1>
+          <p className="mt-2 font-sans font-bold text-[#fff4dc]/85">
             Pick a nickname and sticker for room{" "}
             <span className="font-mono">{formatRoomCode(code)}</span> and jump in.
           </p>
@@ -146,19 +144,18 @@ export function PlayerRoomClient({ code }: { code: string }) {
   if (phase === null) {
     if (rejoin.status === "error") {
       return (
-        <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-10 text-center">
-          <div
-            className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-6"
-            style={{ boxShadow: "8px 8px 0px var(--ink)" }}
-          >
+        <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center text-[#fff7e8]">
+          <div className="paper-card w-full max-w-md rotate-[1deg] p-6 text-center">
             <Badge tone="wrong" tilt={-2}>
               Reconnect Trouble
             </Badge>
             <div className="mt-4 flex justify-center">
               <LottieSlot name="cross-wrong" size={68} />
             </div>
-            <h1 className="mt-3 font-display text-3xl">Couldn&apos;t rejoin the room.</h1>
-            <p className="mt-2 font-bold text-ink/80">
+            <h1 className="mt-3 font-display text-4xl font-extrabold text-[#24143f]">
+              Couldn&apos;t rejoin the room.
+            </h1>
+            <p className="mt-2 font-sans font-bold text-[#24143f]/80">
               {rejoin.error ?? "That room may have wrapped up or vanished."}
             </p>
             <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -179,10 +176,10 @@ export function PlayerRoomClient({ code }: { code: string }) {
     }
 
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-violet px-6 text-center text-paper">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-[#fff7e8]">
         <LottieSlot name="loading-dots" size={76} />
-        <h1 className="font-display text-3xl">Dropping you back in…</h1>
-        <p className="font-bold text-paper/85">
+        <h1 className="font-display text-4xl font-extrabold">Dropping you back in…</h1>
+        <p className="font-sans font-bold text-[#fff4dc]/85">
           Restoring your seat in room <span className="font-mono">{formatRoomCode(code)}</span>
         </p>
       </main>
@@ -219,8 +216,7 @@ function ReconnectOverlay() {
       role="status"
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-2xl border-[3px] border-ink bg-wrong px-4 py-3 text-center text-sm font-extrabold text-paper"
-      style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+      className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-3 text-center font-display text-sm font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]"
     >
       <ShieldAlert className="h-5 w-5 shrink-0" strokeWidth={2.75} />
       Connection dipped — reconnecting your seat…

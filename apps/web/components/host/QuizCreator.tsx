@@ -423,14 +423,14 @@ export function QuizCreator() {
   const busy = saving || hosting;
 
   return (
-    <div className="min-h-screen bg-paper">
-      <header className="border-b-4 border-ink bg-violet px-4 py-4 text-paper md:px-8">
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070511]/75 px-4 py-4 text-white backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 md:gap-4">
             <Link
               href="/host/library"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border-[3px] border-ink bg-paper px-3.5 py-2 font-display text-sm tracking-wider text-ink uppercase"
-              style={{ boxShadow: "3px 3px 0px var(--ink)" }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#fff4dc] transition-colors hover:border-[#fff4dc] hover:bg-[#241a4e]"
+              style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
               Vault
@@ -487,9 +487,9 @@ export function QuizCreator() {
             </div>
           </Card>
         ) : !ready || loadingRemote ? (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border-4 border-ink bg-paper p-8">
+          <div className="flex min-h-64 flex-col items-center justify-center gap-4 p-8">
             <LottieSlot name="loading-dots" size={72} />
-            <p className="font-display text-2xl">Loading the forge…</p>
+            <p className="font-display text-3xl font-extrabold">Loading the forge…</p>
           </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -506,7 +506,7 @@ export function QuizCreator() {
                   placeholder="Name your masterpiece…"
                   className="font-display text-2xl md:text-3xl"
                 />
-                <p className="mt-3 text-sm font-bold text-ink/75">
+                <p className="mt-3 font-display text-base font-bold text-[#fff4dc]/85">
                   {questions.length} {questions.length === 1 ? "question" : "questions"} on deck ·
                   roughly {Math.round(totalSeconds / 60)} min of chaos
                 </p>
@@ -521,15 +521,14 @@ export function QuizCreator() {
                     animate={{ opacity: 1, scale: 1, rotate: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                    className="flex items-start justify-between gap-3 rounded-2xl border-4 border-ink bg-wrong p-4 font-bold text-paper"
-                    style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+                    className="flex items-start justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-4 font-display font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
                   >
                     <span>{error}</span>
                     <button
                       type="button"
                       onClick={() => setError(null)}
                       aria-label="Dismiss error"
-                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-paper"
+                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-[#2b1947]"
                     >
                       <X className="h-4 w-4" strokeWidth={3} />
                     </button>
@@ -546,8 +545,7 @@ export function QuizCreator() {
                     animate={{ opacity: 1, scale: 1, rotate: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-4 border-ink bg-lime p-4 font-bold text-ink"
-                    style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#bef264] p-4 font-display font-extrabold text-[#17301c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
                   >
                     <span>{success}</span>
                     <Link href="/host/library" className="underline">
@@ -622,14 +620,18 @@ export function QuizCreator() {
                 }
               />
 
-              <Card tone="sky" tilt={1} className="p-4">
-                <h2 className="font-display text-lg uppercase">Forge tips</h2>
-                <ul className="mt-2 space-y-1.5 text-sm font-bold text-ink/85">
+              <div className="paper-card relative rotate-[1.2deg] p-4">
+                <span
+                  aria-hidden="true"
+                  className="tape -top-3 left-1/2 -ml-8 !w-16 !bg-[#7dd3fc]/80"
+                />
+                <h2 className="font-display text-xl font-extrabold text-[#24143f]">Forge tips</h2>
+                <ul className="mt-2 space-y-1.5 font-sans text-sm font-bold text-[#24143f]/85">
                   <li>• Tap a colored shape to pick the right answer.</li>
                   <li>• Grab the yellow handle to drag questions into order.</li>
                   <li>• Every keystroke autosaves to this browser.</li>
                 </ul>
-              </Card>
+              </div>
             </aside>
           </div>
         )}

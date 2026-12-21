@@ -39,26 +39,26 @@ export interface DraftQuestion {
 const OPTION_STYLES = [
   {
     shape: "triangle" as const,
-    bg: "bg-hot-pink text-paper",
-    shapeFill: "text-paper",
+    bg: "bg-[#ff4d9d] text-white",
+    shapeFill: "text-white",
     letter: "A",
   },
   {
     shape: "diamond" as const,
-    bg: "bg-sky text-ink",
-    shapeFill: "text-paper",
+    bg: "bg-[#38bdf8] text-white",
+    shapeFill: "text-white",
     letter: "B",
   },
   {
     shape: "circle" as const,
-    bg: "bg-sun text-ink",
-    shapeFill: "text-paper",
+    bg: "bg-[#fb923c] text-white",
+    shapeFill: "text-white",
     letter: "C",
   },
   {
     shape: "square" as const,
-    bg: "bg-lime text-ink",
-    shapeFill: "text-paper",
+    bg: "bg-[#84cc16] text-white",
+    shapeFill: "text-white",
     letter: "D",
   },
 ];
@@ -243,10 +243,10 @@ export function QuestionEditorCard({
         exit={{ opacity: 0, scale: 0.9, y: -10 }}
         transition={{ type: "spring", stiffness: 420, damping: 24 }}
         onFocusCapture={onFocusCard}
-        style={{ boxShadow: "6px 6px 0px var(--ink)" }}
+        style={{ boxShadow: "var(--shadow-card)" }}
         className={cn(
-          "rounded-2xl border-4 border-ink bg-paper p-4 md:p-6",
-          isDragging && "ring-4 ring-sun",
+          "relative rounded-[2rem_2.5rem_2.1rem_2.7rem/2.4rem_2rem_2.7rem_2.2rem] border-[2.5px] border-[#fff4dc]/55 bg-[radial-gradient(90%_80%_at_8%_0%,rgba(139,92,246,0.22)_0%,transparent_55%),linear-gradient(150deg,rgba(32,21,68,0.88)_0%,rgba(14,9,32,0.88)_100%)] p-4 backdrop-blur-md md:p-6",
+          isDragging && "ring-4 ring-[#fde047]",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -256,8 +256,7 @@ export function QuestionEditorCard({
               {...attributes}
               {...listeners}
               aria-label={`Drag to reorder question ${index + 1}`}
-              className="flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-xl border-[3px] border-ink bg-sun text-ink active:cursor-grabbing active:translate-x-0.5 active:translate-y-0.5"
-              style={{ boxShadow: "3px 3px 0px var(--ink)" }}
+              className="flex h-11 w-11 -rotate-2 cursor-grab touch-none items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#fde047] text-[#2b1947] shadow-[2px_3px_0_rgba(10,4,22,0.38)] active:cursor-grabbing active:translate-x-0.5 active:translate-y-0.5"
             >
               <GripVertical className="h-5 w-5" strokeWidth={2.75} />
             </button>
@@ -267,7 +266,7 @@ export function QuestionEditorCard({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-sky px-3 py-1.5 font-mono text-xs font-bold text-ink">
+            <span className="paper-card inline-flex -rotate-1 items-center gap-1.5 px-3 py-1 font-mono text-sm font-bold">
               <Clock className="h-4 w-4" strokeWidth={2.75} />
               {question.timeLimitS}s
             </span>
@@ -278,12 +277,11 @@ export function QuestionEditorCard({
               aria-label={`Delete question ${index + 1}`}
               title={canDelete ? "Delete question" : "Keep at least one question"}
               className={cn(
-                "flex h-11 w-11 items-center justify-center rounded-xl border-[3px] border-ink transition-colors",
+                "flex h-11 w-11 rotate-1 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 transition-colors",
                 canDelete
-                  ? "cursor-pointer bg-wrong text-paper hover:bg-hot-pink active:translate-x-0.5 active:translate-y-0.5"
-                  : "cursor-not-allowed bg-paper text-ink/35",
+                  ? "cursor-pointer border-[#2b1947] bg-[#ff8fa3] text-[#3d0a1c] shadow-[2px_3px_0_rgba(10,4,22,0.38)] hover:bg-[#fda4af] active:translate-x-0.5 active:translate-y-0.5"
+                  : "cursor-not-allowed border-[#fff4dc]/25 bg-[#1a1238]/60 text-[#fff4dc]/35",
               )}
-              style={{ boxShadow: canDelete ? "3px 3px 0px var(--ink)" : "none" }}
             >
               <Trash2 className="h-5 w-5" strokeWidth={2.75} />
             </button>
@@ -291,7 +289,7 @@ export function QuestionEditorCard({
         </div>
 
         <div className="mt-4">
-          <p className="mb-1.5 font-display text-sm tracking-wider text-ink uppercase">
+          <p className="mb-2 font-display text-base font-extrabold text-[#fff4dc]">
             Question format
           </p>
           <div
@@ -308,12 +306,11 @@ export function QuestionEditorCard({
                   aria-pressed={active}
                   onClick={() => handleTypeChange(option.value)}
                   className={cn(
-                    "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border-[3px] border-ink px-3 py-1.5 font-display text-xs tracking-wide uppercase transition-colors",
+                    "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 px-3.5 py-1.5 font-display text-sm font-extrabold transition-all duration-150",
                     active
-                      ? "bg-ink text-paper"
-                      : "bg-paper text-ink hover:bg-sun active:translate-x-0.5 active:translate-y-0.5",
+                      ? "-rotate-1 border-[#2b1947] bg-[#fde047] text-[#2a1637] shadow-[3px_3px_0_rgba(10,4,22,0.4)]"
+                      : "border-[#fff4dc]/35 bg-[#1a1238]/70 text-[#fff4dc]/80 hover:border-[#fff4dc]/70 hover:text-[#fff4dc]",
                   )}
-                  style={{ boxShadow: active ? "none" : "3px 3px 0px var(--ink)" }}
                 >
                   {option.icon}
                   {option.label}
@@ -326,7 +323,7 @@ export function QuestionEditorCard({
         <div className="mt-4">
           <label
             htmlFor={`question-text-${question.id}`}
-            className="mb-1.5 block font-display text-sm tracking-wider text-ink uppercase"
+            className="mb-2 block font-display text-base font-extrabold text-[#fff4dc]"
           >
             The big question
           </label>
@@ -341,20 +338,21 @@ export function QuestionEditorCard({
                 : "Ask something that splits the room…"
             }
             className={cn(
-              "w-full resize-y rounded-xl border-[3.5px] border-ink bg-white px-4 py-3 font-display text-xl leading-snug text-ink placeholder:font-sans placeholder:text-base placeholder:font-bold placeholder:text-ink/40 md:text-2xl",
-              "focus:outline-3 focus:outline-offset-2 focus:outline-violet",
-              highlightEmpty && !question.text.trim() && "ring-4 ring-wrong",
+              "w-full resize-y rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#fff4dc]/40 bg-[#120c2c]/85 px-4 py-3 font-display text-xl leading-snug font-bold text-[#fff7e8] placeholder:font-sans placeholder:text-base placeholder:font-bold placeholder:text-[#fff4dc]/40 md:text-2xl",
+              "shadow-[0_4px_0_rgba(10,4,22,0.32)] focus:border-[#fde047] focus:outline-none",
+              highlightEmpty &&
+                !question.text.trim() &&
+                "border-[#fda4af] ring-4 ring-[#fb7185]/30",
             )}
-            style={{ boxShadow: "5px 5px 0px var(--ink)" }}
           />
         </div>
 
         {isImage ? (
-          <div className="mt-4 rounded-xl border-[3px] border-ink bg-sky/25 p-3.5">
+          <div className="mt-4 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-2 border-dashed border-[#7dd3fc]/45 bg-[#0c2a44]/45 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor={`image-upload-${question.id}`}
-                className="font-display text-sm tracking-wider text-ink uppercase"
+                className="font-display text-base font-extrabold text-[#fff4dc]"
               >
                 Question image
               </label>
@@ -396,7 +394,7 @@ export function QuestionEditorCard({
             </div>
 
             {question.imageUrl && !imageBroken ? (
-              <div className="mt-3 flex justify-center rounded-xl border-[3px] border-ink bg-white p-2">
+              <div className="paper-card mt-3 flex justify-center p-2">
                 <img
                   src={resolveMediaUrl(question.imageUrl) ?? ""}
                   alt="Question preview"
@@ -408,7 +406,7 @@ export function QuestionEditorCard({
               <p
                 className={cn(
                   "mt-2 text-sm font-bold",
-                  highlightEmpty && !question.imageUrl ? "text-wrong" : "text-ink/65",
+                  highlightEmpty && !question.imageUrl ? "text-[#fda4af]" : "text-[#fff4dc]/75",
                 )}
               >
                 {imageBroken
@@ -421,14 +419,14 @@ export function QuestionEditorCard({
               </p>
             )}
             {uploadError && question.imageUrl && !imageBroken ? (
-              <p className="mt-2 text-sm font-bold text-wrong">{uploadError}</p>
+              <p className="mt-2 text-sm font-bold text-[#fda4af]">{uploadError}</p>
             ) : null}
           </div>
         ) : null}
 
         <div className="mt-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-display text-sm tracking-wider text-ink uppercase">
+            <p className="font-display text-base font-extrabold text-[#fff4dc]">
               {isTrueFalse
                 ? "Tap a side to mark the right answer"
                 : isMulti
@@ -465,19 +463,18 @@ export function QuestionEditorCard({
                       : "Mark as correct"
                   }
                   className={cn(
-                    "relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border-[3.5px] border-ink transition-transform active:translate-x-0.5 active:translate-y-0.5 sm:h-14 sm:w-14",
+                    "relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 transition-transform active:translate-x-0.5 active:translate-y-0.5 sm:h-14 sm:w-14",
                     isCorrect
-                      ? "bg-correct text-ink ring-4 ring-ink"
-                      : `${styleMeta.bg} ${styleMeta.shapeFill} hover:-translate-y-0.5`,
+                      ? "border-[#2b1947] bg-[#6ee7b7] text-[#052e22] shadow-[3px_4px_0_rgba(10,4,22,0.4)] ring-4 ring-[#34d399]/40"
+                      : `border-[#fff4dc] shadow-[3px_4px_0_rgba(10,4,22,0.4)] ${styleMeta.bg} ${styleMeta.shapeFill} hover:-translate-y-0.5`,
                   )}
-                  style={{ boxShadow: "4px 4px 0px var(--ink)" }}
                 >
                   {isCorrect ? (
                     <Check className="h-6 w-6" strokeWidth={3.25} />
                   ) : (
                     <AnswerShapeIcon shape={styleMeta.shape} className="h-6 w-6 sm:h-7 sm:w-7" />
                   )}
-                  <span className="pointer-events-none absolute -top-2 -left-2 flex h-5 w-5 items-center justify-center rounded-full border-2 border-ink bg-paper font-mono text-[10px] font-bold text-ink">
+                  <span className="pointer-events-none absolute -top-2 -left-2 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#2b1947] bg-[#fff4dc] font-mono text-[10px] font-bold text-[#2b1947]">
                     {styleMeta.letter}
                   </span>
                 </button>
@@ -491,12 +488,13 @@ export function QuestionEditorCard({
                   aria-label={`Answer ${styleMeta.letter} text`}
                   placeholder={`Type answer ${styleMeta.letter}…`}
                   className={cn(
-                    "min-h-12 min-w-0 flex-1 rounded-xl border-[3.5px] border-ink px-4 py-2.5 text-base font-bold text-ink placeholder:font-medium placeholder:text-ink/40 sm:text-lg",
-                    "focus:outline-3 focus:outline-offset-2 focus:outline-violet",
-                    isTrueFalse ? "bg-paper/70 text-center font-display text-xl" : "bg-white",
-                    emptyAndHighlighted && "ring-4 ring-wrong",
+                    "min-h-12 min-w-0 flex-1 rounded-[1.1rem_1.4rem_1.15rem_1.5rem/1.35rem_1.05rem_1.5rem_1.2rem] border-2 border-[#fff4dc]/35 px-4 py-2.5 font-sans text-base font-bold text-[#fff7e8] shadow-[0_3px_0_rgba(10,4,22,0.3)] placeholder:font-medium placeholder:text-[#fff4dc]/40 sm:text-lg",
+                    "focus:border-[#fde047] focus:outline-none",
+                    isTrueFalse
+                      ? "bg-[#24143f] text-center font-display text-xl"
+                      : "bg-[#120c2c]/85",
+                    emptyAndHighlighted && "border-[#fda4af] ring-4 ring-[#fb7185]/30",
                   )}
-                  style={{ boxShadow: "4px 4px 0px var(--ink)" }}
                 />
 
                 {question.options.length > 2 && !isTrueFalse ? (
@@ -505,8 +503,7 @@ export function QuestionEditorCard({
                     onClick={() => removeOption(optIdx)}
                     aria-label={`Remove answer ${styleMeta.letter}`}
                     title="Remove this answer slot"
-                    className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-[3px] border-ink bg-paper text-ink transition-colors hover:bg-wrong hover:text-paper active:translate-x-0.5 active:translate-y-0.5"
-                    style={{ boxShadow: "3px 3px 0px var(--ink)" }}
+                    className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#fff4dc]/45 bg-[#1a1238] text-[#fff4dc] shadow-[2px_3px_0_rgba(10,4,22,0.34)] transition-colors hover:border-[#2b1947] hover:bg-[#ff8fa3] hover:text-[#3d0a1c] active:translate-x-0.5 active:translate-y-0.5"
                   >
                     <X className="h-5 w-5" strokeWidth={3} />
                   </button>
@@ -516,22 +513,22 @@ export function QuestionEditorCard({
           })}
 
           {!isTrueFalse && question.options.length < 4 ? (
-            <Button variant="paper" size="sm" onClick={addOption} className="mt-1" pill>
+            <Button variant="paper" size="sm" onClick={addOption} className="mt-1">
               <Plus className="h-4 w-4" strokeWidth={3} />
               Add answer slot ({question.options.length}/4)
             </Button>
           ) : null}
         </div>
 
-        <div className="mt-5 rounded-xl border-[3px] border-ink bg-sky/25 p-3.5 sm:p-4">
+        <div className="mt-5 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-2 border-dashed border-[#fde047]/45 bg-[#3d2a10]/45 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor={`timer-${question.id}`}
-              className="font-display text-sm tracking-wider text-ink uppercase"
+              className="font-display text-base font-extrabold text-[#fff4dc]"
             >
               Answer clock
             </label>
-            <span className="rounded-lg border-[3px] border-ink bg-sun px-2.5 py-0.5 font-mono text-base font-extrabold text-ink">
+            <span className="paper-card inline-block rotate-2 px-2.5 py-0.5 font-mono text-base font-extrabold">
               {question.timeLimitS}s
             </span>
           </div>
@@ -544,9 +541,9 @@ export function QuestionEditorCard({
             value={question.timeLimitS}
             onChange={(e) => onChange({ timeLimitS: Number(e.target.value) || 20 })}
             aria-label={`Time limit for question ${index + 1} in seconds`}
-            className="mt-3 h-3 w-full cursor-pointer accent-hot-pink"
+            className="mt-3 h-3 w-full cursor-pointer accent-[#ff4d9d]"
           />
-          <div className="mt-1 flex justify-between font-mono text-[11px] font-bold text-ink/70">
+          <div className="mt-1.5 flex justify-between font-display text-sm font-bold text-[#fff4dc]/80">
             <span>5s lightning</span>
             <span>60s</span>
             <span>120s slow roast</span>

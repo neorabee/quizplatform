@@ -10,36 +10,44 @@ import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
 import { LottieSlot } from "@/components/fx/LottieSlot";
+import { Bolt, Sparkle } from "@/components/fx/Doodles";
 import { Badge } from "@/components/ui/Badge";
 import { PausedOverlay } from "./PausedOverlay";
 
-const NUMBER_STYLES: Record<number, { bg: string; text: string; accent: string; caption: string }> =
+const NUMBER_STYLES: Record<
+  number,
   {
-    3: {
-      bg: "bg-hot-pink",
-      text: "text-paper",
-      accent: "bg-paper text-hot-pink",
-      caption: "Eyes up — here comes the question!",
-    },
-    2: {
-      bg: "bg-sky",
-      text: "text-ink",
-      accent: "bg-ink text-sky",
-      caption: "Thumbs loose. No blinking.",
-    },
-    1: {
-      bg: "bg-sun",
-      text: "text-ink",
-      accent: "bg-hot-pink text-paper",
-      caption: "One more breath…",
-    },
-    0: {
-      bg: "bg-lime",
-      text: "text-ink",
-      accent: "bg-ink text-lime",
-      caption: "GO! Lock it in!",
-    },
-  };
+    glow: string;
+    color: string;
+    drone: string;
+    caption: string;
+  }
+> = {
+  3: {
+    glow: "rgba(255, 77, 157, 0.45)",
+    color: "#ff86c8",
+    drone: "#ff4d9d",
+    caption: "Eyes up — here comes the question!",
+  },
+  2: {
+    glow: "rgba(56, 189, 248, 0.45)",
+    color: "#7dd3fc",
+    drone: "#38bdf8",
+    caption: "Thumbs loose. No blinking.",
+  },
+  1: {
+    glow: "rgba(251, 191, 36, 0.45)",
+    color: "#fde047",
+    drone: "#fbbf24",
+    caption: "One more breath…",
+  },
+  0: {
+    glow: "rgba(52, 211, 153, 0.45)",
+    color: "#bef264",
+    drone: "#34d399",
+    caption: "GO! Lock it in!",
+  },
+};
 
 export function CountdownScreen({
   variant,
@@ -109,46 +117,62 @@ export function CountdownScreen({
       data-countdown-screen
       data-remaining-ms={Math.round(effectiveRemaining)}
       data-countdown-number={displayKey}
-      className={cn(
-        "relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 py-8 text-center transition-colors",
-        !reduced && "duration-200",
-        styleMeta.bg,
-        styleMeta.text,
-      )}
+      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 py-8 text-center text-white"
     >
+      {/* Ambient colour wash per countdown number */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
+        style={{
+          background: `radial-gradient(circle at 50% 44%, ${styleMeta.glow} 0%, transparent 58%)`,
+        }}
+      />
+
       <span role="status" aria-live="assertive" className="sr-only">
         {displayKey === 0 ? "Go!" : `Countdown ${displayKey}`}
       </span>
 
-      <Badge tone="paper" tilt={-2}>
+      <Badge tone="sun" tilt={-2}>
         Question {countdown.questionIndex + 1} of {countdown.totalQuestions}
       </Badge>
       {variant === "host" && quizTitle ? (
-        <p className="mt-2 font-mono text-xs font-bold tracking-[0.25em] uppercase opacity-80">
-          {quizTitle}
-        </p>
+        <p className="mt-3 font-display text-base font-bold text-amber-50/85">{quizTitle}</p>
       ) : null}
 
-      <div
-        ref={numberRef}
-        aria-hidden="true"
-        className={cn(
-          "mt-2 font-display leading-none tracking-tight select-none",
-          displayKey === 0
-            ? "text-[7.5rem] sm:text-[10rem] md:text-[13rem]"
-            : "text-[10rem] sm:text-[14rem] md:text-[17rem]",
-        )}
-      >
-        {displayKey === 0 ? "GO!" : displayKey}
+      <div className="relative mt-1 flex items-center justify-center">
+        <Sparkle
+          className="absolute -top-4 -left-16 h-8 w-8 rotate-12 text-[#fde047] sm:-left-24 sm:h-11 sm:w-11"
+          color={styleMeta.drone}
+        />
+        <Sparkle
+          className="absolute -right-14 bottom-4 h-6 w-6 -rotate-12 text-[#7dd3fc] sm:-right-24 sm:h-9 sm:w-9"
+          color="#7dd3fc"
+        />
+        <Bolt
+          className="absolute -bottom-2 -left-10 h-10 w-7 rotate-[-18deg] sm:-left-20 sm:h-14 sm:w-10"
+          color={styleMeta.drone}
+        />
+        <div
+          ref={numberRef}
+          aria-hidden="true"
+          className={cn(
+            "font-display leading-[0.85] font-extrabold tracking-tight select-none",
+            displayKey === 0
+              ? "text-[7rem] sm:text-[10rem] md:text-[12rem]"
+              : "text-[10rem] sm:text-[14rem] md:text-[16rem]",
+          )}
+          style={{
+            color: styleMeta.color,
+            WebkitTextStroke: "5px #fff4dc",
+            filter: `drop-shadow(8px 10px 0 rgba(10, 4, 22, 0.45)) drop-shadow(0 0 44px ${styleMeta.glow})`,
+          }}
+        >
+          {displayKey === 0 ? "GO!" : displayKey}
+        </div>
       </div>
 
-      <div
-        className={cn(
-          "mt-1 inline-block rounded-full border-[3px] border-ink px-4 py-1.5 font-display text-base tracking-wide uppercase sm:text-lg",
-          styleMeta.accent,
-        )}
-        style={{ boxShadow: "4px 4px 0px var(--ink)" }}
-      >
+      <div className="paper-card relative mt-8 inline-block rotate-[-1.2deg] px-5 py-2.5 font-display text-base font-extrabold sm:text-lg">
+        <span className="tape -top-3 left-1/2 -ml-8 !w-16 !bg-[#f9a8d4]/80" aria-hidden="true" />
         {styleMeta.caption}
       </div>
 
@@ -157,7 +181,7 @@ export function CountdownScreen({
           <LottieSlot name="rocket" size={92} />
         </div>
       ) : (
-        <p className="mt-5 max-w-xs text-sm font-extrabold opacity-80">
+        <p className="mt-5 max-w-xs font-display text-base font-bold text-[#fff4dc]/75">
           Keep your thumb ready — answer buttons pop up in a blink.
         </p>
       )}

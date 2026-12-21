@@ -52,37 +52,38 @@ export function SpectatorRoomClient({ code }: { code: string }) {
 
   if (session === "loading") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ink px-6 text-center text-paper">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-[#fff7e8]">
         <LottieSlot name="loading-dots" size={72} />
-        <p className="font-display text-2xl">Snagging a front-row seat…</p>
+        <p className="font-display text-3xl font-extrabold">Snagging a front-row seat…</p>
       </main>
     );
   }
 
   if (session !== null && session.role === "player") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-[#fff7e8]">
         <LottieSlot name="loading-dots" size={72} />
-        <p className="font-display text-3xl">Heading to the player screen…</p>
+        <p className="font-display text-3xl font-extrabold">Heading to the player screen…</p>
       </main>
     );
   }
 
   if (session === null) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-10 text-center">
-        <div
-          className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-6"
-          style={{ boxShadow: "8px 8px 0px var(--ink)" }}
-        >
+      <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center text-[#fff7e8]">
+        <div className="doodle-panel w-full max-w-md p-6 text-center">
           <div className="flex justify-center">
             <LottieSlot name="waiting-lobby" size={84} />
           </div>
-          <Badge tone="hot-pink" tilt={-2}>
-            Spectator Couch
-          </Badge>
-          <h1 className="mt-3 font-display text-3xl">No front-row seat saved yet.</h1>
-          <p className="mt-2 font-bold text-ink/75">
+          <div className="mt-2">
+            <Badge tone="hot-pink" tilt={-2}>
+              Spectator Couch
+            </Badge>
+          </div>
+          <h1 className="mt-3 font-display text-4xl font-extrabold">
+            No front-row seat saved yet.
+          </h1>
+          <p className="mt-2 font-sans font-bold text-[#fff4dc]/85">
             Join room <span className="font-mono">{formatRoomCode(code)}</span> as a spectator to
             watch the live questions, answer bars, and leaderboard.
           </p>
@@ -108,11 +109,8 @@ export function SpectatorRoomClient({ code }: { code: string }) {
   if (phase === null) {
     if (rejoin.status === "error") {
       return (
-        <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-10 text-center">
-          <div
-            className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-6"
-            style={{ boxShadow: "8px 8px 0px var(--ink)" }}
-          >
+        <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center text-[#fff7e8]">
+          <div className="paper-card w-full max-w-md -rotate-1 p-6 text-center">
             <div className="flex justify-center">
               <Badge tone="wrong" tilt={-2}>
                 Reconnect Trouble
@@ -121,8 +119,10 @@ export function SpectatorRoomClient({ code }: { code: string }) {
             <div className="mt-4 flex justify-center">
               <LottieSlot name="cross-wrong" size={68} />
             </div>
-            <h1 className="mt-3 font-display text-3xl">Couldn&apos;t rejoin as a spectator.</h1>
-            <p className="mt-2 font-bold text-ink/80">
+            <h1 className="mt-3 font-display text-4xl font-extrabold text-[#24143f]">
+              Couldn&apos;t rejoin as a spectator.
+            </h1>
+            <p className="mt-2 font-sans font-bold text-[#24143f]/80">
               {rejoin.error ?? "That room may have wrapped up or vanished."}
             </p>
             <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -144,10 +144,12 @@ export function SpectatorRoomClient({ code }: { code: string }) {
     }
 
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ink px-6 text-center text-paper">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-[#fff7e8]">
         <LottieSlot name="loading-dots" size={76} />
-        <h1 className="font-display text-3xl">Tuning in to room {formatRoomCode(code)}…</h1>
-        <p className="font-bold text-paper/85">Restoring your front-row seat.</p>
+        <h1 className="font-display text-3xl font-extrabold">
+          Tuning in to room {formatRoomCode(code)}…
+        </h1>
+        <p className="font-sans font-bold text-[#fff4dc]/85">Restoring your front-row seat.</p>
       </main>
     );
   }
@@ -184,8 +186,7 @@ function SpectatorReconnectOverlay() {
       role="status"
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-2xl border-[3px] border-ink bg-wrong px-4 py-3 text-center text-sm font-extrabold text-paper"
-      style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+      className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-3 text-center font-display text-sm font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]"
     >
       <ShieldAlert className="h-5 w-5 shrink-0" strokeWidth={2.75} />
       Signal dipped — reconnecting your front-row seat…

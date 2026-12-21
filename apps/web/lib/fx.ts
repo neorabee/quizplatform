@@ -3,7 +3,7 @@
 import confetti from "canvas-confetti";
 import { isReducedMotionPreferred } from "./motion";
 
-const PARTY_COLORS = ["#FF3D81", "#FFD400", "#B6F23A", "#22D3EE", "#7B3FF2", "#FF7A1A"];
+const PARTY_COLORS = ["#ff4d9d", "#a78bfa", "#38bdf8", "#34d399", "#fbbf24", "#fb923c", "#ffffff"];
 
 export function fireConfettiBurst(origin: { x?: number; y?: number } = { x: 0.5, y: 0.65 }): void {
   if (typeof window === "undefined" || isReducedMotionPreferred()) {
@@ -11,11 +11,11 @@ export function fireConfettiBurst(origin: { x?: number; y?: number } = { x: 0.5,
   }
 
   void confetti({
-    particleCount: 65,
-    spread: 75,
-    startVelocity: 42,
-    scalar: 1.1,
-    ticks: 180,
+    particleCount: 78,
+    spread: 78,
+    startVelocity: 46,
+    scalar: 1.08,
+    ticks: 200,
     origin: {
       x: origin.x ?? 0.5,
       y: origin.y ?? 0.65,
@@ -31,23 +31,23 @@ export function fireConfettiCannons(): void {
   }
 
   const shared = {
-    particleCount: 55,
-    spread: 60,
-    startVelocity: 52,
-    scalar: 1.15,
+    particleCount: 70,
+    spread: 64,
+    startVelocity: 56,
+    scalar: 1.12,
     colors: PARTY_COLORS,
     disableForReducedMotion: true,
   };
 
   void confetti({
     ...shared,
-    angle: 60,
-    origin: { x: 0.04, y: 0.78 },
+    angle: 58,
+    origin: { x: 0.03, y: 0.82 },
   });
 
   void confetti({
     ...shared,
-    angle: 120,
-    origin: { x: 0.96, y: 0.78 },
+    angle: 122,
+    origin: { x: 0.97, y: 0.82 },
   });
 }

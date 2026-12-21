@@ -11,21 +11,21 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-hot-pink text-paper",
-  sun: "bg-sun text-ink",
-  lime: "bg-lime text-ink",
-  sky: "bg-sky text-ink",
-  violet: "bg-violet text-paper",
-  tangerine: "bg-tangerine text-ink",
-  paper: "bg-paper text-ink",
-  danger: "bg-wrong text-paper",
+  primary: "btn-primary",
+  sun: "btn-sun",
+  lime: "btn-lime",
+  sky: "btn-sky",
+  violet: "btn-violet",
+  tangerine: "btn-tangerine",
+  paper: "btn-paper",
+  danger: "btn-danger",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "min-h-11 px-4 py-2 text-sm rounded-none",
-  md: "min-h-12 px-5 py-2.5 text-base rounded-xl",
-  lg: "min-h-14 px-7 py-3.5 text-lg rounded-xl",
-  xl: "min-h-16 px-9 py-4 text-xl md:text-2xl rounded-2xl",
+  sm: "min-h-11 px-4 py-2 text-sm",
+  md: "min-h-12 px-5 py-2.5 text-base",
+  lg: "min-h-14 px-7 py-3.5 text-lg",
+  xl: "min-h-16 px-9 py-4 text-xl md:text-2xl",
 };
 
 export interface ButtonProps extends Omit<HTMLMotionProps<"button">, "ref"> {
@@ -49,32 +49,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         disabled || reduced
           ? undefined
           : {
-              scale: 1.025,
-              y: -1,
+              scale: 1.03,
+              y: -2,
+              rotate: -0.8,
             }
       }
       whileTap={
         disabled
           ? undefined
           : reduced
-            ? { opacity: 0.88 }
+            ? { opacity: 0.85 }
             : {
-                x: 4,
-                y: 4,
-                boxShadow: "2px 2px 0px var(--ink)",
+                scale: 0.96,
+                y: 1,
+                rotate: 0,
               }
       }
       transition={SPRING_SNAPPY}
-      style={{
-        boxShadow: disabled ? "2px 2px 0px var(--ink)" : "6px 6px 0px var(--ink)",
-      }}
       className={cn(
-        "inline-flex cursor-pointer select-none items-center justify-center gap-2.5 border-[3.5px] border-ink font-display tracking-wide uppercase transition-colors",
-        "focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ink",
-        "disabled:cursor-not-allowed disabled:opacity-55",
+        "btn-glow inline-flex cursor-pointer select-none items-center justify-center gap-2.5 font-display font-extrabold",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200",
+        "disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
-        pill && "rounded-full",
+        pill && "btn-pill",
         className,
       )}
       {...props}

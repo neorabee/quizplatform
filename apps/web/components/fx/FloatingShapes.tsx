@@ -19,8 +19,8 @@ export function AnswerShapeIcon({
           <polygon
             points="20,4 36,34 4,34"
             fill="currentColor"
-            stroke="var(--ink)"
-            strokeWidth="3.5"
+            stroke="rgba(255,255,255,0.35)"
+            strokeWidth="2"
             strokeLinejoin="round"
           />
         </svg>
@@ -31,8 +31,8 @@ export function AnswerShapeIcon({
           <polygon
             points="20,3 37,20 20,37 3,20"
             fill="currentColor"
-            stroke="var(--ink)"
-            strokeWidth="3.5"
+            stroke="rgba(255,255,255,0.35)"
+            strokeWidth="2"
             strokeLinejoin="round"
           />
         </svg>
@@ -45,8 +45,8 @@ export function AnswerShapeIcon({
             cy="20"
             r="15"
             fill="currentColor"
-            stroke="var(--ink)"
-            strokeWidth="3.5"
+            stroke="rgba(255,255,255,0.35)"
+            strokeWidth="2"
           />
         </svg>
       );
@@ -59,8 +59,8 @@ export function AnswerShapeIcon({
             width="28"
             height="28"
             fill="currentColor"
-            stroke="var(--ink)"
-            strokeWidth="3.5"
+            stroke="rgba(255,255,255,0.35)"
+            strokeWidth="2"
             strokeLinejoin="round"
           />
         </svg>
@@ -71,32 +71,36 @@ export function AnswerShapeIcon({
 const FLOATING_SHAPES = [
   {
     shape: "triangle" as const,
-    color: "text-hot-pink",
-    pos: "top-12 left-[6%]",
-    rot: -12,
+    color: "text-[#ff86c8]",
+    glow: "rgba(10, 4, 22, 0.45)",
+    pos: "top-32 left-[5%]",
+    rot: -14,
     dur: 6.5,
     depth: 22,
   },
   {
     shape: "diamond" as const,
-    color: "text-sky",
-    pos: "top-20 right-[8%]",
-    rot: 14,
+    color: "text-[#7dd3fc]",
+    glow: "rgba(10, 4, 22, 0.45)",
+    pos: "top-36 right-[6%]",
+    rot: 12,
     dur: 7.4,
     depth: -28,
   },
   {
     shape: "circle" as const,
-    color: "text-sun",
-    pos: "bottom-20 left-[9%]",
+    color: "text-[#fde047]",
+    glow: "rgba(10, 4, 22, 0.45)",
+    pos: "bottom-28 left-[8%]",
     rot: 6,
     dur: 8.2,
     depth: 30,
   },
   {
     shape: "square" as const,
-    color: "text-lime",
-    pos: "bottom-16 right-[7%]",
+    color: "text-[#bef264]",
+    glow: "rgba(10, 4, 22, 0.45)",
+    pos: "bottom-24 right-[7%]",
     rot: -10,
     dur: 7.0,
     depth: -20,
@@ -121,8 +125,12 @@ function FloatingShapeItem({
 
   return (
     <motion.div
-      style={{ x: reduced ? 0 : parallaxX, y: reduced ? 0 : parallaxY }}
-      className={cn("absolute opacity-85", item.pos, item.color)}
+      style={{
+        x: reduced ? 0 : parallaxX,
+        y: reduced ? 0 : parallaxY,
+        filter: `drop-shadow(4px 5px 0 ${item.glow}) drop-shadow(0 0 24px rgba(255, 244, 220, 0.16))`,
+      }}
+      className={cn("absolute", item.pos, item.color)}
     >
       <motion.div
         initial={{ rotate: item.rot }}
@@ -130,8 +138,9 @@ function FloatingShapeItem({
           reduced
             ? { rotate: item.rot }
             : {
-                y: [0, idx % 2 === 0 ? -14 : 14, 0],
+                y: [0, idx % 2 === 0 ? -16 : 16, 0],
                 rotate: [item.rot, item.rot + (idx % 2 === 0 ? 8 : -8), item.rot],
+                opacity: [0.65, 0.95, 0.65],
               }
         }
         transition={{
@@ -140,7 +149,7 @@ function FloatingShapeItem({
           ease: "easeInOut",
         }}
       >
-        <AnswerShapeIcon shape={item.shape} className="h-12 w-12 md:h-16 md:w-16" />
+        <AnswerShapeIcon shape={item.shape} className="h-14 w-14 md:h-20 md:w-20" />
       </motion.div>
     </motion.div>
   );

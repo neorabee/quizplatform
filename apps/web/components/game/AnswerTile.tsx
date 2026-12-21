@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { motion } from "motion/react";
 import { AnswerShapeIcon } from "@/components/fx/FloatingShapes";
 import { cn } from "@/lib/cn";
-import { SPRING_BOUNCY, SPRING_SNAPPY, useReducedMotionPreference } from "@/lib/motion";
+import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 
 export type AnswerTileIndex = 0 | 1 | 2 | 3;
 
@@ -12,40 +12,14 @@ const TILE_META: Record<
   AnswerTileIndex,
   {
     shape: "triangle" | "diamond" | "circle" | "square";
-    bg: string;
-    text: string;
-    shapeFill: string;
+    tileClass: string;
     name: string;
   }
 > = {
-  0: {
-    shape: "triangle",
-    bg: "bg-hot-pink",
-    text: "text-paper",
-    shapeFill: "text-paper",
-    name: "Triangle",
-  },
-  1: {
-    shape: "diamond",
-    bg: "bg-sky",
-    text: "text-ink",
-    shapeFill: "text-paper",
-    name: "Diamond",
-  },
-  2: {
-    shape: "circle",
-    bg: "bg-sun",
-    text: "text-ink",
-    shapeFill: "text-paper",
-    name: "Circle",
-  },
-  3: {
-    shape: "square",
-    bg: "bg-lime",
-    text: "text-ink",
-    shapeFill: "text-paper",
-    name: "Square",
-  },
+  0: { shape: "triangle", tileClass: "answer-tile-0", name: "Triangle" },
+  1: { shape: "diamond", tileClass: "answer-tile-1", name: "Diamond" },
+  2: { shape: "circle", tileClass: "answer-tile-2", name: "Circle" },
+  3: { shape: "square", tileClass: "answer-tile-3", name: "Square" },
 };
 
 export type AnswerRevealState = "idle" | "correct" | "wrong";
@@ -93,62 +67,50 @@ export function AnswerTile({
         reveal === "correct"
           ? reduced
             ? { opacity: 1 }
-            : { scale: [1, 1.04, 1], y: -2 }
+            : { scale: [1, 1.045, 1], y: -3, rotate: -0.6 }
           : reveal === "wrong"
-            ? { opacity: 0.38, scale: reduced ? 1 : 0.96 }
+            ? { opacity: 0.34, scale: reduced ? 1 : 0.96, rotate: 0 }
             : lockedOther
-              ? { opacity: 0.42, scale: reduced ? 1 : 0.95 }
+              ? { opacity: 0.34, scale: reduced ? 1 : 0.96, rotate: 0 }
               : selected
-                ? { opacity: 1, scale: reduced ? 1 : 1.03 }
-                : { opacity: 1, scale: 1 }
+                ? { opacity: 1, scale: reduced ? 1 : 1.03, rotate: reduced ? 0 : -0.8 }
+                : { opacity: 1, scale: 1, rotate: 0 }
       }
-      whileHover={interactive && !reduced ? { scale: 1.02, y: -2 } : undefined}
+      whileHover={interactive && !reduced ? { scale: 1.025, y: -3, rotate: -0.6 } : undefined}
       whileTap={
-        interactive
-          ? reduced
-            ? { opacity: 0.9 }
-            : {
-                x: 4,
-                y: 4,
-                boxShadow: "2px 2px 0px var(--ink)",
-              }
-          : undefined
+        interactive ? (reduced ? { opacity: 0.86 } : { scale: 0.97, rotate: 0 }) : undefined
       }
-      transition={reveal === "correct" ? SPRING_BOUNCY : SPRING_SNAPPY}
-      style={{
-        boxShadow:
-          reveal === "correct"
-            ? "0 0 0 5px var(--correct), 8px 8px 0px var(--ink)"
-            : "6px 6px 0px var(--ink)",
-      }}
+      transition={
+        reveal === "correct" ? SPRING_BOUNCY : { type: "spring", stiffness: 380, damping: 26 }
+      }
       className={cn(
-        "relative flex w-full select-none items-center gap-4 rounded-2xl border-4 border-ink text-left transition-colors",
-        "focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ink",
-        compact ? "min-h-18 px-4 py-3" : "min-h-24 px-5 py-4 md:min-h-28 md:px-6 md:py-5",
-        meta.bg,
-        meta.text,
+        "answer-tile group relative flex w-full select-none items-center gap-3.5 text-left backdrop-blur-md sm:gap-4",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200",
+        compact ? "min-h-18 px-4 py-3 sm:px-5" : "min-h-24 px-5 py-4 md:min-h-28 md:px-6 md:py-5",
+        meta.tileClass,
+        selected && "answer-tile-selected",
+        reveal === "correct" && "answer-tile-correct",
         interactive ? "cursor-pointer" : "cursor-default",
-        selected && "ring-4 ring-ink",
         className,
       )}
     >
       <span
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-xl border-[3px] border-ink bg-ink/12 p-2",
-          meta.shapeFill,
+          "flex shrink-0 -rotate-2 items-center justify-center rounded-[1rem_1.25rem_0.95rem_1.3rem/1.2rem_0.95rem_1.3rem_1.05rem] border-2 border-[#fff4dc]/85 bg-[#fff4dc]/20 text-[#fffdf7] shadow-[2px_3px_0_rgba(30,8,40,0.32)] transition-transform duration-300 group-hover:rotate-2 group-hover:scale-105",
+          compact ? "p-2" : "p-2 md:p-2.5",
         )}
       >
         <AnswerShapeIcon
           shape={meta.shape}
-          className={compact ? "h-7 w-7" : "h-9 w-9 md:h-11 md:w-11"}
+          className={compact ? "h-6 w-6" : "h-8 w-8 md:h-10 md:w-10"}
         />
       </span>
 
       {label ? (
         <span
           className={cn(
-            "flex-1 font-display leading-tight break-words",
-            compact ? "text-lg md:text-xl" : "text-xl md:text-3xl",
+            "flex-1 font-display leading-tight font-extrabold break-words",
+            compact ? "text-xl md:text-2xl" : "text-2xl md:text-4xl",
           )}
         >
           {label}
@@ -161,8 +123,10 @@ export function AnswerTile({
         <span
           aria-hidden="true"
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-[3px] border-ink",
-            selected ? "bg-ink text-lime" : "bg-paper/80 text-transparent",
+            "flex h-9 w-9 shrink-0 rotate-2 items-center justify-center rounded-[0.8rem_1rem_0.75rem_1.05rem/1rem_0.75rem_1.05rem_0.85rem] border-[2.5px] transition-colors duration-200",
+            selected
+              ? "border-[#2b1947] bg-[#fde047] text-[#2a1637] shadow-[3px_3px_0_rgba(30,8,40,0.32)]"
+              : "border-[#fff4dc]/70 bg-[rgba(20,10,40,0.25)] text-transparent",
           )}
         >
           <Check className="h-5 w-5" strokeWidth={3.25} />
@@ -170,13 +134,13 @@ export function AnswerTile({
       ) : null}
 
       {reveal === "correct" ? (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-ink bg-correct text-ink">
-          <Check className="h-5 w-5" strokeWidth={3.25} />
+        <span className="flex h-10 w-10 shrink-0 -rotate-3 items-center justify-center rounded-full border-2 border-[#24143f] bg-[#fde047] text-[#24143f] shadow-[3px_3px_0_rgba(6,40,30,0.4)]">
+          <Check className="h-5 w-5" strokeWidth={3.5} />
         </span>
       ) : null}
 
       {typeof countBadge === "number" ? (
-        <span className="rounded-full border-[3px] border-ink bg-paper px-3 py-1 font-mono text-base font-extrabold text-ink">
+        <span className="rounded-[0.8rem_1rem_0.75rem_1.05rem/1rem_0.75rem_1.05rem_0.85rem] border-2 border-[#2b1947] bg-[#fff4dc] px-2.5 py-0.5 font-mono text-base font-bold text-[#24143f] shadow-[2px_3px_0_rgba(30,8,40,0.32)]">
           {countBadge}
         </span>
       ) : null}

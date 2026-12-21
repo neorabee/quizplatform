@@ -45,15 +45,23 @@ export function PlayerLobby({
   }, []);
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden bg-violet px-5 py-5 text-paper sm:px-6">
+    <main className="relative flex min-h-screen flex-col overflow-hidden px-5 py-5 text-[#fff7e8] sm:px-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(95% 75% at 50% 40%, rgba(14,116,144,0.26) 0%, transparent 68%)",
+        }}
+      />
       <header className="relative z-10 flex flex-wrap items-center justify-between gap-2">
         <Badge tone="sun" tilt={-2}>
           Room {formatRoomCode(code)}
         </Badge>
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink px-3 py-1 font-mono text-[11px] font-bold uppercase",
-            connected ? "bg-lime text-ink" : "bg-wrong text-paper",
+            "inline-flex -rotate-1 items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] px-3 py-1 font-display text-sm font-extrabold shadow-[2px_3px_0_rgba(10,4,22,0.38)]",
+            connected ? "bg-[#bef264] text-[#17301c]" : "bg-[#fda4af] text-[#3d0a1c]",
           )}
         >
           {connected ? (
@@ -70,8 +78,7 @@ export function PlayerLobby({
           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -8 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 20 }}
-          className="inline-flex items-center justify-center rounded-full border-[3.5px] border-ink bg-sun px-4 py-1.5 font-display text-sm tracking-wider text-ink uppercase"
-          style={{ boxShadow: "4px 4px 0px var(--ink)" }}
+          className="inline-flex -rotate-2 items-center justify-center rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] border-[#2b1947] bg-[#fde047] px-5 py-1.5 font-display text-lg font-extrabold text-[#2a1637] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
         >
           You&apos;re in!
         </motion.div>
@@ -84,20 +91,23 @@ export function PlayerLobby({
           <Avatar seed={avatarSeed} name={name} size={92} selected wiggle={!reduced} />
         </motion.div>
 
-        <h1 className="mt-3 max-w-xs font-display text-4xl leading-none break-words sm:text-5xl">
+        <h1
+          className="mt-4 max-w-sm font-display text-5xl leading-none font-extrabold break-words text-[#fff7e8] sm:text-6xl"
+          style={{ textShadow: "5px 6px 0 rgba(10, 4, 22, 0.45)" }}
+        >
           {name}
         </h1>
-        <p className="mt-1.5 text-base font-bold text-paper/80">Waiting for the host to hit go…</p>
-        <p className="mt-1 font-mono text-xs font-bold tracking-wide text-sun uppercase">
-          {quizTitle}
+        <p className="mt-3 font-display text-lg font-bold text-[#fff4dc]/90">
+          Waiting for the host to hit go…
         </p>
+        <p className="mt-1 font-display text-base font-extrabold text-[#fde047]">{quizTitle}</p>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-paper px-3.5 py-1 font-mono text-sm font-bold text-ink">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <span className="paper-card inline-flex -rotate-1 items-center gap-1.5 px-3.5 py-1 font-mono text-sm font-bold">
             <NumberFlow value={playersCount} />
-            <span className="text-xs uppercase">in the room</span>
+            <span className="font-display text-sm font-extrabold">in the room</span>
           </span>
-          <span className="rounded-full border-[3px] border-ink bg-hot-pink px-3.5 py-1 font-mono text-sm font-bold text-paper">
+          <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#ff8fc4] px-3.5 py-1 font-mono text-sm font-bold text-[#34102a] shadow-[2px_3px_0_rgba(10,4,22,0.38)]">
             {formatRoomCode(code)}
           </span>
         </div>
@@ -106,20 +116,17 @@ export function PlayerLobby({
           <LottieSlot name="waiting-lobby" size={104} />
         </div>
 
-        <div
-          className="mt-3 flex min-h-24 w-full items-center justify-center rounded-2xl border-[3px] border-paper/70 bg-paper/10 px-4 py-3"
-          aria-live="polite"
-        >
+        <div className="mt-3 flex min-h-24 w-full items-center justify-center" aria-live="polite">
           <AnimatePresence mode="wait">
             <motion.p
               key={tipIndex}
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, rotate: -1 }}
-              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, rotate: -2 }}
+              animate={{ opacity: 1, y: 0, rotate: 1 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
               transition={
                 reduced ? { duration: 0.15 } : { type: "spring", stiffness: 360, damping: 24 }
               }
-              className="text-base font-extrabold text-paper md:text-lg"
+              className="paper-card flex min-h-24 w-full items-center justify-center px-5 py-4 text-center font-display text-lg font-extrabold md:text-xl"
             >
               {LOBBY_TIPS[tipIndex]}
             </motion.p>
@@ -129,7 +136,7 @@ export function PlayerLobby({
         {!connected ? (
           <div
             role="status"
-            className="mt-4 rounded-2xl border-[3px] border-ink bg-wrong px-4 py-2.5 text-sm font-bold text-paper"
+            className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
           >
             Signal dipped — hanging tight until you&apos;re back in.
           </div>

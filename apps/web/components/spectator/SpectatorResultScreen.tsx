@@ -9,15 +9,11 @@ import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/game/Avatar";
 import { AnswerTile } from "@/components/game/AnswerTile";
+import { QuestionBubble, bubbleToneFor } from "@/components/game/QuestionBubble";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { Badge } from "@/components/ui/Badge";
 
-const BAR_COLORS = [
-  "bg-hot-pink text-paper",
-  "bg-sky text-ink",
-  "bg-sun text-ink",
-  "bg-lime text-ink",
-];
+const BAR_COLORS = ["bar-option-0", "bar-option-1", "bar-option-2", "bar-option-3"];
 
 const TILE_LABELS = ["A", "B", "C", "D"];
 
@@ -62,7 +58,7 @@ export function SpectatorResultScreen() {
     .slice(0, 3);
 
   return (
-    <main className="flex min-h-dvh flex-col bg-paper px-4 py-4 text-ink sm:px-6 md:px-8 md:py-6 xl:px-12">
+    <main className="flex min-h-dvh flex-col px-4 py-4 text-[#fff7e8] sm:px-6 md:px-8 md:py-6 xl:px-12">
       <p role="status" aria-live="polite" className="sr-only">
         {revealed ? `Correct answer: ${correctAnswerText}` : "Revealing the answer."}
       </p>
@@ -90,24 +86,34 @@ export function SpectatorResultScreen() {
             ) : null}
           </AnimatePresence>
         </div>
-        <p className="font-mono text-xs font-bold tracking-[0.2em] text-ink/60 uppercase">
+        <p className="paper-card rotate-[1deg] px-3 py-0.5 font-mono text-xs font-bold">
           {totalAnswers} {totalAnswers === 1 ? "answer" : "answers"} locked in
         </p>
       </header>
 
       <section className="mt-4 flex flex-1 flex-col gap-5">
         <div className="text-center">
-          <h1 className="font-display text-2xl leading-tight break-words sm:text-3xl md:text-4xl">
-            {question.text}
-          </h1>
-          <AnimatePresence>
+          <QuestionBubble
+            tone={bubbleToneFor(questionIndex)}
+            compact
+            className="mx-auto w-full max-w-4xl"
+          >
+            <h1 className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#fff7e8] drop-shadow-[0_2px_0_rgba(40,10,70,0.35)] sm:text-3xl md:text-4xl">
+              {question.text}
+            </h1>
+          </QuestionBubble>
+          <AnimatePresence mode="wait">
             {revealed ? (
               <motion.p
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
+                key="revealed"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9, rotate: -2 }}
+                animate={{ opacity: 1, y: 0, scale: 1, rotate: -1.2 }}
                 transition={SPRING_BOUNCY}
-                className="mt-3 inline-block rounded-full border-[3px] border-ink bg-correct px-4 py-1.5 font-display text-base text-ink md:text-lg"
-                style={{ boxShadow: "4px 4px 0px var(--ink)" }}
+                className="paper-card inline-flex items-center gap-2 px-5 py-2 font-display text-lg font-extrabold md:text-xl"
+                style={{
+                  background: "linear-gradient(135deg, #a7f3d0 0%, #34d399 100%)",
+                  borderColor: "#2b1947",
+                }}
               >
                 Right answer: {correctAnswerText}
               </motion.p>
@@ -117,7 +123,7 @@ export function SpectatorResultScreen() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="mt-3 font-display text-base tracking-wider text-ink/60 uppercase"
+                className="inline-block font-display text-lg font-extrabold text-[#fff4dc]/85 md:text-xl"
               >
                 Drumroll please…
               </motion.p>
@@ -141,12 +147,11 @@ export function SpectatorResultScreen() {
             })}
 
             {topScorers.length > 0 ? (
-              <div
-                className="rounded-2xl border-4 border-ink bg-white p-3 md:col-span-2"
-                style={{ boxShadow: "5px 5px 0px var(--ink)" }}
-              >
-                <h3 className="font-display text-sm tracking-wide uppercase">Quickest thinkers</h3>
-                <ul className="mt-2 flex flex-wrap gap-2">
+              <div className="paper-card p-3.5 md:col-span-2">
+                <h3 className="font-display text-lg font-extrabold text-[#24143f]">
+                  Quickest thinkers
+                </h3>
+                <ul className="mt-2 flex flex-wrap gap-2.5">
                   {topScorers.map((row) => {
                     const summary = playerMap.get(row.playerId);
                     return (
@@ -155,15 +160,19 @@ export function SpectatorResultScreen() {
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={SPRING_BOUNCY}
-                        className="flex items-center gap-2 rounded-xl border-[3px] border-ink bg-lime/40 px-2 py-1.5"
+                        className="flex rotate-[-1deg] items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fffdf7] px-2.5 py-1.5 shadow-[2px_2px_0_rgba(10,4,22,0.28)]"
                       >
                         <Avatar
                           seed={summary?.avatarSeed ?? `fun-emoji:${row.playerId}`}
                           name={summary?.name ?? "Player"}
                           size={30}
                         />
-                        <span className="font-display text-sm">{summary?.name ?? "Player"}</span>
-                        <span className="font-mono text-xs font-bold">+{row.pointsGained}</span>
+                        <span className="font-display text-sm font-extrabold text-[#24143f]">
+                          {summary?.name ?? "Player"}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-[#047857]">
+                          +{row.pointsGained}
+                        </span>
                       </motion.li>
                     );
                   })}
@@ -172,14 +181,14 @@ export function SpectatorResultScreen() {
             ) : null}
           </div>
 
-          <section
-            className="flex flex-col rounded-2xl border-4 border-ink bg-white p-4"
-            style={{ boxShadow: "6px 6px 0px var(--ink)" }}
-            aria-label="Answer distribution"
-          >
+          <section className="paper-card flex flex-col p-4 md:p-5" aria-label="Answer distribution">
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" strokeWidth={2.75} />
-              <h2 className="font-display text-lg tracking-wide uppercase">How the room split</h2>
+              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#2b1947] bg-[#fde047] text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                <BarChart3 className="h-4 w-4" strokeWidth={3} />
+              </span>
+              <h2 className="font-display text-xl font-extrabold text-[#24143f]">
+                How the room split
+              </h2>
             </div>
 
             <div className="mt-4 flex flex-1 items-end justify-around gap-2 sm:gap-4">
@@ -194,8 +203,8 @@ export function SpectatorResultScreen() {
                   >
                     <span
                       className={cn(
-                        "mb-1.5 rounded-full border-2 border-ink px-2 py-0.5 font-mono text-xs font-bold",
-                        isCorrect ? "bg-correct text-ink" : "bg-paper text-ink",
+                        "mb-1.5 rounded-[0.7rem_0.9rem_0.65rem_0.95rem/0.85rem_0.65rem_0.95rem_0.75rem] border-2 border-[#2b1947] px-2 py-0.5 font-mono text-xs font-bold shadow-[2px_2px_0_rgba(10,4,22,0.28)]",
+                        isCorrect ? "bg-[#34d399] text-[#052e22]" : "bg-[#fff4dc] text-[#2b1947]",
                       )}
                     >
                       {count}
@@ -211,15 +220,15 @@ export function SpectatorResultScreen() {
                         }
                         style={{ transformOrigin: "bottom center" }}
                         className={cn(
-                          "absolute inset-0 rounded-t-xl border-[3.5px] border-b-0 border-ink",
+                          "absolute inset-0 rounded-t-[1rem_1.3rem_0.4rem_0.4rem] border-2 border-b-0 border-[#2b1947]",
                           BAR_COLORS[idx % BAR_COLORS.length],
                         )}
                       />
                     </div>
                     <span
                       className={cn(
-                        "mt-1.5 flex h-7 w-7 items-center justify-center rounded-lg border-[2.5px] border-ink font-mono text-xs font-bold",
-                        isCorrect ? "bg-correct text-ink" : "bg-paper text-ink",
+                        "mt-2 flex h-8 w-8 -rotate-2 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#2b1947] font-display text-sm font-extrabold shadow-[2px_2px_0_rgba(10,4,22,0.28)]",
+                        isCorrect ? "bg-[#34d399] text-[#052e22]" : "bg-[#fff4dc] text-[#2b1947]",
                       )}
                     >
                       {TILE_LABELS[idx] ?? idx + 1}
@@ -232,7 +241,7 @@ export function SpectatorResultScreen() {
         </div>
       </section>
 
-      <footer className="mt-4 flex items-center justify-center gap-2 text-sm font-extrabold text-ink/65">
+      <footer className="mt-5 flex items-center justify-center gap-2 font-display text-base font-bold text-[#fff4dc]/85">
         <LottieSlot name="loading-dots" size={30} />
         Waiting for the host to keep the chaos rolling…
       </footer>

@@ -56,23 +56,24 @@ export function PlayerLeaderboardScreen() {
   }, [delta]);
 
   return (
-    <main className="flex min-h-dvh flex-col bg-ink px-4 py-5 pb-10 text-paper sm:px-6">
+    <main className="flex min-h-dvh flex-col px-4 py-5 pb-10 text-white sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <Badge tone="sun" tilt={-2}>
           Leaderboard
         </Badge>
         {quizTitle ? (
-          <span className="font-mono text-[11px] font-bold tracking-wider text-paper/65 uppercase">
-            {quizTitle}
-          </span>
+          <span className="font-display text-sm font-bold text-[#fff4dc]/80">{quizTitle}</span>
         ) : null}
       </header>
 
-      <div className="mt-3">
-        <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">
+      <div className="mt-4">
+        <h1
+          className="font-display text-4xl leading-none font-extrabold tracking-tight text-[#fff7e8] sm:text-5xl md:text-6xl"
+          style={{ textShadow: "4px 5px 0 rgba(10, 4, 22, 0.45)" }}
+        >
           The board just shifted!
         </h1>
-        <p className="mt-1.5 text-sm font-bold text-paper/75">
+        <p className="mt-2 font-display text-base font-bold text-[#fff4dc]/85">
           {typeof questionIndex === "number"
             ? `After question ${questionIndex + 1}${totalQuestions ? ` of ${totalQuestions}` : ""}`
             : "Live standings"}
@@ -84,11 +85,14 @@ export function PlayerLeaderboardScreen() {
           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.88, rotate: -1.5, y: 10 }}
           animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
           transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-4 border-ink bg-paper p-3.5 text-ink"
-          style={{ boxShadow: "5px 5px 0px var(--hot-pink)" }}
+          className="relative mt-5 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#fff4dc] bg-[radial-gradient(80%_90%_at_8%_0%,rgba(255,255,255,0.22)_0%,transparent_55%),linear-gradient(120deg,#be185d_0%,#7c3aed_100%)] p-4 text-[#fff7e8] shadow-[0_6px_0_rgba(10,4,22,0.4)] md:p-5"
         >
-          <div className="min-w-0">
-            <p className="font-display text-xl leading-none">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-1.5 rounded-[1.4rem_1.9rem_1.6rem_2.1rem/1.8rem_1.4rem_2.1rem_1.6rem] border-2 border-dashed border-white/25"
+          />
+          <div className="relative min-w-0">
+            <p className="font-display text-2xl leading-tight font-extrabold md:text-3xl">
               {delta > 0
                 ? `Up ${delta} ${delta === 1 ? "spot" : "spots"}!`
                 : delta < 0
@@ -97,7 +101,7 @@ export function PlayerLeaderboardScreen() {
                     ? "Still wearing the crown!"
                     : `Holding steady at #${youRank}`}
             </p>
-            <p className="mt-1 text-xs font-extrabold text-ink/70">
+            <p className="mt-1 font-sans text-sm font-bold text-[#fff4dc]/85">
               {delta > 0
                 ? "The climb is real. Keep that thumb warm."
                 : delta < 0
@@ -107,11 +111,11 @@ export function PlayerLeaderboardScreen() {
           </div>
           <div
             className={cn(
-              "shrink-0 rounded-xl border-[3px] border-ink px-3 py-1.5 text-right font-mono",
-              delta > 0 ? "bg-correct" : delta < 0 ? "bg-wrong text-paper" : "bg-sun",
+              "relative shrink-0 rotate-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] px-3.5 py-1.5 text-right font-mono text-[#2b1947] shadow-[3px_3px_0_rgba(10,4,22,0.42)]",
+              delta > 0 ? "bg-[#bef264]" : delta < 0 ? "bg-[#fda4af]" : "bg-[#fde047]",
             )}
           >
-            <span className="block text-lg leading-none font-bold">#{youRank}</span>
+            <span className="block text-xl leading-none font-bold">#{youRank}</span>
             <span className="text-xs font-bold">
               <NumberFlow value={youScore} /> pts
             </span>
@@ -119,9 +123,9 @@ export function PlayerLeaderboardScreen() {
         </motion.div>
       ) : null}
 
-      <section className="mt-5 flex-1 space-y-2.5">
+      <section className="mt-5 flex-1 space-y-3.5">
         {topShown.length === 0 ? (
-          <div className="rounded-2xl border-4 border-dashed border-paper/40 p-8 text-center font-display text-2xl">
+          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-dashed border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
             Waiting for the leaderboard to load…
           </div>
         ) : (
@@ -144,8 +148,8 @@ export function PlayerLeaderboardScreen() {
 
             {!youInTop && youSummary ? (
               <>
-                <div className="flex items-center gap-2 py-1 text-xs font-extrabold text-paper/55 uppercase">
-                  <Users className="h-3.5 w-3.5" strokeWidth={2.75} />
+                <div className="flex items-center gap-2 py-1 font-display text-base font-extrabold text-[#fff4dc]/85">
+                  <Users className="h-4 w-4" strokeWidth={2.9} />
                   Your spot
                 </div>
                 <ScoreboardRow
@@ -167,7 +171,7 @@ export function PlayerLeaderboardScreen() {
         )}
       </section>
 
-      <footer className="mt-5 flex items-center justify-center gap-2 text-sm font-extrabold text-paper/80">
+      <footer className="mt-5 flex items-center justify-center gap-2 font-display text-base font-bold text-[#fff4dc]/85">
         <LottieSlot name="loading-dots" size={30} />
         Waiting for the next question…
       </footer>

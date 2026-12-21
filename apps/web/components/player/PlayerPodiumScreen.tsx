@@ -20,9 +20,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 const PODIUM_TONES: Record<number, string> = {
-  1: "bg-sun text-ink",
-  2: "bg-sky text-ink",
-  3: "bg-tangerine text-ink",
+  1: "border-[#2b1947] bg-[linear-gradient(120deg,#fde047_0%,#fbbf24_100%)] text-[#2b1947]",
+  2: "border-[#2b1947] bg-[linear-gradient(120deg,#f1f5f9_0%,#cbd5e1_100%)] text-[#1e293b]",
+  3: "border-[#2b1947] bg-[linear-gradient(120deg,#fdba74_0%,#fb923c_100%)] text-[#3d1a0d]",
 };
 
 export function PlayerPodiumScreen({ code }: { code: string }) {
@@ -92,20 +92,26 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
   return (
     <main
       className={cn(
-        "relative min-h-dvh overflow-hidden px-4 py-6 text-ink sm:px-6",
+        "relative min-h-dvh overflow-hidden px-4 py-6 text-[#fff7e8] sm:px-6",
         !reduced && "transition-colors duration-300",
-        isPodiumPhase ? "bg-sun" : "bg-paper",
       )}
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
+        style={{
+          background: isPodiumPhase
+            ? "radial-gradient(100% 80% at 50% 30%, rgba(253,224,71,0.22) 0%, transparent 65%)"
+            : "radial-gradient(100% 80% at 50% 30%, rgba(139,92,246,0.18) 0%, transparent 65%)",
+        }}
+      />
       <div className="mx-auto flex max-w-md flex-col items-center text-center">
         <header className="flex w-full flex-wrap items-center justify-between gap-2">
           <Badge tone="hot-pink" tilt={-2}>
             Final Results
           </Badge>
           {quizTitle ? (
-            <span className="font-mono text-[11px] font-bold tracking-wider uppercase opacity-65">
-              {quizTitle}
-            </span>
+            <span className="font-display text-sm font-bold text-[#fff4dc]/80">{quizTitle}</span>
           ) : null}
         </header>
 
@@ -124,23 +130,30 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
           />
         </motion.div>
 
-        <h1 className="mt-4 font-display text-4xl leading-none tracking-tight break-words sm:text-5xl">
+        <h1
+          className={cn(
+            "mt-4 font-display text-4xl leading-none font-extrabold tracking-tight break-words sm:text-5xl",
+            myRank === 1 ? "text-gradient" : "text-[#fff7e8]",
+          )}
+          style={
+            myRank === 1
+              ? { filter: "drop-shadow(4px 5px 0 #24143f)" }
+              : { textShadow: "4px 5px 0 rgba(10, 4, 22, 0.45)" }
+          }
+        >
           {heading}
         </h1>
-        <p className="mt-1 text-base font-extrabold text-ink/75">{myName}</p>
+        <p className="mt-2 font-display text-lg font-extrabold text-[#fff4dc]/90">{myName}</p>
 
-        <div
-          className="mt-4 inline-flex flex-col items-center rounded-2xl border-4 border-ink bg-paper px-6 py-3 text-ink"
-          style={{ boxShadow: "6px 6px 0px var(--ink)" }}
-        >
-          <span className="font-mono text-4xl font-bold tracking-tight sm:text-5xl">
+        <div className="paper-card mt-5 inline-flex rotate-[-1.2deg] flex-col items-center px-7 py-3">
+          <span className="font-mono text-4xl font-bold tracking-tight text-[#24143f] sm:text-5xl">
             <NumberFlow value={myScore} />
           </span>
-          <span className="font-display text-xs tracking-[0.2em] uppercase opacity-70">
+          <span className="font-display text-base font-extrabold text-[#24143f]/75">
             final points
           </span>
           {myPodiumEntry ? (
-            <span className="mt-1 font-mono text-xs font-bold text-ink/70">
+            <span className="mt-0.5 font-mono text-xs font-bold text-[#24143f]/70">
               {myPodiumEntry.correctCount} / {myPodiumEntry.totalQuestions} correct
             </span>
           ) : null}
@@ -162,11 +175,12 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
                     delay: reduced ? 0 : 0.08 + idx * 0.1,
                   }}
                   className={cn(
-                    "flex items-center gap-3 rounded-2xl border-4 border-ink p-3 text-left",
-                    PODIUM_TONES[entry.place] ?? "bg-paper text-ink",
-                    isMe && "ring-4 ring-hot-pink",
+                    "flex items-center gap-3 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-[2.5px] p-3 text-left shadow-[0_5px_0_rgba(10,4,22,0.4)]",
+                    entry.place === 2 && "-rotate-1",
+                    entry.place === 3 && "rotate-1",
+                    PODIUM_TONES[entry.place] ?? "border-[#2b1947] bg-[#fff4dc] text-[#2b1947]",
+                    isMe && "outline-3 outline-offset-2 outline-[#ff4d9d]",
                   )}
-                  style={{ boxShadow: "5px 5px 0px var(--ink)" }}
                 >
                   <LottieSlot
                     name={entry.place === 1 ? "medal-1" : entry.place === 2 ? "medal-2" : "medal-3"}
@@ -175,8 +189,10 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
                   />
                   <Avatar seed={entry.avatarSeed} name={entry.name} size={44} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-xl leading-none">{entry.name}</p>
-                    <p className="mt-1 font-mono text-xs font-bold opacity-75">
+                    <p className="truncate font-display text-xl leading-none font-extrabold">
+                      {entry.name}
+                    </p>
+                    <p className="mt-1 font-mono text-xs font-bold opacity-80">
                       #{entry.place} · {entry.score} pts
                     </p>
                   </div>
@@ -189,14 +205,14 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
 
         <footer className="mt-7 flex w-full flex-col items-center gap-3">
           {isPodiumPhase ? (
-            <div className="flex items-center gap-2 text-sm font-extrabold text-ink/80">
+            <div className="flex items-center gap-2 font-display text-sm font-bold text-[#fff4dc]/85">
               <LottieSlot name="loading-dots" size={30} />
               Waiting for the host to wrap up…
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link href="/history">
-                <Button variant="paper" size="lg" pill>
+                <Button variant="paper" size="lg">
                   <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />
                   View History
                 </Button>
@@ -204,7 +220,6 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
               <Button
                 variant="primary"
                 size="lg"
-                pill
                 onClick={() => {
                   clearPlayerSession(effectiveCode);
                   router.push("/");

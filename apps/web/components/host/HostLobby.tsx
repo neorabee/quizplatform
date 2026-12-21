@@ -14,7 +14,7 @@ import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/game/Avatar";
 import { LottieSlot } from "@/components/fx/LottieSlot";
-import { FloatingShapes } from "@/components/fx/FloatingShapes";
+import { Sparkle, Squiggle } from "@/components/fx/Doodles";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -25,6 +25,8 @@ function hashString(input: string): number {
   }
   return Math.abs(h);
 }
+
+const NAME_TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "-rotate-1", "rotate-1"];
 
 function SettingToggle({
   label,
@@ -49,24 +51,34 @@ function SettingToggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-[3px] border-ink bg-paper p-3 text-left transition-colors",
-        "hover:bg-sun/60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60",
+        "flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl px-2 py-3 text-left transition-colors",
+        "hover:bg-white/[0.07] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:cursor-not-allowed disabled:opacity-60",
       )}
     >
       <span className="min-w-0">
-        <span className="block font-display text-base tracking-wide">{label}</span>
-        <span className="block text-xs font-bold text-ink/70">{description}</span>
+        <span className="block font-display text-lg leading-tight font-extrabold text-[#fff7e8] md:text-xl">
+          {label}
+        </span>
+        <span className="mt-1 block max-w-md font-sans text-sm font-semibold text-[#fff4dc]/75">
+          {description}
+        </span>
       </span>
       <span
         className={cn(
-          "relative flex h-8 w-14 shrink-0 items-center rounded-full border-[3px] border-ink transition-colors",
-          checked ? "bg-lime" : "bg-sky/30",
+          "relative flex h-9 w-16 shrink-0 items-center border-[2.5px] transition-colors",
+          "rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem]",
+          checked
+            ? "border-[#2b1947] bg-[#bef264] shadow-[3px_3px_0_rgba(10,4,22,0.42)]"
+            : "border-[#fff4dc]/60 bg-[#1a1238] shadow-[inset_0_2px_5px_rgba(8,3,20,0.5)]",
         )}
       >
         <motion.span
-          animate={{ x: checked ? 24 : 2 }}
+          animate={{ x: checked ? 33 : 3 }}
           transition={reduced ? { duration: 0.12 } : SPRING_BOUNCY}
-          className="block h-5 w-5 rounded-full border-[3px] border-ink bg-paper"
+          className={cn(
+            "block h-6 w-6 rotate-3 border-2 border-[#2b1947] bg-[#fff4dc] shadow-[1px_2px_0_rgba(10,4,22,0.3)]",
+            "rounded-[0.5rem_0.65rem_0.45rem_0.7rem/0.65rem_0.45rem_0.7rem_0.5rem]",
+          )}
         />
       </span>
     </button>
@@ -149,9 +161,7 @@ export function HostLobby({ code }: { code: string }) {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-violet px-4 py-5 text-paper sm:px-6 md:px-10 md:py-8">
-      <FloatingShapes className="opacity-70" />
-
+    <main className="relative min-h-screen px-4 pt-5 pb-28 text-[#fff7e8] sm:px-6 md:px-10 md:pt-8 md:pb-28">
       <div className="relative z-10 mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/host/library">
@@ -165,20 +175,20 @@ export function HostLobby({ code }: { code: string }) {
               Host Lobby
             </Badge>
             {locked ? (
-              <Badge tone="wrong" pill={false} tilt={1}>
+              <Badge tone="wrong" tilt={1}>
                 Room Locked
               </Badge>
             ) : null}
             {settings?.isPublic ? (
-              <Badge tone="sky" pill={false} tilt={1}>
+              <Badge tone="sky" tilt={1}>
                 Public on /browse
               </Badge>
             ) : null}
-            <Badge tone={connected ? "lime" : "wrong"} pill={false} tilt={-1}>
+            <Badge tone={connected ? "lime" : "wrong"} tilt={-1}>
               <span
                 className={cn(
-                  "inline-block h-2.5 w-2.5 rounded-full border border-ink",
-                  connected ? "bg-correct" : "bg-paper",
+                  "inline-block h-2.5 w-2.5 rounded-full border-2 border-[#2b1947]",
+                  connected ? "bg-[#16a34a]" : "bg-[#fb7185]",
                 )}
               />
               {connected ? "Connected" : "Reconnecting…"}
@@ -186,75 +196,96 @@ export function HostLobby({ code }: { code: string }) {
           </div>
         </header>
 
-        <div className="mt-5">
-          <p className="font-mono text-xs font-bold tracking-[0.25em] text-sun uppercase">
+        <div className="mt-6">
+          <p className="flex items-center gap-1.5 font-display text-base font-extrabold text-[#fde047]">
+            <Sparkle className="h-5 w-5" color="#fde047" />
             Now hosting
           </p>
-          <h1 className="mt-1 font-display text-3xl leading-none break-words md:text-5xl">
+          <h1
+            className="mt-1 font-display text-4xl leading-[0.95] font-extrabold break-words text-[#fff7e8] md:text-6xl"
+            style={{ textShadow: "4px 5px 0 rgba(10, 4, 22, 0.42)" }}
+          >
             {quizTitle ?? "Your Quiz"}
           </h1>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-          <div className="space-y-5">
-            <section
-              className="grid gap-5 rounded-3xl border-4 border-ink bg-paper p-5 text-ink sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:p-6"
-              style={{ boxShadow: "8px 8px 0px var(--ink)" }}
-            >
-              <div className="min-w-0">
-                <p className="font-display text-sm tracking-[0.2em] text-ink/65 uppercase">
+        <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
+          <div className="space-y-6">
+            <section className="relative grid gap-5 overflow-hidden rounded-[2.2rem_2.8rem_2.3rem_2.9rem/2.6rem_2.1rem_2.9rem_2.4rem] border-[2.5px] border-[#fff4dc] bg-[radial-gradient(80%_70%_at_10%_5%,rgba(255,255,255,0.2)_0%,transparent_55%),linear-gradient(135deg,#6d28d9_0%,#7e22ce_44%,#be185d_100%)] p-5 text-white shadow-[0_8px_0_rgba(10,4,22,0.42),0_26px_50px_-24px_rgba(0,0,0,0.75)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:p-7">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2 rounded-[1.8rem_2.4rem_1.9rem_2.5rem/2.2rem_1.7rem_2.5rem_2rem] border-2 border-dashed border-white/25"
+              />
+              <span aria-hidden="true" className="tape -top-1 left-8 !w-20 !bg-[#fde047]/85" />
+              <Sparkle
+                className="absolute top-4 right-5 h-7 w-7 rotate-12 opacity-80"
+                color="#fde047"
+              />
+
+              <div className="relative min-w-0">
+                <p className="font-display text-lg font-extrabold text-[#fff4dc]/95 md:text-xl">
                   Slam this code in
                 </p>
                 <motion.p
-                  animate={reduced ? undefined : { scale: [1, 1.025, 1] }}
+                  animate={reduced ? undefined : { scale: [1, 1.02, 1] }}
                   transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                  className="mt-1 origin-left font-mono text-5xl font-bold tracking-wider sm:text-6xl md:text-7xl xl:text-8xl"
+                  className="mt-1 origin-left font-mono text-5xl font-bold tracking-wider whitespace-nowrap text-[#fff7e8] sm:text-6xl xl:text-7xl"
+                  style={{
+                    textShadow: "4px 5px 0 rgba(64, 12, 96, 0.6)",
+                  }}
                 >
                   {formatRoomCode(code)}
                 </motion.p>
                 {origin ? (
-                  <p className="mt-3 truncate font-mono text-xs font-bold text-ink/65 sm:text-sm">
+                  <p className="mt-3 truncate font-mono text-xs font-bold text-[#fff4dc]/80 sm:text-sm">
                     {joinUrl}
                   </p>
                 ) : null}
-                <p className="mt-2 text-sm font-bold text-ink/75">
+                <Squiggle className="mt-2 h-2 w-44 opacity-80" color="#fde047" />
+                <p className="mt-2 max-w-md font-sans text-sm font-bold text-[#fff4dc]/90 md:text-base">
                   {locked
                     ? "Room is locked — new players can't slam in until you unlock it."
                     : "Open the join link on any phone — no app needed."}
                 </p>
               </div>
 
-              <div
-                className="flex flex-col items-center gap-2 justify-self-center rounded-2xl border-[3.5px] border-ink bg-white p-3"
-                style={{ boxShadow: "5px 5px 0px var(--ink)" }}
-              >
+              <div className="qr-plate relative flex rotate-2 flex-col items-center gap-2 justify-self-center p-3 pt-4">
+                <span
+                  aria-hidden="true"
+                  className="tape -top-2 left-1/2 -ml-7 !w-14 !bg-[#ff8fc4]/85"
+                />
                 {origin ? (
                   <QRCodeSVG
                     value={joinUrl}
                     size={148}
                     bgColor="#ffffff"
-                    fgColor="#0F0A1E"
+                    fgColor="#24143f"
                     level="M"
                     aria-label={`QR code to join room ${code}`}
                   />
                 ) : (
-                  <div className="h-[148px] w-[148px] animate-pulse rounded-lg bg-ink/10" />
+                  <div className="h-[148px] w-[148px] animate-pulse rounded-lg bg-[#24143f]/10" />
                 )}
-                <span className="font-display text-xs tracking-wider text-ink uppercase">
+                <span className="font-display text-sm font-extrabold text-[#24143f]">
                   Scan to join
                 </span>
               </div>
             </section>
 
-            <section
-              className="rounded-3xl border-4 border-ink bg-sky p-5 text-ink"
-              style={{ boxShadow: "8px 8px 0px var(--ink)" }}
-            >
-              <div className="flex items-center gap-2">
-                <Settings2 className="h-5 w-5" strokeWidth={2.75} />
-                <h2 className="font-display text-xl tracking-wide uppercase">Room settings</h2>
+            <section className="relative rounded-[2.4rem_2.1rem_2.8rem_2.2rem/2.2rem_2.7rem_2.1rem_2.8rem] border-[2.5px] border-[#fff4dc]/85 bg-[radial-gradient(90%_80%_at_8%_0%,rgba(125,211,252,0.28)_0%,transparent_55%),linear-gradient(150deg,rgba(12,74,110,0.86)_0%,rgba(30,27,75,0.9)_100%)] p-5 text-[#fff7e8] shadow-[0_7px_0_rgba(10,4,22,0.38),0_24px_48px_-24px_rgba(0,0,0,0.75)] backdrop-blur-md md:p-6">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2 rounded-[2rem_1.7rem_2.4rem_1.8rem/1.8rem_2.3rem_1.7rem_2.4rem] border-2 border-dashed border-white/20"
+              />
+              <div className="relative flex items-center gap-2.5">
+                <span className="flex h-10 w-10 -rotate-3 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44] shadow-[2px_3px_0_rgba(10,4,22,0.35)]">
+                  <Settings2 className="h-5 w-5" strokeWidth={2.9} />
+                </span>
+                <h2 className="font-display text-2xl font-extrabold text-[#fff7e8]">
+                  Room settings
+                </h2>
               </div>
-              <div className="mt-3 space-y-2.5">
+              <div className="relative mt-3 divide-y-2 divide-dashed divide-[#fff4dc]/15">
                 <SettingToggle
                   label="Auto-advance"
                   description="Move to the next screen on a timer after results and leaderboard."
@@ -278,21 +309,21 @@ export function HostLobby({ code }: { code: string }) {
                 />
               </div>
 
-              <div className="mt-3 rounded-xl border-[3px] border-ink bg-paper p-3">
+              <div className="relative mt-4 border-t-2 border-dashed border-[#fff4dc]/20 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="host-room-password"
-                    className="font-display text-sm tracking-wide uppercase"
+                    className="font-display text-lg font-extrabold text-[#fff7e8]"
                   >
                     Room password
                   </label>
-                  <Badge tone={settings?.hasPassword ? "lime" : "paper"}>
+                  <Badge tone={settings?.hasPassword ? "lime" : "paper"} tilt={-1}>
                     {settings?.hasPassword ? "Password On" : "Open Door"}
                   </Badge>
                 </div>
                 {settings?.hasPassword ? (
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-ink/70">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <p className="max-w-sm font-sans text-sm font-semibold text-[#fff4dc]/80">
                       Players need the secret word — stored hashed, never plain text.
                     </p>
                     <Button
@@ -305,7 +336,7 @@ export function HostLobby({ code }: { code: string }) {
                     </Button>
                   </div>
                 ) : (
-                  <div className="mt-2 flex flex-wrap items-stretch gap-2">
+                  <div className="mt-3 flex flex-wrap items-stretch gap-2">
                     <input
                       id="host-room-password"
                       type="password"
@@ -317,7 +348,7 @@ export function HostLobby({ code }: { code: string }) {
                       maxLength={64}
                       autoComplete="new-password"
                       placeholder="Set a secret word…"
-                      className="min-h-11 min-w-40 flex-1 rounded-xl border-[3px] border-ink bg-white px-3 py-2 text-base font-bold text-ink placeholder:text-ink/40 focus:outline-3 focus:outline-offset-2 focus:outline-violet"
+                      className="min-h-12 min-w-40 flex-1 rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#fff4dc]/45 bg-[#1a1238]/80 px-3.5 py-2 font-sans text-base font-bold text-[#fff7e8] placeholder:text-[#fff4dc]/40 transition-colors focus:border-[#fde047] focus:bg-[#23164a] focus:outline-none focus:ring-4 focus:ring-amber-300/20"
                     />
                     <Button
                       variant="sun"
@@ -334,7 +365,7 @@ export function HostLobby({ code }: { code: string }) {
 
             <motion.div
               animate={
-                !reduced && players.length > 0 && connected ? { scale: [1, 1.02, 1] } : undefined
+                !reduced && players.length > 0 && connected ? { scale: [1, 1.018, 1] } : undefined
               }
               transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
             >
@@ -345,7 +376,7 @@ export function HostLobby({ code }: { code: string }) {
                 disabled={players.length === 0 || !connected || starting}
                 className="min-h-20 w-full text-2xl md:text-3xl"
               >
-                <Play className="h-7 w-7" strokeWidth={3} />
+                <Play className="h-7 w-7" strokeWidth={3.2} />
                 {starting
                   ? "Booting the chaos…"
                   : players.length === 0
@@ -353,54 +384,58 @@ export function HostLobby({ code }: { code: string }) {
                     : "Start the Chaos"}
               </Button>
             </motion.div>
-            <p className="text-center text-sm font-bold text-paper/80">
+            <p className="text-center font-display text-base font-bold text-[#fff4dc]/90">
               {players.length === 0
                 ? "Share that code — the room comes alive the second players slam in."
                 : "Everyone's seated. Hit go whenever the room feels full enough!"}
             </p>
           </div>
 
-          <section className="rounded-3xl border-4 border-ink bg-ink/40 p-4 md:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 font-display text-2xl">
-                <Users className="h-6 w-6" strokeWidth={2.75} />
+          <section className="relative flex flex-col rounded-[2.4rem_2rem_2.8rem_2.3rem/2.1rem_2.7rem_2.2rem_2.8rem] border-[2.5px] border-[#fff4dc]/65 bg-[#1a1238]/72 p-4 text-[#fff7e8] shadow-[0_7px_0_rgba(10,4,22,0.35),0_22px_46px_-24px_rgba(0,0,0,0.75)] backdrop-blur-md md:p-6">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2 rounded-[2rem_1.6rem_2.4rem_1.9rem/1.7rem_2.3rem_1.8rem_2.4rem] border-2 border-dashed border-white/15"
+            />
+            <div className="relative flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2.5 font-display text-2xl font-extrabold md:text-3xl">
+                <span className="flex h-10 w-10 rotate-2 items-center justify-center rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#2b1947] bg-[#ff8fc4] text-[#34102a] shadow-[2px_3px_0_rgba(10,4,22,0.35)]">
+                  <Users className="h-5 w-5" strokeWidth={2.9} />
+                </span>
                 In the lobby
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   aria-label={`${players.length} ${players.length === 1 ? "player" : "players"} in lobby`}
-                  className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-sun px-3.5 py-1 font-mono text-lg font-bold text-ink"
+                  className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fde047] px-3.5 py-1 font-mono text-lg font-bold text-[#2b1947] shadow-[2px_3px_0_rgba(10,4,22,0.38)]"
                 >
                   <NumberFlow value={players.length} />
-                  <span className="font-sans text-xs font-extrabold tracking-wider uppercase">
-                    players
-                  </span>
+                  <span className="font-display text-sm font-extrabold">players</span>
                 </span>
                 <span
                   aria-label={`${spectatorCount} ${spectatorCount === 1 ? "spectator" : "spectators"} watching`}
-                  className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-paper px-3 py-1 font-mono text-sm font-bold text-ink"
+                  className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fff4dc] px-3 py-1 font-mono text-sm font-bold text-[#2b1947] shadow-[2px_3px_0_rgba(10,4,22,0.32)]"
                 >
-                  <Eye className="h-4 w-4" strokeWidth={2.75} />
+                  <Eye className="h-4 w-4" strokeWidth={2.9} />
                   <NumberFlow value={spectatorCount} />
-                  <span className="font-sans text-[10px] font-extrabold tracking-wider uppercase">
-                    watching
-                  </span>
+                  <span className="font-display text-sm font-extrabold">watching</span>
                 </span>
               </div>
             </div>
 
             {players.length === 0 ? (
-              <div className="mt-5 flex flex-col items-center justify-center gap-3 rounded-2xl border-[3px] border-dashed border-paper/40 p-8 text-center">
+              <div className="relative mt-6 flex flex-1 flex-col items-center justify-center gap-3 rounded-[1.8rem_2.4rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-dashed border-[#fff4dc]/35 px-6 py-10 text-center">
                 <LottieSlot name="waiting-lobby" size={100} />
-                <p className="font-display text-2xl">Waiting for the first victim…</p>
-                <p className="max-w-xs text-sm font-bold text-paper/75">
+                <p className="font-display text-2xl font-extrabold md:text-3xl">
+                  Waiting for the first victim…
+                </p>
+                <p className="max-w-xs font-sans text-sm font-semibold text-[#fff4dc]/80">
                   As players join, their stickers pop in right here with a satisfying pop.
                 </p>
               </div>
             ) : (
               <ul
                 aria-label="Lobby players"
-                className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-3"
+                className="relative mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-3"
               >
                 <AnimatePresence initial={false}>
                   {players.map((player) => {
@@ -423,19 +458,21 @@ export function HostLobby({ code }: { code: string }) {
                         exit={{ opacity: 0, scale: 0.6, y: -10 }}
                         transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
                         className={cn(
-                          "relative flex flex-col items-center gap-1.5 rounded-2xl border-[3px] border-ink bg-paper p-2.5 text-ink",
+                          "relative flex flex-col items-center gap-2",
                           !player.connected && "opacity-60 grayscale",
                         )}
-                        style={{ boxShadow: "4px 4px 0px var(--ink)" }}
                       >
                         <Avatar
                           seed={player.avatarSeed}
                           name={player.name}
-                          size={58}
+                          size={68}
                           connected={player.connected}
                         />
                         <motion.span
-                          className="w-full truncate text-center font-display text-sm leading-tight"
+                          className={cn(
+                            "paper-card max-w-full -rotate-1 truncate px-3 py-0.5 font-display text-sm leading-tight font-extrabold",
+                            NAME_TILTS[h % NAME_TILTS.length],
+                          )}
                           animate={reduced ? undefined : { y: [0, -2.5, 0] }}
                           transition={{
                             duration: 2.3 + (h % 5) * 0.25,
@@ -447,7 +484,7 @@ export function HostLobby({ code }: { code: string }) {
                           {player.name}
                         </motion.span>
                         {!player.connected ? (
-                          <span className="absolute top-1 right-1 rounded-full border-2 border-ink bg-wrong px-1.5 py-0.5 font-mono text-[9px] font-bold text-paper">
+                          <span className="absolute top-0 right-0 rounded-full border-2 border-[#2b1947] bg-[#fb7185] px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                             OFFLINE
                           </span>
                         ) : null}

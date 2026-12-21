@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { DM_Sans, Lilita_One, Space_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, Space_Mono } from "next/font/google";
 import { APP_NAME } from "@quizblast/shared";
+import { AmbientBackdrop } from "@/components/fx/AmbientBackdrop";
+import { DynamicBackdrop } from "@/components/fx/DynamicBackdrop";
 import { GrainOverlay } from "@/components/fx/GrainOverlay";
 import { SoundToggle } from "@/components/ui/SoundToggle";
 import "./globals.css";
 
-const lilita = Lilita_One({
-  weight: "400",
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-lilita",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-bricolage",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["400", "500", "700", "800"],
-  variable: "--font-dm-sans",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-figtree",
   display: "swap",
 });
 
@@ -37,8 +39,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${lilita.variable} ${dmSans.variable} ${spaceMono.variable}`}>
-      <body className="min-h-screen bg-paper font-sans text-ink antialiased selection:bg-sun selection:text-ink">
+    <html lang="en" className={`${bricolage.variable} ${figtree.variable} ${spaceMono.variable}`}>
+      <body className="relative min-h-screen bg-void font-sans text-ink antialiased selection:bg-[#ff4d9d]/50 selection:text-white">
+        <DynamicBackdrop />
+        <AmbientBackdrop />
         <GrainOverlay />
         {children}
         <SoundToggle />

@@ -62,10 +62,12 @@ function FallbackGraphic({ name, reduced }: { name: LottieSlotName; reduced: boo
         {[0, 1, 2].map((idx) => (
           <motion.span
             key={idx}
-            className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-sun"
-            animate={reduced ? { opacity: [0.4, 1, 0.4] } : { y: [0, -6, 0] }}
+            className="inline-block h-3.5 w-3.5 rounded-full border-2 border-[#2b1947] bg-[#fde047] shadow-[2px_2px_0_rgba(10,4,22,0.35)]"
+            animate={
+              reduced ? { opacity: [0.4, 1, 0.4] } : { y: [0, -6, 0], opacity: [0.55, 1, 0.55] }
+            }
             transition={{
-              duration: 0.65,
+              duration: 0.7,
               delay: idx * 0.12,
               repeat: Infinity,
               ease: "easeInOut",
@@ -78,40 +80,82 @@ function FallbackGraphic({ name, reduced }: { name: LottieSlotName; reduced: boo
 
   const config: Record<
     Exclude<LottieSlotName, "loading-dots">,
-    { bg: string; icon: React.ReactNode; label?: string }
+    { classes: string; icon: React.ReactNode; label?: string }
   > = {
-    "confetti-burst": { bg: "bg-hot-pink text-paper", icon: <PartyPopper strokeWidth={2.75} /> },
-    "confetti-cannon": { bg: "bg-sun text-ink", icon: <PartyPopper strokeWidth={2.75} /> },
-    "check-correct": { bg: "bg-correct text-ink", icon: <Check strokeWidth={3.25} /> },
-    "cross-wrong": { bg: "bg-wrong text-paper", icon: <X strokeWidth={3.25} /> },
-    trophy: { bg: "bg-sun text-ink", icon: <Trophy strokeWidth={2.75} /> },
-    crown: { bg: "bg-sun text-ink", icon: <Crown strokeWidth={2.75} /> },
-    "fire-streak": { bg: "bg-tangerine text-ink", icon: <Flame strokeWidth={2.75} /> },
-    "waiting-lobby": { bg: "bg-sky text-ink", icon: <Hourglass strokeWidth={2.75} /> },
-    rocket: { bg: "bg-hot-pink text-paper", icon: <Rocket strokeWidth={2.75} /> },
-    "clock-tick": { bg: "bg-sun text-ink", icon: <AlarmClock strokeWidth={2.75} /> },
-    "medal-1": { bg: "bg-sun text-ink", icon: <Award strokeWidth={2.75} />, label: "1" },
-    "medal-2": { bg: "bg-paper text-ink", icon: <Award strokeWidth={2.75} />, label: "2" },
-    "medal-3": { bg: "bg-tangerine text-ink", icon: <Award strokeWidth={2.75} />, label: "3" },
+    "confetti-burst": {
+      classes: "border-[#2b1947] bg-[#ff8fc4] text-[#34102a]",
+      icon: <PartyPopper strokeWidth={2.3} />,
+    },
+    "confetti-cannon": {
+      classes: "border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44]",
+      icon: <PartyPopper strokeWidth={2.3} />,
+    },
+    "check-correct": {
+      classes: "border-[#2b1947] bg-[#6ee7b7] text-[#052e22]",
+      icon: <Check strokeWidth={3} />,
+    },
+    "cross-wrong": {
+      classes: "border-[#2b1947] bg-[#fda4af] text-[#3d0a1c]",
+      icon: <X strokeWidth={3} />,
+    },
+    trophy: {
+      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      icon: <Trophy strokeWidth={2.3} />,
+    },
+    crown: {
+      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      icon: <Crown strokeWidth={2.3} />,
+    },
+    "fire-streak": {
+      classes: "border-[#2b1947] bg-[#fdba74] text-[#3d1a0d]",
+      icon: <Flame strokeWidth={2.3} />,
+    },
+    "waiting-lobby": {
+      classes: "border-[#2b1947] bg-[#a5f3fc] text-[#0c2a44]",
+      icon: <Hourglass strokeWidth={2.3} />,
+    },
+    rocket: {
+      classes: "border-[#2b1947] bg-[#c4b5fd] text-[#2b1a56]",
+      icon: <Rocket strokeWidth={2.3} />,
+    },
+    "clock-tick": {
+      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      icon: <AlarmClock strokeWidth={2.3} />,
+    },
+    "medal-1": {
+      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      icon: <Award strokeWidth={2.3} />,
+      label: "1",
+    },
+    "medal-2": {
+      classes: "border-[#2b1947] bg-[#e2e8f0] text-[#1e293b]",
+      icon: <Award strokeWidth={2.3} />,
+      label: "2",
+    },
+    "medal-3": {
+      classes: "border-[#2b1947] bg-[#fdba74] text-[#3d1a0d]",
+      icon: <Award strokeWidth={2.3} />,
+      label: "3",
+    },
   };
 
   const entry = config[name];
 
   return (
     <motion.div
-      initial={reduced ? { opacity: 0 } : { scale: 0.75, rotate: -6 }}
-      animate={reduced ? { opacity: 1 } : { scale: 1, rotate: 0 }}
+      initial={reduced ? { opacity: 0 } : { scale: 0.72, rotate: -9, opacity: 0 }}
+      animate={reduced ? { opacity: 1 } : { scale: 1, rotate: -3, opacity: 1 }}
       transition={SPRING_BOUNCY}
       className={cn(
-        "relative flex h-full w-full items-center justify-center rounded-xl border-[3px] border-ink shadow-[3px_3px_0_var(--ink)]",
-        entry.bg,
+        "relative flex h-full w-full items-center justify-center rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] shadow-[4px_5px_0_rgba(10,4,22,0.4)]",
+        entry.classes,
       )}
     >
       <span className="flex h-3/5 w-3/5 items-center justify-center [&>svg]:h-full [&>svg]:w-full">
         {entry.icon}
       </span>
       {entry.label ? (
-        <span className="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-ink bg-paper font-mono text-[11px] font-bold text-ink">
+        <span className="absolute -right-2 -bottom-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#2b1947] bg-[#fff4dc] font-mono text-xs font-bold text-[#2b1947]">
           {entry.label}
         </span>
       ) : null}

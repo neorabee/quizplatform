@@ -68,10 +68,9 @@ export function HostControlBar() {
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-        className="fixed bottom-4 left-4 z-[70] flex max-w-[calc(100vw-5.5rem)] flex-wrap items-center gap-2 rounded-2xl border-4 border-ink bg-ink p-2 text-paper"
-        style={{ boxShadow: "5px 5px 0px var(--sun)" }}
+        className="fixed bottom-4 left-4 z-[70] flex max-w-[calc(100vw-5.5rem)] flex-wrap items-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238]/95 p-2.5 text-[#fff7e8] shadow-[0_6px_0_rgba(10,4,22,0.45)] backdrop-blur-xl"
       >
-        <span className="hidden px-1.5 font-display text-xs tracking-wider text-sun uppercase sm:inline">
+        <span className="hidden px-1.5 font-display text-sm font-extrabold text-[#fde047] sm:inline">
           Host
         </span>
 
@@ -170,7 +169,7 @@ export function HostControlBar() {
           {players.length > 0 ? (
             <span
               aria-hidden="true"
-              className="rounded-full border-2 border-ink bg-sun px-1.5 font-mono text-[10px] font-bold text-ink"
+              className="rounded-full border-2 border-[#2b1947] bg-[#fde047] px-1.5 font-mono text-[10px] font-bold text-[#2b1947]"
             >
               {players.length}
             </span>
@@ -235,33 +234,32 @@ export function HostControlBar() {
             onClick={(event) => {
               if (event.target === event.currentTarget) setRosterOpen(false);
             }}
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/75 px-4"
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-[#05040c]/75 px-4 backdrop-blur-sm"
           >
             <motion.div
               initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 16, rotate: -1 }}
               animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-              className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-5 text-ink"
-              style={{ boxShadow: "8px 8px 0px var(--ink)" }}
+              className="doodle-panel w-full max-w-md p-5 text-[#fff7e8]"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-2xl">Players in room</h2>
+                <h2 className="font-display text-2xl font-extrabold">Players in room</h2>
                 <button
                   type="button"
                   onClick={() => setRosterOpen(false)}
                   aria-label="Close players list"
-                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-[3px] border-ink bg-paper transition-colors hover:bg-sun active:translate-x-0.5 active:translate-y-0.5"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#fff4dc]/60 bg-[#1a1238] text-[#fff4dc] transition-colors hover:bg-[#241a4e] active:translate-x-0.5 active:translate-y-0.5"
                 >
                   <X className="h-5 w-5" strokeWidth={3} />
                 </button>
               </div>
-              <p className="mt-1 text-sm font-bold text-ink/70">
+              <p className="mt-1 font-sans text-sm font-bold text-[#fff4dc]/80">
                 Kick someone out — they&apos;ll get a friendly goodbye screen.
               </p>
 
               {players.length === 0 ? (
-                <p className="mt-4 rounded-xl border-[3px] border-dashed border-ink/35 p-4 text-center font-bold text-ink/60">
+                <p className="mt-4 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-dashed border-[#fff4dc]/30 p-4 text-center font-display font-bold text-[#fff4dc]/75">
                   Nobody in the room yet.
                 </p>
               ) : (
@@ -277,7 +275,7 @@ export function HostControlBar() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, x: -24, scale: 0.9 }}
                           transition={reduced ? { duration: 0.12 } : SPRING_BOUNCY}
-                          className="flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-white p-2"
+                          className="flex items-center gap-3 rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#fff4dc]/30 bg-[#241a4e]/70 p-2"
                         >
                           <Avatar
                             seed={player.avatarSeed}
@@ -289,7 +287,7 @@ export function HostControlBar() {
                             <p className="truncate font-display text-base leading-none">
                               {player.name}
                             </p>
-                            <p className="mt-1 font-mono text-[10px] font-bold text-ink/55 uppercase">
+                            <p className="mt-1 font-display text-xs font-bold text-[#fff4dc]/75">
                               {player.connected ? "Connected" : "Offline"}
                             </p>
                           </div>

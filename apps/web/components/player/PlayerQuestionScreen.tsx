@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { AnswerTile } from "@/components/game/AnswerTile";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { TimerBar } from "@/components/game/TimerBar";
+import { QuestionBubble, bubbleToneFor } from "@/components/game/QuestionBubble";
 import { PausedOverlay } from "@/components/game/PausedOverlay";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -115,7 +116,7 @@ function PlayerQuestionBody({
   };
 
   return (
-    <main className="flex min-h-dvh flex-col bg-paper px-4 py-4 pb-6 text-ink">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-4 pb-6 text-ink">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="sun" tilt={-2}>
@@ -145,32 +146,33 @@ function PlayerQuestionBody({
       </div>
 
       <section className="mt-4">
-        <motion.h1
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
-          className="font-display text-2xl leading-snug break-words sm:text-3xl"
-        >
-          {question.text}
-        </motion.h1>
+        <QuestionBubble tone={bubbleToneFor(question.index)} compact>
+          <motion.h1
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
+            className="text-center font-display text-2xl leading-snug font-extrabold break-words text-[#fff7e8] drop-shadow-[0_2px_0_rgba(40,10,70,0.35)] sm:text-3xl"
+          >
+            {question.text}
+          </motion.h1>
 
-        {imageSrc ? (
-          <div className="mt-3 flex justify-center" style={{ perspective: 900 }}>
-            <motion.img
-              src={imageSrc}
-              alt="Question visual"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, rotateY: -80 }}
-              animate={{ opacity: 1, rotateY: 0 }}
-              transition={SPRING_BOUNCY}
-              onError={() => setImageFailed(true)}
-              className="max-h-40 rounded-2xl border-4 border-ink bg-white object-contain"
-              style={{ boxShadow: "5px 5px 0px var(--ink)" }}
-            />
-          </div>
-        ) : null}
+          {imageSrc ? (
+            <div className="mt-3 flex justify-center" style={{ perspective: 900 }}>
+              <motion.img
+                src={imageSrc}
+                alt="Question visual"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, rotateY: -80 }}
+                animate={{ opacity: 1, rotateY: 0 }}
+                transition={SPRING_BOUNCY}
+                onError={() => setImageFailed(true)}
+                className="max-h-40 -rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238] object-contain shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+              />
+            </div>
+          ) : null}
+        </QuestionBubble>
       </section>
 
-      <section className={cn("mt-4 flex flex-1 flex-col justify-center gap-3", isTf && "gap-4")}>
+      <section className={cn("mt-2 flex flex-1 flex-col justify-center gap-3", isTf && "gap-4")}>
         {question.options.map((option, idx) => {
           const isPicked = selectedIndices.includes(idx);
           const lockedOther = !isMulti && hasAnswered && !isPicked;
@@ -212,13 +214,14 @@ function PlayerQuestionBody({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-              className="flex items-center justify-center gap-3 rounded-2xl border-4 border-ink bg-lime px-4 py-3 text-ink"
-              style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+              className="flex -rotate-1 items-center justify-center gap-3 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-[2.5px] border-[#fff4dc] bg-[linear-gradient(135deg,#bef264,#34d399)] px-4 py-3 text-[#10291c] shadow-[0_5px_0_rgba(10,4,22,0.4)]"
             >
               <LottieSlot name="loading-dots" size={40} />
               <div className="text-left">
-                <p className="font-display text-xl leading-none">Locked in! Waiting…</p>
-                <p className="mt-0.5 text-xs font-bold text-ink/70">
+                <p className="font-display text-xl leading-none font-extrabold">
+                  Locked in! Waiting…
+                </p>
+                <p className="mt-1 text-sm font-bold text-[#10291c]/75">
                   Fingers crossed — the reveal is coming.
                 </p>
               </div>
@@ -232,22 +235,21 @@ function PlayerQuestionBody({
               className="space-y-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-extrabold text-ink/70">
+                <p className="font-display text-base font-bold text-[#fff4dc]/85">
                   {connected
                     ? multiPicked.length > 0
                       ? `${multiPicked.length} pick${multiPicked.length === 1 ? "" : "s"} ready — no changing after you lock it.`
                       : "Tap every right answer, then lock it in."
                     : "Reconnecting — hang tight before you tap!"}
                 </p>
-                <span className="rounded-full border-[3px] border-ink bg-paper px-2.5 py-1 font-mono text-xs font-bold">
+                <span className="paper-card rotate-1 px-2.5 py-1 font-mono text-xs font-bold">
                   {multiPicked.length} picked
                 </span>
               </div>
               <Button
                 variant="primary"
                 size="xl"
-                pill
-                className="w-full"
+                className="min-h-16 w-full"
                 disabled={multiPicked.length === 0 || !connected || paused}
                 onClick={() => submitChoice(multiPicked)}
               >
@@ -257,8 +259,7 @@ function PlayerQuestionBody({
               {ackMessage ? (
                 <p
                   role="alert"
-                  className="rounded-2xl border-4 border-ink bg-wrong px-4 py-2.5 text-center text-sm font-extrabold text-paper"
-                  style={{ boxShadow: "4px 4px 0px var(--ink)" }}
+                  className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#ff8fa3] px-4 py-2.5 text-center font-display text-base font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
                 >
                   {ackMessage}
                 </p>
@@ -274,8 +275,10 @@ function PlayerQuestionBody({
             >
               <p
                 className={cn(
-                  "rounded-2xl border-[3px] border-dashed border-ink/35 px-4 py-3 text-center text-sm font-extrabold",
-                  !connected ? "bg-sun/70 text-ink" : "text-ink/65",
+                  "rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-dashed px-4 py-3 text-center font-display text-base font-bold",
+                  !connected
+                    ? "border-[#fde047]/70 bg-[#fde047]/15 text-[#fde047]"
+                    : "border-[#fff4dc]/35 text-[#fff4dc]/80",
                 )}
               >
                 {connected
@@ -285,8 +288,7 @@ function PlayerQuestionBody({
               {ackMessage ? (
                 <p
                   role="alert"
-                  className="rounded-2xl border-4 border-ink bg-wrong px-4 py-2.5 text-center text-sm font-extrabold text-paper"
-                  style={{ boxShadow: "4px 4px 0px var(--ink)" }}
+                  className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#ff8fa3] px-4 py-2.5 text-center font-display text-base font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
                 >
                   {ackMessage}
                 </p>

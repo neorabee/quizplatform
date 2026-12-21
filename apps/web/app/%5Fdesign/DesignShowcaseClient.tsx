@@ -130,7 +130,7 @@ export function DesignShowcaseClient() {
 
       <div className="relative z-10 mx-auto max-w-6xl space-y-12">
         {/* Header */}
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b-4 border-ink pb-6">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <Badge tone="hot-pink" tilt={-2}>
               DEV QA PLAYGROUND · /_design
@@ -139,8 +139,8 @@ export function DesignShowcaseClient() {
               QuizBlast Design System
             </h1>
             <p className="mt-2 max-w-2xl text-lg font-bold text-ink/80">
-              Neo-brutalist party arcade tokens: thick ink outlines, hard offset shadows, spring
-              squishes, color + shape tiles, and zero-crash asset fallbacks.
+              Dark neon arena tokens: deep glass panels, soft colored glows, spring transitions,
+              luminous color + shape tiles, and zero-crash asset fallbacks.
             </p>
           </div>
 
@@ -174,21 +174,21 @@ export function DesignShowcaseClient() {
           <h2 className="font-display text-3xl">1. Palette & Phase Surfaces</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
             {[
-              { name: "Ink", cls: "bg-ink text-paper", hex: "#0F0A1E" },
-              { name: "Paper", cls: "bg-paper text-ink", hex: "#FFF3DC" },
-              { name: "Hot Pink", cls: "bg-hot-pink text-paper", hex: "#FF3D81" },
-              { name: "Sun", cls: "bg-sun text-ink", hex: "#FFD400" },
-              { name: "Lime", cls: "bg-lime text-ink", hex: "#B6F23A" },
-              { name: "Sky", cls: "bg-sky text-ink", hex: "#22D3EE" },
-              { name: "Violet", cls: "bg-violet text-paper", hex: "#7B3FF2" },
-              { name: "Tangerine", cls: "bg-tangerine text-ink", hex: "#FF7A1A" },
-              { name: "Correct", cls: "bg-correct text-ink", hex: "#22C55E" },
-              { name: "Wrong", cls: "bg-wrong text-paper", hex: "#FF3B3B" },
+              { name: "Void", cls: "bg-[#070511] text-white", hex: "#05040C" },
+              { name: "Glass", cls: "bg-paper text-ink", hex: "#0A0718" },
+              { name: "Hot Pink", cls: "bg-hot-pink text-white", hex: "#FF4D9D" },
+              { name: "Sun", cls: "bg-sun text-ink", hex: "#FBBF24" },
+              { name: "Lime", cls: "bg-lime text-ink", hex: "#A3E635" },
+              { name: "Sky", cls: "bg-sky text-ink", hex: "#38BDF8" },
+              { name: "Violet", cls: "bg-violet text-white", hex: "#8B5CF6" },
+              { name: "Tangerine", cls: "bg-tangerine text-ink", hex: "#FB923C" },
+              { name: "Correct", cls: "bg-correct text-ink", hex: "#34D399" },
+              { name: "Wrong", cls: "bg-wrong text-white", hex: "#FB7185" },
             ].map((swatch) => (
               <div
                 key={swatch.name}
-                style={{ boxShadow: "4px 4px 0px var(--ink)" }}
-                className={`rounded-xl border-[3.5px] border-ink p-4 ${swatch.cls}`}
+                style={{ boxShadow: "var(--shadow-sm)" }}
+                className={`rounded-xl border border-white/10 p-4 ${swatch.cls}`}
               >
                 <p className="font-display text-xl">{swatch.name}</p>
                 <p className="mt-1 font-mono text-xs font-bold opacity-85">{swatch.hex}</p>
@@ -199,12 +199,12 @@ export function DesignShowcaseClient() {
 
         {/* Buttons, Badges & Cards */}
         <section className="space-y-4">
-          <h2 className="font-display text-3xl">2. Squish Buttons, Tilted Cards & Stickers</h2>
+          <h2 className="font-display text-3xl">2. Glowing Buttons, Tilted Cards & Stickers</h2>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" size="lg" onClick={() => sound.play("answer-lock")}>
               Slam It In
             </Button>
-            <Button variant="sun" size="lg" pill onClick={() => sound.play("join-pop")}>
+            <Button variant="sun" size="lg" onClick={() => sound.play("join-pop")}>
               Host a Room
             </Button>
             <Button variant="lime" size="md">
@@ -243,14 +243,14 @@ export function DesignShowcaseClient() {
               <p className="font-mono text-xs font-extrabold uppercase">Card · Tilt -2deg</p>
               <h3 className="mt-1 font-display text-2xl">Hover to Straighten</h3>
               <p className="mt-2 font-medium">
-                Springs back to 0deg on hover or tap with zero blurred shadows.
+                Springs back to 0deg on hover with a soft colored halo instead of a hard shadow.
               </p>
             </Card>
             <Card tone="sky" tilt={1} radius="none" interactive>
-              <p className="font-mono text-xs font-extrabold uppercase">Sharp Corners</p>
-              <h3 className="mt-1 font-display text-2xl">Mixed Radii</h3>
+              <p className="font-mono text-xs font-extrabold uppercase">Glass Panel</p>
+              <h3 className="mt-1 font-display text-2xl">Ambient Depth</h3>
               <p className="mt-2 font-medium">
-                Deliberately uneven geometry keeps layouts feeling handmade, not cookie-cutter.
+                Blurred neon glow and translucent layers keep every surface feeling deep and lit.
               </p>
             </Card>
             <Card tone="violet" tilt={2} interactive>
@@ -495,8 +495,8 @@ export function DesignShowcaseClient() {
             <div>
               <h2 className="font-display text-3xl">8. Asset Manifest Slots & Fallbacks</h2>
               <p className="text-sm font-bold text-ink/75">
-                Downloaded Lottie JSON plays automatically; missing files render Neo-brutalist
-                badges with zero errors.
+                Downloaded Lottie JSON plays automatically; missing files render glowing neon
+                fallback badges with zero errors.
               </p>
             </div>
             <Button

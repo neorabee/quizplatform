@@ -254,3 +254,47 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Verification & Environment Note**
    - Added `RedisStore.test.ts` and `RoomOwnerLock.test.ts` using an in-process `FakeRedis` (`RedisLike`): serialization roundtrip across two simulated instances, TTL set, public listing, GC expiry, corrupted payload handling, mutual exclusion, ownership transfer, heartbeat renewal/expiry and `onLost`.
    - **Limitation:** Docker, Redis server and PostgreSQL binaries are not present in this agent environment, so `docker compose up --build` and live two-replica verification could not be executed here. Compose YAML was parsed successfully, production builds + compiled server entrypoint were smoke-tested, and all unit/integration/e2e tests run against the in-memory/Postgres-interface fallbacks. Running `docker compose up --build` on a machine with Docker is the remaining manual check.
+
+## Post-MVP Redesign — Dark Illustrated Neon Playground
+
+This direction explicitly supersedes the Phase 1–12 neo-brutalist look described in `project.md` §5 (thick ink outlines, hard offset shadows, Lilita One display type). All application behaviour, routes, accessible labels/roles, and product copy remain unchanged.
+
+1. **Visual Direction**
+   - Replaced the cream neo-brutalist paper look with a dark, cinematic playground: deep ink-violet canvas, user-supplied photography darkened behind every screen, cream crayon-style outlines, chunky asymmetric radii, speech-bubble question panels with comic tails, juicy lozenge answer tiles, paper-note stickers, marker squiggle underlines, and subtle SVG doodles.
+   - Removed the "generic AI dashboard" pattern of uniform glass boxes, rounded pills, and tiny uppercase mono captions: badges are now offset-shadow sticker tags, buttons are chunky cream-bordered blocks with hard colored under-shadows, panels use hand-drawn double/dashed outlines or bright paper textures, and helper copy uses normal display/sans hierarchy instead of muted micro-labels.
+   - Added `components/fx/Doodles.tsx` (squiggles, sparkles, bolts, starbursts) and `components/game/QuestionBubble.tsx` (toned speech bubbles with tails) so the illustrated language is reusable and consistent.
+
+2. **Typography**
+   - Final type pairing: **Bricolage Grotesque** (display, quirky editorial character), **Figtree** (body/UI, calm and legible), and **Space Mono** (PINs, timers, codes, scores) via `next/font/google`.
+   - Iterations that led here: Sora/DM Sans (too clinical/AI) and Baloo 2/Nunito (too loud/cartoonish) were discarded; the shipped pairing stays playful without shouting.
+   - Logged in `CREDITS.md`; README font note updated.
+
+3. **User-Supplied Photo Backdrops**
+   - Optimized all nine user-supplied Pexels photos from `img/` into WebP (~0.5 MB total) under `apps/web/public/assets/img/quiz/` and mapped them in `components/fx/DynamicBackdrop.tsx`:
+     - Landing / `_design`: `neon-shards.webp`
+     - Join + room lobbies: `glass-folds.webp`
+     - Creator/library: `golden-forest.webp`
+     - Browse/history: `midnight-blocks.webp`
+     - Countdown: `crimson-blocks.webp`
+     - Live questions: rotates `golden-forest` → `misty-forest` → `midnight-blocks` → `prism-cubes` by question index
+     - Result reveal: `dusk-ridge.webp`
+     - Leaderboard: `prism-cubes.webp`
+     - Podium/ended: `sunset-peaks.webp`
+   - Each backdrop is darkened with a radial/linear veil so text, bubbles, and charts stay high-contrast; crossfades respect reduced motion. `.gitignore` explicitly tracks the WebP set and `CREDITS.md` logs every source file/photographer/Pexels license link.
+
+4. **Design Tokens & Motion**
+   - `globals.css` now exposes dark/cream/neon tokens, legacy `.bg-*` surface remaps, `.btn-*`, `.answer-tile*`, `.speech-bubble` tones, `.paper-card`, `.badge-sticker`, `.doodle-panel`, `.qr-plate`, and `.text-gradient` utilities.
+   - Performance pass after e2e sync testing: ambient glows use lightweight radial gradients with compositor-transform drift (no fullscreen `blur(120px)` filters), grain is a CSS SVG noise data URI without `mix-blend-mode`, and route scroll resets in `app/template.tsx`; this keeps countdown sync spread well under the 100 ms e2e threshold.
+   - Reduced-motion handling retained across GSAP, Motion, confetti, Lottie autoplay, text shine, and ambient drift.
+
+5. **Screen & Component Refinements**
+   - Core primitives rewritten: `Button`, `Badge`, `Card`, `Input`, `PinInput`, `SoundToggle`, `AnswerTile`, `TimerBar`, `ScoreboardRow`, `CountdownScreen`, `PausedOverlay`, `LottieSlot` fallbacks, `Avatar`, `FloatingShapes`, `GrainOverlay`.
+   - Key screens restyled: landing, join, host lobby, host/player/spectator question, result, leaderboard and podium screens, player/spectator lobbies, quiz creator + preview, library, public browse, history (Recharts axes/tooltips/bars updated for dark surfaces), and `/_design`.
+   - Mobile/desktop usability fixes: 6-digit PIN stays on one row at 390px, bottom-right sound toggle no longer overlaps host actions or footer copy, host control dock gets safe bottom clearance, and desktop player questions sit in a centered max-width column.
+   - `next.config.ts` disables the dev indicator so it no longer covers host controls during local QA.
+
+6. **Verification**
+   - `pnpm format`, `pnpm lint`, `pnpm typecheck`, production `pnpm build`.
+   - 54 Vitest unit/integration tests pass (with `.env` cleared: `DATABASE_URL= REDIS_URL= UPLOADS_DIR=/tmp/opencode/test-uploads pnpm test`, since local `.env` points at container-only Postgres/Redis).
+   - 12 Playwright e2e specs pass against fresh dev servers (`NEXT_PUBLIC_SERVER_URL=http://localhost:4100` + local config targeting port 3100; default ports 3000/4000 were occupied by pre-existing Docker containers in this environment).
+   - Visual QA screenshots captured for desktop + mobile landing, creator, join, lobbies, browse, countdown, question, paused overlay, results, leaderboards, podiums, history, empty states, and `/_design`.

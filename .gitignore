@@ -32,6 +32,8 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Downloaded third-party binary/json assets (keep .gitkeep)
+# Downloaded third-party binary/json assets (keep .gitkeep; user-supplied quiz background photos tracked)
 apps/web/public/assets/*/*
 !apps/web/public/assets/*/.gitkeep
+!apps/web/public/assets/img/quiz/
+!apps/web/public/assets/img/quiz/*.webp

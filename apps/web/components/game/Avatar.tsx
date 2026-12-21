@@ -9,7 +9,7 @@ import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 
 export type AvatarStyleKey = "fun-emoji" | "bottts" | "thumbs";
 
-const BG_PALETTE = ["ff3d81", "ffd400", "b6f23a", "22d3ee", "ff7a1a", "fff3dc"];
+const BG_PALETTE = ["ff8fc4", "fde047", "bef264", "7dd3fc", "fdba74", "c4b5fd"];
 
 function hashSeed(seed: string): number {
   let h = 0;
@@ -58,7 +58,7 @@ export function Avatar({
 
   const dataUri = useMemo(() => {
     const parsed = parseSeed(seed);
-    const bg = BG_PALETTE[hashSeed(seed) % BG_PALETTE.length] ?? "ffd400";
+    const bg = BG_PALETTE[hashSeed(seed) % BG_PALETTE.length] ?? "fde047";
     if (parsed.style === "bottts") {
       return createAvatar(bottts, {
         seed: parsed.seed,
@@ -82,24 +82,21 @@ export function Avatar({
       animate={
         wiggle && !reduced
           ? {
-              rotate: [0, -8, 8, -5, 5, 0],
+              rotate: [0, -9, 9, -5, 5, -3],
               scale: selected ? 1.08 : 1,
             }
           : {
-              rotate: 0,
-              scale: selected ? 1.06 : 1,
+              rotate: selected && !reduced ? -3 : 0,
+              scale: selected ? 1.05 : 1,
             }
       }
       transition={SPRING_BOUNCY}
-      style={{
-        width: size,
-        height: size,
-        boxShadow: selected ? "5px 5px 0px var(--hot-pink)" : "4px 4px 0px var(--ink)",
-      }}
+      style={{ width: size, height: size }}
       className={cn(
-        "relative inline-flex shrink-0 overflow-hidden rounded-2xl border-[3.5px] border-ink bg-paper",
-        !connected && "opacity-50 grayscale",
-        selected && "ring-3 ring-sun",
+        "relative inline-flex shrink-0 overflow-hidden rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238] shadow-[3px_4px_0_rgba(10,4,22,0.42)]",
+        selected &&
+          "border-[#fde047] shadow-[3px_4px_0_rgba(10,4,22,0.42),0_0_0_3px_rgba(253,224,71,0.45)]",
+        !connected && "opacity-45 grayscale",
         className,
       )}
     >
@@ -111,7 +108,7 @@ export function Avatar({
       {!connected ? (
         <span
           title="Offline — reconnecting"
-          className="absolute right-0.5 bottom-0.5 h-3 w-3 rounded-full border-2 border-ink bg-wrong"
+          className="absolute right-0.5 bottom-0.5 h-3 w-3 rounded-full border border-[#fff4dc] bg-[#ff4d6d]"
         />
       ) : null}
     </motion.div>

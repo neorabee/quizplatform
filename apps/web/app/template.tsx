@@ -1,32 +1,29 @@
 "use client";
 
+import { useEffect } from "react";
 import { motion } from "motion/react";
 import { useReducedMotionPreference } from "@/lib/motion";
 
 export default function AppTemplate({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotionPreference();
 
-  return (
-    <>
-      <motion.div
-        initial={reduced ? { opacity: 0.85 } : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={reduced ? { duration: 0.12 } : { type: "spring", stiffness: 420, damping: 32 }}
-      >
-        {children}
-      </motion.div>
+  // Every route change starts at the top, even after a long scrolled screen.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
-      {!reduced ? (
-        <motion.div
-          key="route-wipe"
-          aria-hidden="true"
-          initial={{ scaleX: 1 }}
-          animate={{ scaleX: 0 }}
-          transition={{ duration: 0.32, ease: "easeOut" }}
-          style={{ transformOrigin: "right center" }}
-          className="pointer-events-none fixed inset-0 z-[60] origin-right bg-sun"
-        />
-      ) : null}
-    </>
+  return (
+    <motion.div
+      initial={reduced ? { opacity: 0.85 } : { opacity: 0, y: 14, scale: 0.994 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={
+        reduced
+          ? { duration: 0.14, ease: "easeOut" }
+          : { type: "spring", stiffness: 260, damping: 28, mass: 0.9 }
+      }
+      className="relative"
+    >
+      {children}
+    </motion.div>
   );
 }
