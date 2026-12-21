@@ -126,4 +126,49 @@ export async function checkRoomCode(code: string): Promise<RoomCheckResult> {
   return RoomCheckResultSchema.parse(data);
 }
 
+const UploadResponseSchema = z.object({
+  url: z.string().min(1),
+});
+
+export async function uploadImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file, file.name || "question-image");
+
+  let res: Response;
+  try {
+    res = await fetch(`${getServerUrl()}/uploads`, {
+      method: "POST",
+      body: form,
+    });
+  } catch {
+    throw new ApiError(
+      "network_error",
+      "Couldn't reach the upload server. Is it running on port 4000?",
+      0,
+    );
+  }
+
+  const text = await res.text();
+  let json: unknown = null;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+  }
+
+  if (!res.ok) {
+    const errObj =
+      json && typeof json === "object" ? (json as { code?: string; message?: string }) : {};
+    throw new ApiError(
+      errObj.code ?? "upload_failed",
+      errObj.message ?? "Couldn't upload that image.",
+      res.status,
+    );
+  }
+
+  return UploadResponseSchema.parse(json).url;
+}
+
 export type { QuizQuestionInput };

@@ -43,7 +43,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { LottieSlot } from "@/components/fx/LottieSlot";
-import { QuestionEditorCard, type DraftQuestion } from "./QuestionEditorCard";
+import {
+  QuestionEditorCard,
+  type DraftQuestion,
+  type DraftQuestionType,
+} from "./QuestionEditorCard";
 import { QuizPreviewCard } from "./QuizPreviewCard";
 
 interface StoredDraft {
@@ -62,31 +66,84 @@ function makeId(): string {
 function createEmptyQuestion(): DraftQuestion {
   return {
     id: makeId(),
+    type: "mcq",
     text: "",
     options: ["", "", "", ""],
-    correctIndex: 0,
+    correctIndices: [0],
     timeLimitS: 20,
+    imageUrl: null,
   };
 }
 
-function isValidStoredDraft(value: unknown): value is StoredDraft {
-  if (!value || typeof value !== "object") return false;
-  const draft = value as Partial<StoredDraft>;
-  if (typeof draft.title !== "string") return false;
-  if (!Array.isArray(draft.questions)) return false;
-  return draft.questions.every((q) => {
-    if (!q || typeof q !== "object") return false;
-    const item = q as Partial<DraftQuestion>;
-    return (
-      typeof item.id === "string" &&
-      typeof item.text === "string" &&
-      Array.isArray(item.options) &&
-      item.options.length >= 2 &&
-      item.options.every((o) => typeof o === "string") &&
+interface LegacyStoredQuestion {
+  id?: unknown;
+  type?: unknown;
+  text?: unknown;
+  options?: unknown;
+  correctIndex?: unknown;
+  correctIndices?: unknown;
+  timeLimitS?: unknown;
+  imageUrl?: unknown;
+}
+
+/** Accepts both legacy drafts (correctIndex) and current drafts (correctIndices, type, imageUrl). */
+function migrateStoredDraft(value: unknown): StoredDraft | null {
+  if (!value || typeof value !== "object") return null;
+  const draft = value as { title?: unknown; questions?: unknown; quizId?: unknown };
+  if (typeof draft.title !== "string" || !Array.isArray(draft.questions)) return null;
+
+  const questions: DraftQuestion[] = [];
+  for (const raw of draft.questions) {
+    if (!raw || typeof raw !== "object") return null;
+    const item = raw as LegacyStoredQuestion;
+    if (
+      typeof item.id !== "string" ||
+      typeof item.text !== "string" ||
+      typeof item.timeLimitS !== "number" ||
+      !Array.isArray(item.options) ||
+      item.options.length < 2 ||
+      !item.options.every((opt) => typeof opt === "string")
+    ) {
+      return null;
+    }
+
+    const type: DraftQuestionType =
+      item.type === "tf" || item.type === "multi" || item.type === "image" || item.type === "mcq"
+        ? item.type
+        : "mcq";
+    const options: string[] = type === "tf" ? ["True", "False"] : [...(item.options as string[])];
+
+    let correctIndices: number[] = [];
+    if (Array.isArray(item.correctIndices)) {
+      correctIndices = item.correctIndices.filter(
+        (idx): idx is number => typeof idx === "number" && idx >= 0 && idx < options.length,
+      );
+    } else if (
       typeof item.correctIndex === "number" &&
-      typeof item.timeLimitS === "number"
-    );
-  });
+      item.correctIndex >= 0 &&
+      item.correctIndex < options.length
+    ) {
+      correctIndices = [item.correctIndex];
+    }
+    if (correctIndices.length === 0) correctIndices = [0];
+    if (type !== "multi") correctIndices = [correctIndices[0] ?? 0];
+
+    questions.push({
+      id: item.id,
+      type,
+      text: item.text,
+      options,
+      correctIndices,
+      timeLimitS: item.timeLimitS,
+      imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : null,
+    });
+  }
+
+  return {
+    title: draft.title,
+    questions,
+    quizId: typeof draft.quizId === "string" ? draft.quizId : null,
+  };
 }
 
 type DraftStatus = "idle" | "restored" | "saving" | "saved";
@@ -120,11 +177,11 @@ export function QuizCreator() {
 
     const ownerKey = getOwnerKey();
     const key = draftStorageKey(editParam);
-    const stored = readDraft<StoredDraft>(key);
+    const stored = migrateStoredDraft(readDraft<unknown>(key));
 
-    if (stored && isValidStoredDraft(stored)) {
+    if (stored) {
       setTitle(stored.title);
-      setQuestions(stored.questions);
+      setQuestions(stored.questions.length > 0 ? stored.questions : [createEmptyQuestion()]);
       setQuizId(stored.quizId ?? editParam);
       setDraftStatus("restored");
       setReady(true);
@@ -138,16 +195,30 @@ export function QuizCreator() {
         .then((quiz) => {
           setTitle(quiz.title);
           setQuestions(
-            quiz.questions.map((q) => ({
-              id: q.id || makeId(),
-              text: q.text,
-              options: q.options.length >= 2 ? [...q.options] : [...q.options, ""],
-              correctIndex: Math.max(
-                0,
-                Math.min(q.correct[0] ?? 0, Math.max(0, q.options.length - 1)),
-              ),
-              timeLimitS: q.timeLimitS,
-            })),
+            quiz.questions.map((q) => {
+              const type: DraftQuestionType = q.type;
+              const options =
+                type === "tf"
+                  ? ["True", "False"]
+                  : q.options.length >= 2
+                    ? [...q.options]
+                    : ["", "", "", ""];
+              const correctIndices =
+                type === "multi"
+                  ? q.correct.length > 0
+                    ? [...q.correct]
+                    : [0]
+                  : [Math.max(0, Math.min(q.correct[0] ?? 0, Math.max(0, options.length - 1)))];
+              return {
+                id: q.id || makeId(),
+                type,
+                text: q.text,
+                options,
+                correctIndices,
+                timeLimitS: q.timeLimitS,
+                imageUrl: q.imageUrl ?? null,
+              };
+            }),
           );
           setDraftStatus("idle");
           setReady(true);
@@ -233,11 +304,12 @@ export function QuizCreator() {
       ownerKey,
       title: title.trim(),
       questions: questions.map((q) => ({
-        type: "mcq",
+        type: q.type,
         text: q.text.trim(),
+        imageUrl: q.type === "image" ? (q.imageUrl ?? undefined) : undefined,
         timeLimitS: q.timeLimitS,
-        options: q.options.map((o) => o.trim()),
-        correct: [q.correctIndex],
+        options: q.type === "tf" ? ["True", "False"] : q.options.map((o) => o.trim()),
+        correct: Array.from(new Set(q.correctIndices)).sort((a, b) => a - b),
       })),
     };
 
@@ -258,6 +330,8 @@ export function QuizCreator() {
           message = `Question ${qNum}: write the question before launching.`;
         } else if (path[2] === "options" && typeof path[3] === "number") {
           message = `Question ${qNum}: answer slot ${path[3] + 1} is empty — fill it or remove it.`;
+        } else if (path[2] === "imageUrl") {
+          message = `Question ${qNum}: upload an image for this picture round.`;
         } else if (path[2] === "correct") {
           message = `Question ${qNum}: mark which answer is right.`;
         } else {

@@ -63,6 +63,13 @@ export const QuizQuestionInputSchema = z
         path: ["options"],
       });
     }
+    if (val.type === "image" && !val.imageUrl?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Image questions need an uploaded image",
+        path: ["imageUrl"],
+      });
+    }
     for (const c of val.correct) {
       if (c >= val.options.length) {
         ctx.addIssue({

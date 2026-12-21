@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
     "@quizblast/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.2.1",

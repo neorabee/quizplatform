@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { registerHealthRoutes } from "./http/health.js";
 import { registerQuizRoutes } from "./http/quizzes.js";
 import { registerRoomRoutes } from "./http/rooms.js";
+import { registerUploadRoutes } from "./http/uploads.js";
 import { attachSocketServer } from "./socket.js";
 import { MemoryQuizStore } from "./store/MemoryQuizStore.js";
 import { MemoryStore } from "./store/MemoryStore.js";
@@ -17,6 +18,7 @@ export interface BuildServerOptions {
   roomStore?: RoomStore;
   logger?: boolean;
   gcIntervalMs?: number;
+  uploadsDir?: string;
 }
 
 export async function buildServer(options: BuildServerOptions = {}) {
@@ -53,6 +55,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
   const roomStore = options.roomStore ?? new MemoryStore();
 
   await registerHealthRoutes(app);
+  await registerUploadRoutes(app, options.uploadsDir);
   await registerQuizRoutes(app, quizStore);
   await registerRoomRoutes(app, roomStore);
 

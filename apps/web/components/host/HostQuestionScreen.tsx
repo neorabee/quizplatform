@@ -6,6 +6,7 @@ import { Check, Eye, Users } from "lucide-react";
 import { SOCKET_EVENTS } from "@quizblast/shared";
 import type { QuestionShowPayload } from "@quizblast/shared";
 import { useCountdownRemaining } from "@/lib/clock";
+import { resolveMediaUrl } from "@/lib/media";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
@@ -126,6 +127,21 @@ function HostQuestionBody({
           <Badge tone="sun" tilt={-2}>
             Question {question.index + 1} of {question.total}
           </Badge>
+          {question.type === "multi" ? (
+            <Badge tone="sky" tilt={1}>
+              Select all that apply
+            </Badge>
+          ) : null}
+          {question.type === "tf" ? (
+            <Badge tone="hot-pink" tilt={1}>
+              True or False
+            </Badge>
+          ) : null}
+          {question.type === "image" ? (
+            <Badge tone="lime" tilt={1}>
+              Picture Round
+            </Badge>
+          ) : null}
           {isUrgent ? (
             <motion.span
               animate={reduced ? undefined : { scale: [1, 1.08, 1] }}
@@ -199,7 +215,7 @@ function HostQuestionBody({
           {question.imageUrl && !imageFailed ? (
             <div className="mt-4 flex justify-center" style={{ perspective: 1000 }}>
               <motion.img
-                src={question.imageUrl}
+                src={resolveMediaUrl(question.imageUrl) ?? undefined}
                 alt="Question visual"
                 initial={reduced ? { opacity: 0 } : { opacity: 0, rotateY: -85 }}
                 animate={{ opacity: 1, rotateY: 0 }}
@@ -212,7 +228,13 @@ function HostQuestionBody({
           ) : null}
         </div>
 
-        <div className="mx-auto grid w-full max-w-5xl gap-3 md:grid-cols-2 md:gap-4">
+        <div
+          className={
+            question.type === "tf"
+              ? "mx-auto grid w-full max-w-5xl gap-4 md:grid-cols-2"
+              : "mx-auto grid w-full max-w-5xl gap-3 md:grid-cols-2 md:gap-4"
+          }
+        >
           {question.options.map((option, idx) => (
             <motion.div
               key={`${question.index}-${idx}`}
@@ -229,7 +251,11 @@ function HostQuestionBody({
                 delay: reduced ? 0 : 0.07 * idx,
               }}
             >
-              <AnswerTile index={idx} label={option} />
+              <AnswerTile
+                index={idx}
+                label={option}
+                className={question.type === "tf" ? "min-h-32 md:min-h-40" : undefined}
+              />
             </motion.div>
           ))}
         </div>

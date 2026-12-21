@@ -160,3 +160,26 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 4. **Verification**
    - Added `e2e/host-controls.spec.ts` covering lock/unlock (including landing rejection of a locked room), roster kick + "You got yeeted!" screen, pause/resume overlays on host and player, ending a game early with confirm, and skip question with cancel + confirm jumping to the next question.
+
+## Phase 9 — Brownie: More Question Formats
+
+1. **Schemas & Draft Model**
+   - `QuizQuestionInputSchema` now requires `imageUrl` for `type: "image"` questions, keeps `tf` at exactly 2 options, single-answer types at 1 correct index, and allows `multi` with 1+ correct indices (validated against option bounds).
+   - Creator `DraftQuestion` refactored to `{ type, correctIndices[], imageUrl }`; `migrateStoredDraft` transparently migrates legacy autosaved drafts that used `correctIndex`.
+
+2. **Creator UI (`QuestionEditorCard`, `QuizPreviewCard`)**
+   - Each question card has a chunky format selector: `MCQ`, `True / False`, `Multi-select`, `Image`.
+   - True/False fixes options to `["True", "False"]` (two giant answer choices); Multi-select lets authors toggle multiple correct shape buttons (last one locked); Image shows an upload/replace/remove control with thumbnail preview and validation.
+   - Live player preview renders the active format: 2-option TF tiles, multi-select check indicators and multiple picks, uploaded image flip-in preview, and type tags (`MULTI-SELECT`, `TRUE / FALSE`, `PICTURE`).
+
+3. **Image Uploads (`POST /uploads`)**
+   - Added `@fastify/multipart` + `@fastify/static` in `apps/server/src/http/uploads.ts`. Accepts PNG/JPEG/WEBP/GIF up to 4MB, rejects other MIME types (415) and oversized files (413), stores files under `apps/server/uploads/` (configurable via `UPLOADS_DIR` / `uploadsDir`), and serves them at `/uploads/<filename>`.
+   - Web resolves server-relative `/uploads/...` URLs through `resolveMediaUrl()` (using the configured server origin) in creator previews, host question screen, and player question screen.
+
+4. **Gameplay UIs**
+   - Player question screen handles True/False (two giant stacked tiles), Multi-select (toggle tiles with `multiSelect`, selected count, "Lock It In" button disabled until 1+ picks, optimistic lock + haptics + `answer:submit {choice[]}`), and Image (flip-in image with `onError` fallback).
+   - Host question screen shows format badges (`True or False`, `Select all that apply`, `Picture Round`), giant TF tiles, and flip-in question image. Host result screen already supports multiple correct tiles and distribution bars; player result shows all correct answers.
+
+5. **Verification**
+   - Added `apps/server/src/http/uploads.test.ts` (PNG upload + static serving + content equality, unsupported MIME rejection, >4MB rejection).
+   - Added `e2e/question-formats.spec.ts`: host creates TF + multi-select + image (with real UI upload) quiz, player joins, plays all three formats through to podium including `Lock It In`, correct streak, and loaded image (`naturalWidth > 0`) on both host and player.

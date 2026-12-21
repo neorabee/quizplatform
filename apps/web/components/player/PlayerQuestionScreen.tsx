@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Check } from "lucide-react";
 import { SOCKET_EVENTS, type AnswerAckPayload, type QuestionShowPayload } from "@quizblast/shared";
 import { useCountdownRemaining } from "@/lib/clock";
+import { resolveMediaUrl } from "@/lib/media";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
@@ -14,10 +16,24 @@ import { LottieSlot } from "@/components/fx/LottieSlot";
 import { TimerBar } from "@/components/game/TimerBar";
 import { PausedOverlay } from "@/components/game/PausedOverlay";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 
 export function PlayerQuestionScreen({ offsetMs }: { offsetMs: number }) {
-  const reduced = useReducedMotionPreference();
   const question = useRoomStore((s) => s.currentQuestion);
+  if (!question) {
+    return null;
+  }
+  return <PlayerQuestionBody key={question.index} question={question} offsetMs={offsetMs} />;
+}
+
+function PlayerQuestionBody({
+  question,
+  offsetMs,
+}: {
+  question: QuestionShowPayload;
+  offsetMs: number;
+}) {
+  const reduced = useReducedMotionPreference();
   const hasAnswered = useRoomStore((s) => s.hasAnswered);
   const submittedChoice = useRoomStore((s) => s.submittedChoice);
   const paused = useRoomStore((s) => s.paused);
@@ -26,16 +42,19 @@ export function PlayerQuestionScreen({ offsetMs }: { offsetMs: number }) {
 
   const [ackMessage, setAckMessage] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
+  const [multiPicked, setMultiPicked] = useState<number[]>([]);
 
-  const remaining = useCountdownRemaining(question?.endsAt, offsetMs, paused);
+  const remaining = useCountdownRemaining(question.endsAt, offsetMs, paused);
   const effectiveRemaining =
     paused && typeof remainingMsWhenPaused === "number" ? remainingMsWhenPaused : remaining;
-  const totalMs = (question?.timeLimitS ?? 20) * 1000;
+  const totalMs = question.timeLimitS * 1000;
 
-  useEffect(() => {
-    setAckMessage(null);
-    setImageFailed(false);
-  }, [question?.index]);
+  const isMulti = question.type === "multi";
+  const isTf = question.type === "tf";
+  const imageSrc =
+    question.type === "image" && question.imageUrl && !imageFailed
+      ? resolveMediaUrl(question.imageUrl)
+      : null;
 
   useEffect(() => {
     const socket = getSocketClient();
@@ -63,60 +82,12 @@ export function PlayerQuestionScreen({ offsetMs }: { offsetMs: number }) {
     };
   }, []);
 
-  if (!question) {
-    return null;
-  }
+  const selectedIndices = hasAnswered ? (submittedChoice ?? []) : isMulti ? multiPicked : [];
 
-  return (
-    <PlayerQuestionBody
-      key={question.index}
-      question={question}
-      hasAnswered={hasAnswered}
-      submittedChoice={submittedChoice}
-      paused={paused}
-      connected={connected}
-      effectiveRemaining={effectiveRemaining}
-      totalMs={totalMs}
-      reduced={reduced}
-      ackMessage={ackMessage}
-      imageFailed={imageFailed}
-      onImageError={() => setImageFailed(true)}
-    />
-  );
-}
-
-function PlayerQuestionBody({
-  question,
-  hasAnswered,
-  submittedChoice,
-  paused,
-  connected,
-  effectiveRemaining,
-  totalMs,
-  reduced,
-  ackMessage,
-  imageFailed,
-  onImageError,
-}: {
-  question: QuestionShowPayload;
-  hasAnswered: boolean;
-  submittedChoice?: number[];
-  paused: boolean;
-  connected: boolean;
-  effectiveRemaining: number;
-  totalMs: number;
-  reduced: boolean;
-  ackMessage: string | null;
-  imageFailed: boolean;
-  onImageError: () => void;
-}) {
-  const pickedIndex =
-    hasAnswered && submittedChoice && submittedChoice.length > 0 ? submittedChoice[0]! : null;
-
-  const handleSelect = (idx: number) => {
-    if (hasAnswered || paused || !connected) return;
-    const choice = [idx];
-    useRoomStore.getState().markAnsweredLocally(choice);
+  const submitChoice = (choice: number[]) => {
+    if (hasAnswered || paused || !connected || choice.length === 0) return;
+    const sorted = Array.from(new Set(choice)).sort((a, b) => a - b);
+    useRoomStore.getState().markAnsweredLocally(sorted);
     sound.play("answer-lock", 0.75);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
@@ -127,16 +98,45 @@ function PlayerQuestionBody({
     }
     getSocketClient().emit(SOCKET_EVENTS.ANSWER_SUBMIT, {
       questionIndex: question.index,
-      choice,
+      choice: sorted,
     });
+  };
+
+  const handleSelect = (idx: number) => {
+    if (hasAnswered || paused || !connected) return;
+    if (isMulti) {
+      setMultiPicked((prev) =>
+        prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx].sort((a, b) => a - b),
+      );
+      sound.play("countdown-tick", 0.3);
+      return;
+    }
+    submitChoice([idx]);
   };
 
   return (
     <main className="flex min-h-dvh flex-col bg-paper px-4 py-4 pb-6 text-ink">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <Badge tone="sun" tilt={-2}>
-          Question {question.index + 1} of {question.total}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="sun" tilt={-2}>
+            Question {question.index + 1} of {question.total}
+          </Badge>
+          {isMulti ? (
+            <Badge tone="sky" tilt={1}>
+              Pick all that apply
+            </Badge>
+          ) : null}
+          {isTf ? (
+            <Badge tone="hot-pink" tilt={1}>
+              True or False
+            </Badge>
+          ) : null}
+          {question.type === "image" ? (
+            <Badge tone="lime" tilt={1}>
+              Picture Round
+            </Badge>
+          ) : null}
+        </div>
         {paused ? <Badge tone="wrong">Paused</Badge> : null}
       </header>
 
@@ -154,15 +154,15 @@ function PlayerQuestionBody({
           {question.text}
         </motion.h1>
 
-        {question.imageUrl && !imageFailed ? (
+        {imageSrc ? (
           <div className="mt-3 flex justify-center" style={{ perspective: 900 }}>
             <motion.img
-              src={question.imageUrl}
+              src={imageSrc}
               alt="Question visual"
               initial={reduced ? { opacity: 0 } : { opacity: 0, rotateY: -80 }}
               animate={{ opacity: 1, rotateY: 0 }}
               transition={SPRING_BOUNCY}
-              onError={onImageError}
+              onError={() => setImageFailed(true)}
               className="max-h-40 rounded-2xl border-4 border-ink bg-white object-contain"
               style={{ boxShadow: "5px 5px 0px var(--ink)" }}
             />
@@ -170,11 +170,11 @@ function PlayerQuestionBody({
         ) : null}
       </section>
 
-      <section className="mt-4 flex flex-1 flex-col justify-center gap-3">
+      <section className={cn("mt-4 flex flex-1 flex-col justify-center gap-3", isTf && "gap-4")}>
         {question.options.map((option, idx) => {
-          const isPicked = pickedIndex === idx;
-          const lockedOther = pickedIndex !== null && pickedIndex !== idx;
-          const interactive = pickedIndex === null && connected && !paused;
+          const isPicked = selectedIndices.includes(idx);
+          const lockedOther = !isMulti && hasAnswered && !isPicked;
+          const interactive = !hasAnswered && connected && !paused;
           return (
             <motion.div
               key={`${question.index}-${idx}`}
@@ -190,12 +190,13 @@ function PlayerQuestionBody({
               <AnswerTile
                 index={idx}
                 label={option}
-                compact
+                compact={!isTf}
                 selected={isPicked}
                 lockedOther={lockedOther}
+                multiSelect={isMulti}
                 disabled={!interactive}
                 onSelect={interactive ? () => handleSelect(idx) : undefined}
-                className="min-h-[4.6rem]"
+                className={isTf ? "min-h-32 rounded-3xl text-2xl md:text-3xl" : "min-h-[4.6rem]"}
               />
             </motion.div>
           );
@@ -204,7 +205,7 @@ function PlayerQuestionBody({
 
       <footer className="mt-4 min-h-24" aria-live="polite">
         <AnimatePresence mode="wait">
-          {pickedIndex !== null ? (
+          {hasAnswered ? (
             <motion.div
               key="locked-in"
               initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 8 }}
@@ -221,6 +222,47 @@ function PlayerQuestionBody({
                   Fingers crossed — the reveal is coming.
                 </p>
               </div>
+            </motion.div>
+          ) : isMulti ? (
+            <motion.div
+              key="multi-submit"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-extrabold text-ink/70">
+                  {connected
+                    ? multiPicked.length > 0
+                      ? `${multiPicked.length} pick${multiPicked.length === 1 ? "" : "s"} ready — no changing after you lock it.`
+                      : "Tap every right answer, then lock it in."
+                    : "Reconnecting — hang tight before you tap!"}
+                </p>
+                <span className="rounded-full border-[3px] border-ink bg-paper px-2.5 py-1 font-mono text-xs font-bold">
+                  {multiPicked.length} picked
+                </span>
+              </div>
+              <Button
+                variant="primary"
+                size="xl"
+                pill
+                className="w-full"
+                disabled={multiPicked.length === 0 || !connected || paused}
+                onClick={() => submitChoice(multiPicked)}
+              >
+                <Check className="h-6 w-6" strokeWidth={3} />
+                Lock It In
+              </Button>
+              {ackMessage ? (
+                <p
+                  role="alert"
+                  className="rounded-2xl border-4 border-ink bg-wrong px-4 py-2.5 text-center text-sm font-extrabold text-paper"
+                  style={{ boxShadow: "4px 4px 0px var(--ink)" }}
+                >
+                  {ackMessage}
+                </p>
+              ) : null}
             </motion.div>
           ) : (
             <motion.div
