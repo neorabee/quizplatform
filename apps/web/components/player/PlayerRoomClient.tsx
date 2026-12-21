@@ -8,6 +8,7 @@ import { ArrowLeft, Home, ShieldAlert } from "lucide-react";
 import { formatRoomCode } from "@quizblast/shared";
 import { useServerClock } from "@/lib/clock";
 import { clearPlayerSession, getPlayerSession, type PlayerSession } from "@/lib/session";
+import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { useRoomRejoin } from "@/lib/useRoomRejoin";
 import { LottieSlot } from "@/components/fx/LottieSlot";
@@ -40,6 +41,12 @@ export function PlayerRoomClient({ code }: { code: string }) {
   const kicked = useRoomStore((s) => s.kicked);
   const players = useRoomStore((s) => s.players);
   const quizTitle = useRoomStore((s) => s.quizTitle);
+
+  useEffect(() => {
+    if (kicked) {
+      sound.play("wrong", 0.65);
+    }
+  }, [kicked]);
 
   if (session === "loading") {
     return (

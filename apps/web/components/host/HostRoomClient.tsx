@@ -11,6 +11,7 @@ import { useRoomRejoin } from "@/lib/useRoomRejoin";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { HostControlBar } from "./HostControlBar";
 import { HostGameScreens } from "./HostGameScreens";
 import { HostLobby } from "./HostLobby";
 
@@ -94,6 +95,7 @@ export function HostRoomClient({ code }: { code: string }) {
     return (
       <>
         <HostLobby code={code} />
+        <HostControlBar />
         {!connected ? <HostReconnectBanner /> : null}
       </>
     );
@@ -102,6 +104,7 @@ export function HostRoomClient({ code }: { code: string }) {
   return (
     <>
       <HostGameScreens offsetMs={clock.offsetMs} />
+      <HostControlBar />
       {!connected ? <HostReconnectBanner /> : null}
     </>
   );

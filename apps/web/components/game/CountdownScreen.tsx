@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
+import { SOCKET_EVENTS } from "@quizblast/shared";
 import { useCountdownRemaining } from "@/lib/clock";
 import { useReducedMotionPreference } from "@/lib/motion";
+import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
@@ -160,7 +162,14 @@ export function CountdownScreen({
         </p>
       )}
 
-      {paused ? <PausedOverlay remainingMs={effectiveRemaining} /> : null}
+      {paused ? (
+        <PausedOverlay
+          remainingMs={effectiveRemaining}
+          onResume={
+            variant === "host" ? () => getSocketClient().emit(SOCKET_EVENTS.HOST_RESUME) : undefined
+          }
+        />
+      ) : null}
     </main>
   );
 }

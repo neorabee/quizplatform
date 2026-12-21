@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, Eye, Users } from "lucide-react";
 import { SOCKET_EVENTS } from "@quizblast/shared";
 import type { QuestionShowPayload } from "@quizblast/shared";
@@ -10,10 +10,10 @@ import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
-import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/game/Avatar";
 import { AnswerTile } from "@/components/game/AnswerTile";
 import { TimerBar } from "@/components/game/TimerBar";
+import { Typewriter } from "@/components/game/TypewriterText";
 import { PausedOverlay } from "@/components/game/PausedOverlay";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -246,51 +246,82 @@ function HostQuestionBody({
               Who&apos;s locked in
             </h2>
           </div>
-          <span className="rounded-full border-[3px] border-ink bg-paper px-3 py-1 font-mono text-sm font-bold">
-            {answeredCount} / {totalPlayers || players.length} answered
+          <span
+            aria-hidden="true"
+            className="rounded-full border-[3px] border-ink bg-paper px-3 py-1 font-mono text-sm font-bold"
+            data-testid="answered-count"
+          >
+            <Typewriter
+              text={`${answeredCount} / ${totalPlayers || players.length} answered`}
+              enabled={!reduced}
+            />
+          </span>
+          <span role="status" aria-live="polite" className="sr-only">
+            {answeredCount} of {totalPlayers || players.length} players locked in
           </span>
         </div>
 
         {players.length === 0 ? (
           <p className="mt-2 text-sm font-bold text-ink/65">No players in the room yet.</p>
         ) : (
-          <ul
-            className="mt-3 flex flex-wrap items-center gap-2.5"
-            aria-label="Player answer status"
-          >
+          <ul className="mt-3 flex flex-wrap items-start gap-2.5" aria-label="Player answer status">
             {players.map((player) => {
               const answered = answeredIds.includes(player.id);
               return (
-                <li key={player.id} className="relative">
-                  <motion.div
-                    key={`${player.id}-${answered ? "in" : "out"}`}
-                    initial={reduced ? { opacity: 0 } : { scale: 0.55, opacity: 0, y: 8 }}
-                    animate={{
-                      scale: 1,
-                      opacity: answered ? 1 : 0.45,
-                      y: 0,
-                    }}
-                    transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-                    className={cn("relative", answered && "drop-shadow-[3px_3px_0_var(--ink)]")}
-                  >
-                    <Avatar
-                      seed={player.avatarSeed}
-                      name={player.name}
-                      size={46}
-                      connected={player.connected}
-                      selected={answered}
-                    />
-                    {answered ? (
-                      <motion.span
-                        initial={reduced ? undefined : { scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={SPRING_BOUNCY}
-                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-ink bg-correct text-ink"
-                      >
-                        <Check className="h-3 w-3" strokeWidth={3.5} />
-                      </motion.span>
-                    ) : null}
-                  </motion.div>
+                <li
+                  key={player.id}
+                  title={`${player.name} — ${answered ? "locked in" : "still thinking"}`}
+                >
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="relative flex h-[52px] w-[52px] items-center justify-center">
+                      <AnimatePresence mode="wait" initial={false}>
+                        {answered ? (
+                          <motion.div
+                            key="locked"
+                            initial={
+                              reduced
+                                ? { opacity: 0 }
+                                : { scale: 0.2, rotate: -14, opacity: 0, y: 10 }
+                            }
+                            animate={{ scale: 1, rotate: 0, opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.6 }}
+                            transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
+                            className="relative drop-shadow-[3px_3px_0_var(--ink)]"
+                          >
+                            <Avatar
+                              seed={player.avatarSeed}
+                              name={player.name}
+                              size={52}
+                              connected={player.connected}
+                              selected
+                            />
+                            <motion.span
+                              initial={reduced ? undefined : { scale: 0 }}
+                              animate={{ scale: 1 }}
+                              transition={SPRING_BOUNCY}
+                              className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-ink bg-correct text-ink"
+                            >
+                              <Check className="h-3 w-3" strokeWidth={3.5} />
+                            </motion.span>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="waiting"
+                            initial={reduced ? { opacity: 0 } : { scale: 0.85, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ opacity: 0, scale: 0.85 }}
+                            transition={{ duration: 0.16 }}
+                            className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl border-[3px] border-dashed border-ink/45 bg-paper/70 font-display text-lg text-ink/35 uppercase"
+                          >
+                            {player.name.trim().charAt(0) || "?"}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                    <span className="max-w-14 truncate text-center font-mono text-[10px] font-bold text-ink/65">
+                      {player.name}
+                    </span>
+                  </div>
                 </li>
               );
             })}
@@ -298,7 +329,12 @@ function HostQuestionBody({
         )}
       </section>
 
-      {paused ? <PausedOverlay remainingMs={effectiveRemaining} /> : null}
+      {paused ? (
+        <PausedOverlay
+          remainingMs={effectiveRemaining}
+          onResume={() => getSocketClient().emit(SOCKET_EVENTS.HOST_RESUME)}
+        />
+      ) : null}
     </main>
   );
 }

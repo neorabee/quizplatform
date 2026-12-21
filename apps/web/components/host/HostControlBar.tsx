@@ -1,0 +1,349 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Flag, Lock, LockOpen, Pause, Play, SkipForward, UserX, Users, X } from "lucide-react";
+import { SOCKET_EVENTS } from "@quizblast/shared";
+import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
+import { getSocketClient } from "@/lib/socket";
+import { sound } from "@/lib/sound";
+import { useRoomStore } from "@/lib/store";
+import { Avatar } from "@/components/game/Avatar";
+import { Button } from "@/components/ui/Button";
+
+type ConfirmAction = "skip" | "end" | null;
+
+export function HostControlBar() {
+  const reduced = useReducedMotionPreference();
+  const phase = useRoomStore((s) => s.phase);
+  const paused = useRoomStore((s) => s.paused);
+  const locked = useRoomStore((s) => s.locked);
+  const connected = useRoomStore((s) => s.connected);
+  const players = useRoomStore((s) => s.players);
+
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [kickConfirmId, setKickConfirmId] = useState<string | null>(null);
+
+  if (!phase || phase === "PODIUM" || phase === "ENDED") {
+    return null;
+  }
+
+  const canPause = phase === "COUNTDOWN" || phase === "QUESTION_ACTIVE" || paused;
+  const canSkip = phase === "COUNTDOWN" || phase === "QUESTION_ACTIVE";
+  const canLock = phase === "LOBBY";
+
+  const socket = getSocketClient();
+  const emit = (event: string, payload?: unknown) => {
+    if (!connected) return;
+    socket.emit(event, payload);
+  };
+
+  const handlePauseResume = () => {
+    sound.play("answer-lock", 0.4);
+    if (paused) {
+      emit(SOCKET_EVENTS.HOST_RESUME);
+    } else {
+      emit(SOCKET_EVENTS.HOST_PAUSE);
+    }
+  };
+
+  const confirmPop = reduced
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1, scale: 1, rotate: 0 },
+        exit: { opacity: 0 },
+      }
+    : {
+        initial: { opacity: 0, scale: 0.8, rotate: -2 },
+        animate: { opacity: 1, scale: 1, rotate: 0 },
+        exit: { opacity: 0, scale: 0.85 },
+      };
+
+  return (
+    <>
+      <motion.div
+        role="toolbar"
+        aria-label="Host controls"
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
+        className="fixed bottom-4 left-4 z-[70] flex max-w-[calc(100vw-5.5rem)] flex-wrap items-center gap-2 rounded-2xl border-4 border-ink bg-ink p-2 text-paper"
+        style={{ boxShadow: "5px 5px 0px var(--sun)" }}
+      >
+        <span className="hidden px-1.5 font-display text-xs tracking-wider text-sun uppercase sm:inline">
+          Host
+        </span>
+
+        {canPause ? (
+          <Button
+            variant={paused ? "lime" : "sun"}
+            size="sm"
+            onClick={handlePauseResume}
+            disabled={!connected}
+          >
+            {paused ? (
+              <Play className="h-4 w-4" strokeWidth={3} />
+            ) : (
+              <Pause className="h-4 w-4" strokeWidth={3} />
+            )}
+            {paused ? "Resume" : "Pause"}
+          </Button>
+        ) : null}
+
+        {canSkip ? (
+          <AnimatePresence mode="wait" initial={false}>
+            {confirmAction === "skip" ? (
+              <motion.div
+                key="confirm-skip"
+                {...confirmPop}
+                transition={SPRING_BOUNCY}
+                className="flex items-center gap-1.5"
+              >
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    setConfirmAction(null);
+                    sound.play("whoosh", 0.45);
+                    emit(SOCKET_EVENTS.HOST_SKIP);
+                  }}
+                >
+                  Yes, Skip
+                </Button>
+                <Button variant="paper" size="sm" onClick={() => setConfirmAction(null)}>
+                  Cancel
+                </Button>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="skip"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <Button
+                  variant="paper"
+                  size="sm"
+                  onClick={() => setConfirmAction("skip")}
+                  disabled={!connected}
+                >
+                  <SkipForward className="h-4 w-4" strokeWidth={3} />
+                  Skip Question
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        ) : null}
+
+        {canLock ? (
+          <Button
+            variant={locked ? "danger" : "paper"}
+            size="sm"
+            onClick={() => {
+              sound.play("answer-lock", 0.4);
+              emit(SOCKET_EVENTS.HOST_LOCK, { locked: !locked });
+            }}
+            disabled={!connected}
+          >
+            {locked ? (
+              <LockOpen className="h-4 w-4" strokeWidth={3} />
+            ) : (
+              <Lock className="h-4 w-4" strokeWidth={3} />
+            )}
+            {locked ? "Unlock Room" : "Lock Room"}
+          </Button>
+        ) : null}
+
+        <Button
+          variant="paper"
+          size="sm"
+          aria-label="Players"
+          onClick={() => {
+            setRosterOpen(true);
+            setKickConfirmId(null);
+          }}
+          disabled={!connected}
+        >
+          <Users className="h-4 w-4" strokeWidth={3} />
+          Players
+          {players.length > 0 ? (
+            <span
+              aria-hidden="true"
+              className="rounded-full border-2 border-ink bg-sun px-1.5 font-mono text-[10px] font-bold text-ink"
+            >
+              {players.length}
+            </span>
+          ) : null}
+        </Button>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {confirmAction === "end" ? (
+            <motion.div
+              key="confirm-end"
+              {...confirmPop}
+              transition={SPRING_BOUNCY}
+              className="flex items-center gap-1.5"
+            >
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  setConfirmAction(null);
+                  setRosterOpen(false);
+                  sound.play("wrong", 0.45);
+                  emit(SOCKET_EVENTS.HOST_END);
+                }}
+              >
+                Yes, End
+              </Button>
+              <Button variant="paper" size="sm" onClick={() => setConfirmAction(null)}>
+                Cancel
+              </Button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="end"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setConfirmAction("end")}
+                disabled={!connected}
+              >
+                <Flag className="h-4 w-4" strokeWidth={3} />
+                End Game
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+
+      <AnimatePresence>
+        {rosterOpen ? (
+          <motion.div
+            key="roster-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Players in room"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setRosterOpen(false);
+            }}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/75 px-4"
+          >
+            <motion.div
+              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 16, rotate: -1 }}
+              animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 10 }}
+              transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
+              className="w-full max-w-md rounded-3xl border-4 border-ink bg-paper p-5 text-ink"
+              style={{ boxShadow: "8px 8px 0px var(--ink)" }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-2xl">Players in room</h2>
+                <button
+                  type="button"
+                  onClick={() => setRosterOpen(false)}
+                  aria-label="Close players list"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-[3px] border-ink bg-paper transition-colors hover:bg-sun active:translate-x-0.5 active:translate-y-0.5"
+                >
+                  <X className="h-5 w-5" strokeWidth={3} />
+                </button>
+              </div>
+              <p className="mt-1 text-sm font-bold text-ink/70">
+                Kick someone out — they&apos;ll get a friendly goodbye screen.
+              </p>
+
+              {players.length === 0 ? (
+                <p className="mt-4 rounded-xl border-[3px] border-dashed border-ink/35 p-4 text-center font-bold text-ink/60">
+                  Nobody in the room yet.
+                </p>
+              ) : (
+                <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">
+                  <AnimatePresence initial={false}>
+                    {players.map((player) => {
+                      const confirming = kickConfirmId === player.id;
+                      return (
+                        <motion.li
+                          key={player.id}
+                          layout={!reduced}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -24, scale: 0.9 }}
+                          transition={reduced ? { duration: 0.12 } : SPRING_BOUNCY}
+                          className="flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-white p-2"
+                        >
+                          <Avatar
+                            seed={player.avatarSeed}
+                            name={player.name}
+                            size={40}
+                            connected={player.connected}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-display text-base leading-none">
+                              {player.name}
+                            </p>
+                            <p className="mt-1 font-mono text-[10px] font-bold text-ink/55 uppercase">
+                              {player.connected ? "Connected" : "Offline"}
+                            </p>
+                          </div>
+
+                          {confirming ? (
+                            <motion.div
+                              key="kick-confirm"
+                              initial={
+                                reduced ? { opacity: 0 } : { opacity: 0, scale: 0.8, rotate: 2 }
+                              }
+                              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                              transition={SPRING_BOUNCY}
+                              className="flex items-center gap-1.5"
+                            >
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() => {
+                                  setKickConfirmId(null);
+                                  sound.play("whoosh", 0.4);
+                                  emit(SOCKET_EVENTS.HOST_KICK, { playerId: player.id });
+                                }}
+                              >
+                                Yes, kick
+                              </Button>
+                              <Button
+                                variant="paper"
+                                size="sm"
+                                onClick={() => setKickConfirmId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </motion.div>
+                          ) : (
+                            <Button
+                              variant="paper"
+                              size="sm"
+                              aria-label={`Kick ${player.name}`}
+                              onClick={() => setKickConfirmId(player.id)}
+                            >
+                              <UserX className="h-4 w-4" strokeWidth={2.75} />
+                              Kick
+                            </Button>
+                          )}
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
+                </ul>
+              )}
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+}

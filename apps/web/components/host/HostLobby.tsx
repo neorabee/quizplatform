@@ -79,6 +79,7 @@ export function HostLobby({ code }: { code: string }) {
   const settings = useRoomStore((s) => s.settings);
   const quizTitle = useRoomStore((s) => s.quizTitle);
   const connected = useRoomStore((s) => s.connected);
+  const locked = useRoomStore((s) => s.locked);
 
   const [origin, setOrigin] = useState("");
   const [starting, setStarting] = useState(false);
@@ -143,6 +144,11 @@ export function HostLobby({ code }: { code: string }) {
             <Badge tone="sun" tilt={2}>
               Host Lobby
             </Badge>
+            {locked ? (
+              <Badge tone="wrong" pill={false} tilt={1}>
+                Room Locked
+              </Badge>
+            ) : null}
             <Badge tone={connected ? "lime" : "wrong"} pill={false} tilt={-1}>
               <span
                 className={cn(
@@ -187,7 +193,9 @@ export function HostLobby({ code }: { code: string }) {
                   </p>
                 ) : null}
                 <p className="mt-2 text-sm font-bold text-ink/75">
-                  Open the join link on any phone — no app needed.
+                  {locked
+                    ? "Room is locked — new players can't slam in until you unlock it."
+                    : "Open the join link on any phone — no app needed."}
                 </p>
               </div>
 

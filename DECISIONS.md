@@ -142,3 +142,21 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 4. **MVP Checklist & Tag**
    - All 8 MVP items in `project.md` §1 are now verified and checked; `pnpm test` (43 tests) and `pnpm e2e` (7 Playwright tests, `workers: 1`) pass. Phase 7 commit tagged `mvp`.
+
+## Phase 8 — Brownie: Host Controls + Answered Indicators Polish
+
+1. **Host Control Bar (`HostControlBar`)**
+   - Fixed bottom-left control dock (`role="toolbar" aria-label="Host controls"`, `z-[70]` so it stays reachable above the paused overlay) shown on LOBBY, COUNTDOWN, QUESTION_ACTIVE, QUESTION_RESULT, and LEADERBOARD phases.
+   - Controls: contextual `Pause`/`Resume` (emits `host:pause`/`host:resume`), `Skip Question` with animated confirm popover (`host:skip`), lobby-only `Lock Room`/`Unlock Room` toggle (`host:lock`), `Players` roster modal with per-player animated `Kick` → `Yes, kick` confirm (`host:kick`), and `End Game` with animated `Yes, End` confirm (`host:end`). All action buttons respect reduced motion (fade instead of spring/rotate).
+
+2. **Kicked & Paused Player Experience**
+   - Kicked players receive `player:kicked`, have their socket removed from the room channel, and see the friendly "You got yeeted!" screen with a `wrong` sfx and `Back Home` action.
+   - `PausedOverlay` now distinguishes manual `host_paused` ("Game paused!") from `host_disconnected` ("Host stepped away!") and renders a `Resume Game` button for the host inside the overlay, in addition to the control bar Resume button. Server pause/resume shifts `endsAt` and freezes timers on both host and players.
+   - Host lobby displays a `Room Locked` badge and locked copy; the landing/join flow rejects codes for locked rooms via the server check.
+
+3. **Answered Indicators Polish**
+   - Host question screen "Who's locked in" now renders fixed slots per player: unanswered slots show a dashed placeholder with the player's initial, and answered slots pop the player's avatar into place with a spring + check badge (`AnimatePresence mode="wait"`). Player names appear under slots.
+   - Answered count uses a `Typewriter` component (`"X / Y answered"`) with a screen-reader live region announcing the final count; reduced motion shows the full string immediately.
+
+4. **Verification**
+   - Added `e2e/host-controls.spec.ts` covering lock/unlock (including landing rejection of a locked room), roster kick + "You got yeeted!" screen, pause/resume overlays on host and player, ending a game early with confirm, and skip question with cancel + confirm jumping to the next question.
