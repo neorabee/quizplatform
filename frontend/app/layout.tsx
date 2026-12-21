@@ -4,6 +4,7 @@ import { APP_NAME } from "@quizblast/shared";
 import { AmbientBackdrop } from "@/components/fx/AmbientBackdrop";
 import { DynamicBackdrop } from "@/components/fx/DynamicBackdrop";
 import { GrainOverlay } from "@/components/fx/GrainOverlay";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { SoundToggle } from "@/components/ui/SoundToggle";
 import "./globals.css";
 
@@ -44,7 +45,7 @@ export default function RootLayout({
         <DynamicBackdrop />
         <AmbientBackdrop />
         <GrainOverlay />
-        {children}
+        <AuthProvider>{children}</AuthProvider>
         <SoundToggle />
       </body>
     </html>

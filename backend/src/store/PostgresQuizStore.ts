@@ -196,4 +196,14 @@ export class PostgresQuizStore implements QuizStore {
       })),
     });
   }
+
+  async claimOwner(fromOwnerKey: string, toOwnerKey: string): Promise<number> {
+    if (fromOwnerKey === toOwnerKey) return 0;
+    const rows = await this.db
+      .update(quizzes)
+      .set({ ownerKey: toOwnerKey })
+      .where(eq(quizzes.ownerKey, fromOwnerKey))
+      .returning({ id: quizzes.id });
+    return rows.length;
+  }
 }

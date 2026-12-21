@@ -230,4 +230,10 @@ export class PostgresHistoryStore implements HistoryStore {
     if (!player) return undefined;
     return { game: analytics.game, player, hardestQuestions: analytics.hardestQuestions };
   }
+
+  async claimOwner(_fromOwnerKey: string, _toOwnerKey: string): Promise<number> {
+    // History ownership is derived by joining games -> quizzes, and the quiz
+    // store already reassigns quiz owners, so there is nothing to update here.
+    return 0;
+  }
 }

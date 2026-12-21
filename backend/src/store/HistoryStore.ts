@@ -10,4 +10,6 @@ export interface HistoryStore {
   listGamesByOwner(ownerKey: string): Promise<HistoryGameSummary[]>;
   getGameAnalytics(gameId: string, ownerKey: string): Promise<HistoryGameAnalytics | undefined>;
   getPlayerHistory(playerId: string): Promise<PlayerHistoryResponse | undefined>;
+  /** Reassign history owned by `fromOwnerKey` to `toOwnerKey` (used when a guest signs in). */
+  claimOwner(fromOwnerKey: string, toOwnerKey: string): Promise<number>;
 }

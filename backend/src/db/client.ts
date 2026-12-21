@@ -16,6 +16,19 @@ export function createDrizzleDb(pool: Pool) {
 export type DrizzleDb = ReturnType<typeof createDrizzleDb>;
 
 export const INIT_SQL = `
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  username_key TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS quizzes (
   id TEXT PRIMARY KEY,
   owner_key TEXT NOT NULL,

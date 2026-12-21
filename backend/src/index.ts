@@ -28,6 +28,7 @@ try {
   // Ignore malformed or missing local .env files
 }
 import { createAdapter } from "@socket.io/redis-adapter";
+import { registerAuthRoutes } from "./http/auth.js";
 import { registerHealthRoutes } from "./http/health.js";
 import { registerHistoryRoutes } from "./http/history.js";
 import { isOriginAllowed, parseAllowedOrigins } from "./http/origin.js";
@@ -35,9 +36,12 @@ import { registerQuizRoutes } from "./http/quizzes.js";
 import { registerRoomRoutes } from "./http/rooms.js";
 import { registerUploadRoutes } from "./http/uploads.js";
 import { attachSocketServer } from "./socket.js";
+import type { AuthStore } from "./store/AuthStore.js";
+import { MemoryAuthStore } from "./store/MemoryAuthStore.js";
 import { MemoryHistoryStore } from "./store/MemoryHistoryStore.js";
 import { MemoryQuizStore } from "./store/MemoryQuizStore.js";
 import { MemoryStore } from "./store/MemoryStore.js";
+import { PostgresAuthStore } from "./store/PostgresAuthStore.js";
 import { PostgresHistoryStore } from "./store/PostgresHistoryStore.js";
 import { PostgresQuizStore } from "./store/PostgresQuizStore.js";
 import { RedisStore } from "./store/RedisStore.js";
@@ -57,6 +61,7 @@ export interface BuildServerOptions {
   quizStore?: QuizStore;
   roomStore?: RoomStore;
   historyStore?: HistoryStore;
+  authStore?: AuthStore;
   logger?: boolean;
   gcIntervalMs?: number;
   uploadsDir?: string;
@@ -98,7 +103,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
       quizStore = new MemoryQuizStore();
       if (options.logger !== false) {
         app.log.warn(
-          "DATABASE_URL not set — using in-memory quiz & history stores (data resets on restart).",
+          "DATABASE_URL not set — using in-memory quiz, auth & history stores (data resets on restart).",
         );
       }
     }
@@ -106,6 +111,8 @@ export async function buildServer(options: BuildServerOptions = {}) {
 
   const historyStore: HistoryStore =
     options.historyStore ?? (db ? new PostgresHistoryStore(db) : new MemoryHistoryStore());
+  const authStore: AuthStore =
+    options.authStore ?? (db ? new PostgresAuthStore(db) : new MemoryAuthStore());
 
   // Optional Redis-backed room store, Socket.IO adapter and room-owner lock (§7.9)
   const redisUrl = process.env.REDIS_URL;
@@ -138,9 +145,10 @@ export async function buildServer(options: BuildServerOptions = {}) {
 
   await registerHealthRoutes(app);
   await registerUploadRoutes(app, options.uploadsDir);
-  await registerQuizRoutes(app, quizStore);
+  await registerAuthRoutes(app, authStore, quizStore, historyStore);
+  await registerQuizRoutes(app, quizStore, authStore);
   await registerRoomRoutes(app, roomStore);
-  await registerHistoryRoutes(app, historyStore);
+  await registerHistoryRoutes(app, historyStore, authStore);
 
   await app.ready();
   const io = attachSocketServer(app.server, checkOrigin, {
@@ -173,7 +181,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
     }
   });
 
-  return { app, io, quizStore, roomStore };
+  return { app, io, quizStore, roomStore, historyStore, authStore };
 }
 
 async function start() {

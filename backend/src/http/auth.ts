@@ -1,0 +1,161 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
+import {
+  LoginRequestSchema,
+  LoginResponseSchema,
+  LogoutResponseSchema,
+  MeResponseSchema,
+  type AuthUser,
+} from "@quizblast/shared";
+import type { AuthStore } from "../store/AuthStore.js";
+import type { HistoryStore } from "../store/HistoryStore.js";
+import type { QuizStore } from "../store/QuizStore.js";
+
+export const OwnerKeySchema = z.string().trim().min(4).max(128);
+
+export type AuthResolution =
+  | { ok: true; user?: AuthUser; token?: string }
+  | { ok: false; status: 401; code: string; message: string };
+
+export type OwnerResolution =
+  | { ok: true; ownerKey: string; user?: AuthUser; token?: string }
+  | { ok: false; status: 400 | 401; code: string; message: string };
+
+export function userOwnerKey(userId: string): string {
+  return `user_${userId}`;
+}
+
+function parseBearerToken(request: FastifyRequest): { present: boolean; token?: string } {
+  const rawHeader = request.headers.authorization;
+  const header = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (!header || header.trim().length === 0) {
+    return { present: false };
+  }
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match?.[1]) {
+    return { present: true };
+  }
+  return { present: true, token: match[1].trim() };
+}
+
+export async function resolveRequestAuth(
+  request: FastifyRequest,
+  authStore: AuthStore,
+): Promise<AuthResolution> {
+  const parsed = parseBearerToken(request);
+  if (!parsed.present) {
+    return { ok: true };
+  }
+  if (!parsed.token) {
+    return {
+      ok: false,
+      status: 401,
+      code: "invalid_session",
+      message: "Sign in again to continue.",
+    };
+  }
+  const user = await authStore.getUserByToken(parsed.token);
+  if (!user) {
+    return {
+      ok: false,
+      status: 401,
+      code: "invalid_session",
+      message: "Your session expired. Sign in again.",
+    };
+  }
+  return { ok: true, user, token: parsed.token };
+}
+
+/**
+ * Signed-in requests are always scoped to the account resolved from the bearer
+ * token (client-supplied owner keys are ignored). Requests without a token keep
+ * working as guest sessions scoped by ownerKey.
+ */
+export async function resolveOwnerKey(
+  request: FastifyRequest,
+  authStore: AuthStore,
+  fallbackOwnerKey: unknown,
+): Promise<OwnerResolution> {
+  const auth = await resolveRequestAuth(request, authStore);
+  if (!auth.ok) return auth;
+
+  if (auth.user) {
+    return {
+      ok: true,
+      ownerKey: userOwnerKey(auth.user.id),
+      user: auth.user,
+      token: auth.token,
+    };
+  }
+
+  const parsedOwner = OwnerKeySchema.safeParse(fallbackOwnerKey);
+  if (!parsedOwner.success) {
+    return {
+      ok: false,
+      status: 400,
+      code: "owner_key_required",
+      message: "ownerKey is required",
+    };
+  }
+  return { ok: true, ownerKey: parsedOwner.data };
+}
+
+export async function registerAuthRoutes(
+  app: FastifyInstance,
+  authStore: AuthStore,
+  quizStore: QuizStore,
+  historyStore: HistoryStore,
+): Promise<void> {
+  app.post("/auth/login", async (request, reply) => {
+    const parsed = LoginRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        code: "invalid_payload",
+        message: parsed.error.issues[0]?.message ?? "Invalid login payload",
+      });
+    }
+
+    try {
+      const session = await authStore.signIn(parsed.data.username);
+      const guestOwnerKey = parsed.data.guestOwnerKey;
+      // Only migrate anonymous guest data; never let a client ask to absorb
+      // another account's `user_*` namespace by guessing its owner key.
+      if (guestOwnerKey && !guestOwnerKey.startsWith("user_")) {
+        const accountOwnerKey = userOwnerKey(session.user.id);
+        if (guestOwnerKey !== accountOwnerKey) {
+          await quizStore.claimOwner(guestOwnerKey, accountOwnerKey);
+          await historyStore.claimOwner(guestOwnerKey, accountOwnerKey);
+        }
+      }
+      return reply.send(LoginResponseSchema.parse({ token: session.token, user: session.user }));
+    } catch (err) {
+      request.log.error({ err }, "Failed to sign in");
+      return reply.code(500).send({
+        code: "auth_failed",
+        message: "Couldn't sign in right now. Try again?",
+      });
+    }
+  });
+
+  app.get("/auth/me", async (request, reply) => {
+    const auth = await resolveRequestAuth(request, authStore);
+    if (!auth.ok) {
+      return reply.code(auth.status).send({ code: auth.code, message: auth.message });
+    }
+    if (!auth.user) {
+      return reply.code(401).send({
+        code: "auth_required",
+        message: "Sign in to continue.",
+      });
+    }
+    return reply.send(MeResponseSchema.parse({ user: auth.user }));
+  });
+
+  app.post("/auth/logout", async (request, reply) => {
+    const parsed = parseBearerToken(request);
+    if (parsed.token) {
+      await authStore.logout(parsed.token);
+    }
+    return reply.send(LogoutResponseSchema.parse({ ok: true }));
+  });
+}

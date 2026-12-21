@@ -1,10 +1,14 @@
 import {
   HistoryGameAnalyticsSchema,
   HistoryGameListResponseSchema,
+  LoginResponseSchema,
+  LogoutResponseSchema,
+  MeResponseSchema,
   PlayerHistoryResponseSchema,
   PublicRoomListResponseSchema,
   RoomCheckResultSchema,
   QuizSchema,
+  type AuthUser,
   type HistoryGameAnalytics,
   type HistoryGameSummary,
   type PlayerHistoryResponse,
@@ -16,6 +20,7 @@ import {
   type RoomCheckResult,
 } from "@quizblast/shared";
 import { z } from "zod";
+import { clearStoredAuth, getAuthToken } from "./auth";
 import { getServerUrl } from "./config";
 
 export class ApiError extends Error {
@@ -31,14 +36,20 @@ export class ApiError extends Error {
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (!headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+  const token = getAuthToken();
+  if (token) {
+    headers.set("authorization", `Bearer ${token}`);
+  }
+
   let res: Response;
   try {
     res = await fetch(`${getServerUrl()}${path}`, {
       ...init,
-      headers: {
-        "content-type": "application/json",
-        ...(init?.headers ?? {}),
-      },
+      headers,
     });
   } catch {
     throw new ApiError(
@@ -59,6 +70,9 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
+    if (res.status === 401 && path !== "/auth/login" && getAuthToken()) {
+      clearStoredAuth();
+    }
     const errObj =
       json && typeof json === "object" ? (json as { code?: string; message?: string }) : {};
     throw new ApiError(
@@ -74,6 +88,36 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 const QuizListResponseSchema = z.object({
   quizzes: z.array(QuizSchema),
 });
+
+export async function login(
+  username: string,
+  guestOwnerKey?: string,
+): Promise<{ token: string; user: AuthUser }> {
+  const data = await apiFetch<unknown>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({
+      username,
+      ...(guestOwnerKey ? { guestOwnerKey } : {}),
+    }),
+  });
+  return LoginResponseSchema.parse(data);
+}
+
+export async function getMe(): Promise<AuthUser> {
+  const data = await apiFetch<unknown>("/auth/me", {
+    method: "GET",
+    cache: "no-store",
+  });
+  return MeResponseSchema.parse(data).user;
+}
+
+export async function logout(): Promise<void> {
+  const data = await apiFetch<unknown>("/auth/logout", {
+    method: "POST",
+    body: "{}",
+  });
+  LogoutResponseSchema.parse(data);
+}
 
 export async function listQuizzes(ownerKey: string): Promise<Quiz[]> {
   const data = await apiFetch<unknown>(`/quizzes?ownerKey=${encodeURIComponent(ownerKey)}`, {

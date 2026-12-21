@@ -94,4 +94,15 @@ export class MemoryQuizStore implements QuizStore {
     this.quizzes.set(newId, copy);
     return structuredClone(copy);
   }
+
+  async claimOwner(fromOwnerKey: string, toOwnerKey: string): Promise<number> {
+    if (fromOwnerKey === toOwnerKey) return 0;
+    let moved = 0;
+    for (const [id, quiz] of this.quizzes) {
+      if (quiz.ownerKey !== fromOwnerKey) continue;
+      this.quizzes.set(id, { ...quiz, ownerKey: toOwnerKey });
+      moved += 1;
+    }
+    return moved;
+  }
 }

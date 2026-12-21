@@ -9,6 +9,7 @@ import { checkRoomCode } from "@/lib/api";
 import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { PinInput } from "@/components/ui/PinInput";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FloatingShapes } from "@/components/fx/FloatingShapes";
@@ -137,6 +138,7 @@ export function LandingPage() {
             <Rocket className="h-4 w-4 text-[#fde047]" strokeWidth={2.9} />
             Hosting? Open the Vault
           </Link>
+          <UserMenu className="ml-0.5" />
         </nav>
       </header>
 

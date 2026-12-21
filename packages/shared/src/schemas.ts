@@ -42,6 +42,49 @@ export const PublicRoomSettingsSchema = z.object({
 export type PublicRoomSettings = z.infer<typeof PublicRoomSettingsSchema>;
 
 // ---------------------------------------------------------------------------
+// Accounts & Auth (username-only, no verification yet)
+// ---------------------------------------------------------------------------
+
+export const UsernameSchema = z
+  .string()
+  .trim()
+  .min(2, "Username must be at least 2 characters")
+  .max(24, "Username must be 24 characters or fewer")
+  .regex(
+    /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,22}[A-Za-z0-9]$/,
+    "Use letters, numbers, spaces, dots, dashes or underscores",
+  );
+
+export const UserSchema = z.object({
+  id: z.string().min(1),
+  username: z.string().min(1),
+  createdAt: z.string(),
+});
+export type AuthUser = z.infer<typeof UserSchema>;
+
+export const LoginRequestSchema = z.object({
+  username: UsernameSchema,
+  guestOwnerKey: z.string().trim().min(4).max(128).optional(),
+});
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+
+export const LoginResponseSchema = z.object({
+  token: z.string().min(1),
+  user: UserSchema,
+});
+export type LoginResponse = z.infer<typeof LoginResponseSchema>;
+
+export const MeResponseSchema = z.object({
+  user: UserSchema,
+});
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+
+export const LogoutResponseSchema = z.object({
+  ok: z.literal(true),
+});
+export type LogoutResponse = z.infer<typeof LogoutResponseSchema>;
+
+// ---------------------------------------------------------------------------
 // Quiz & Question REST / Creator Schemas
 // ---------------------------------------------------------------------------
 

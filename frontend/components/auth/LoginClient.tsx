@@ -1,0 +1,226 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "motion/react";
+import { ArrowLeft, ArrowRight, UserRound } from "lucide-react";
+import { UsernameSchema } from "@quizblast/shared";
+import { sound } from "@/lib/sound";
+import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { FloatingShapes } from "@/components/fx/FloatingShapes";
+import { Sparkle, Squiggle } from "@/components/fx/Doodles";
+import { useAuth } from "./AuthProvider";
+
+function resolveNextTarget(raw: string | null): string {
+  if (!raw) return "/";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) return "/";
+  return raw;
+}
+
+export function LoginClient() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const reduced = useReducedMotionPreference();
+  const { user, checking, signIn, signOut } = useAuth();
+
+  const [username, setUsername] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const nextTarget = resolveNextTarget(searchParams.get("next"));
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const parsed = UsernameSchema.safeParse(username);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Pick a username first.");
+      setErrorKey((k) => k + 1);
+      sound.play("wrong", 0.45);
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await signIn(parsed.data);
+      sound.play("join-pop", 0.6);
+      router.replace(nextTarget);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't sign in right now. Try again?");
+      setErrorKey((k) => k + 1);
+      sound.play("wrong", 0.45);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  return (
+    <main className="relative flex min-h-screen flex-col overflow-hidden px-4 py-5 text-[#fff7e8] sm:px-6 md:px-10">
+      <FloatingShapes className="hidden lg:block" />
+
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#fff4dc] transition-colors hover:border-[#fff4dc] hover:bg-[#241a4e] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-amber-200"
+          style={{ boxShadow: "var(--shadow-xs)" }}
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
+          Home
+        </Link>
+        <Badge tone="sun" tilt={2}>
+          <Sparkle className="h-4 w-4" color="#ff4d9d" />
+          One-Tap Identity
+        </Badge>
+      </header>
+
+      <section className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center py-10">
+        {checking ? (
+          <div className="paper-card relative w-full rotate-[-0.8deg] p-8 text-center">
+            <span
+              aria-hidden="true"
+              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#7dd3fc]/80"
+            />
+            <p role="status" className="font-display text-2xl font-extrabold text-[#24143f]">
+              Checking your badge…
+            </p>
+          </div>
+        ) : user ? (
+          <motion.div
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 18, rotate: 1.5, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, rotate: -0.8, scale: 1 }}
+            transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
+            className="paper-card relative w-full p-6 text-center sm:p-8"
+          >
+            <span
+              aria-hidden="true"
+              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#bef264]/85"
+            />
+            <Badge tone="lime" tilt={-2}>
+              Signed In
+            </Badge>
+            <div className="mx-auto mt-4 flex h-16 w-16 -rotate-3 items-center justify-center rounded-[1.3rem_1.6rem_1.2rem_1.7rem/1.5rem_1.2rem_1.7rem_1.35rem] border-[2.5px] border-[#2b1947] bg-[#7dd3fc] font-display text-3xl font-extrabold text-[#0c2a44] shadow-[3px_4px_0_rgba(10,4,22,0.38)]">
+              {user.username.slice(0, 1).toUpperCase()}
+            </div>
+            <h1 className="mt-4 font-display text-4xl leading-none font-extrabold text-[#24143f] sm:text-5xl">
+              You&apos;re in as <span className="break-words text-[#7e22ce]">{user.username}</span>
+            </h1>
+            <p className="mt-3 font-sans text-base font-bold text-[#24143f]/80">
+              Your quizzes and hosted game history are tied to this name on this device.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/host/library">
+                <Button variant="primary" size="md">
+                  Open Quiz Vault
+                  <ArrowRight className="h-5 w-5" strokeWidth={2.9} />
+                </Button>
+              </Link>
+              <Button
+                variant="paper"
+                size="md"
+                onClick={() => void handleSwitchAccount()}
+                disabled={signingOut}
+              >
+                <UserRound className="h-5 w-5" strokeWidth={2.75} />
+                {signingOut ? "Switching…" : "Switch Account"}
+              </Button>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 18, rotate: 1.5, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, rotate: -0.8, scale: 1 }}
+            transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
+            className="paper-card relative w-full p-6 text-[#24143f] sm:p-8"
+          >
+            <span
+              aria-hidden="true"
+              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#fde047]/90"
+            />
+
+            <div className="text-center">
+              <Badge tone="hot-pink" tilt={-2}>
+                <UserRound className="h-4 w-4" strokeWidth={2.9} />
+                Sign In
+              </Badge>
+              <h1 className="mt-4 font-display text-4xl leading-[0.95] font-extrabold tracking-tight sm:text-5xl">
+                Claim your quiz badge.
+              </h1>
+              <Squiggle className="mx-auto mt-2 h-2.5 w-36" color="#ff4d9d" />
+              <p className="mx-auto mt-3 max-w-sm font-sans text-base font-bold text-[#24143f]/80">
+                Pick a username and we&apos;ll remember which quizzes and hosted games are yours. No
+                password, no verification — for now.
+              </p>
+            </div>
+
+            <form onSubmit={(event) => void handleSubmit(event)} className="mt-6 space-y-3">
+              <Input
+                label="Username"
+                value={username}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="e.g. QuizWizard"
+                autoComplete="username"
+                autoFocus
+                maxLength={24}
+                error={error ?? undefined}
+                shakeKey={errorKey}
+                disabled={submitting}
+                aria-describedby="username-hint"
+              />
+              <p id="username-hint" className="font-sans text-sm font-semibold text-[#24143f]/70">
+                2–24 characters. Letters, numbers, spaces, dots, dashes or underscores.
+              </p>
+
+              <div className="pt-2">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={submitting}
+                  className="w-full"
+                >
+                  {submitting ? "Signing In…" : "Sign In"}
+                  <ArrowRight className="h-5 w-5" strokeWidth={3} />
+                </Button>
+              </div>
+            </form>
+
+            <p className="mt-5 text-center font-sans text-sm font-bold text-[#24143f]/75">
+              Just here to play a room?{" "}
+              <Link
+                href={nextTarget}
+                className="text-[#7e22ce] underline decoration-2 underline-offset-2 hover:text-[#be185d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7e22ce]"
+              >
+                Skip sign-in and keep going
+              </Link>
+            </p>
+          </motion.div>
+        )}
+
+        <p className="mt-6 max-w-md text-center font-sans text-sm font-bold text-[#fff4dc]/75">
+          Signing in moves any quizzes you made as a guest on this browser into your account.
+        </p>
+      </section>
+    </main>
+  );
+}

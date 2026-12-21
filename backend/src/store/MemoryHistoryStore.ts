@@ -58,4 +58,15 @@ export class MemoryHistoryStore implements HistoryStore {
     }
     return undefined;
   }
+
+  async claimOwner(fromOwnerKey: string, toOwnerKey: string): Promise<number> {
+    if (fromOwnerKey === toOwnerKey) return 0;
+    let moved = 0;
+    for (const [gameId, record] of this.records) {
+      if (record.ownerKey !== fromOwnerKey) continue;
+      this.records.set(gameId, { ...record, ownerKey: toOwnerKey });
+      moved += 1;
+    }
+    return moved;
+  }
 }

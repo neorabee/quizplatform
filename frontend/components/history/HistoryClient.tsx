@@ -38,6 +38,7 @@ import { Avatar } from "@/components/game/Avatar";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { cn } from "@/lib/cn";
 
 const CHART_COLORS = ["#f472b6", "#a78bfa", "#38bdf8", "#34d399", "#fbbf24", "#fb923c"];
@@ -237,6 +238,7 @@ export function HistoryClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <UserMenu />
             <Button variant="paper" size="sm" onClick={handleRefresh} disabled={loadingGames}>
               <RefreshCw
                 className={cn("h-4 w-4", loadingGames && !reduced && "animate-spin")}

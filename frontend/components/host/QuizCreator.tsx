@@ -42,6 +42,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import {
   QuestionEditorCard,
@@ -451,6 +452,7 @@ export function QuizCreator() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <UserMenu />
             <Button
               variant="paper"
               size="md"

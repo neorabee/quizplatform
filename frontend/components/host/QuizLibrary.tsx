@@ -22,6 +22,7 @@ import { sound } from "@/lib/sound";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { EmptyQuizzesState } from "./EmptyQuizzesState";
 
@@ -144,6 +145,7 @@ export function QuizLibrary() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <UserMenu />
             <Link href="/history">
               <Button variant="paper" size="md">
                 <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />

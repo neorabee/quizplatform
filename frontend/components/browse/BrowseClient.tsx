@@ -11,6 +11,7 @@ import { useReducedMotionPreference } from "@/lib/motion";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 
 const CARD_TONES = ["sun", "sky", "lime", "tangerine"] as const;
@@ -85,6 +86,7 @@ export function BrowseClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <UserMenu />
             <Button
               variant="paper"
               size="sm"
