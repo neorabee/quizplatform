@@ -1,22 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useReducedMotionPreference } from "@/lib/motion";
 
 export default function AppTemplate({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? "/";
   const reduced = useReducedMotionPreference();
 
   // Every route change starts at the top, even after a long scrolled screen.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  if (pathname === "/") {
-    return <div className="relative">{children}</div>;
-  }
 
   return (
     <motion.div

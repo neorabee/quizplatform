@@ -16,6 +16,16 @@ export interface PinInputProps {
   length?: number;
 }
 
+const SLOT_TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "-rotate-1", "rotate-1"];
+const SLOT_ACCENTS = [
+  "border-[#ff9ccb] shadow-[0_5px_0_#9d174d]",
+  "border-[#7dd3fc] shadow-[0_5px_0_#075985]",
+  "border-[#fde047] shadow-[0_5px_0_#92400e]",
+  "border-[#bef264] shadow-[0_5px_0_#166534]",
+  "border-[#c4b5fd] shadow-[0_5px_0_#4c1d95]",
+  "border-[#fdba74] shadow-[0_5px_0_#9a3412]",
+];
+
 export function PinInput({
   value,
   onChange,
@@ -112,12 +122,12 @@ export function PinInput({
       animate={
         error && !reduced
           ? {
-              x: [0, -8, 7, -5, 4, 0],
+              x: [0, -12, 12, -8, 8, -4, 4, 0],
             }
           : { x: 0 }
       }
-      transition={{ duration: 0.28 }}
-      className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5"
+      transition={{ duration: 0.4 }}
+      className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-3"
       role="group"
       aria-label="6-digit room PIN"
     >
@@ -125,7 +135,12 @@ export function PinInput({
         const hasDigit = digit !== "";
         return (
           <div key={idx} className={cn("flex items-center", idx === 2 && "mr-1.5 sm:mr-4")}>
-            <motion.div initial={false} animate={{ scale: 1, y: 0 }} transition={SPRING_BOUNCY}>
+            <motion.div
+              initial={false}
+              animate={{ scale: 1, y: 0, rotate: 0 }}
+              transition={SPRING_BOUNCY}
+              className={cn(!reduced && SLOT_TILTS[idx % SLOT_TILTS.length])}
+            >
               <input
                 ref={(el) => {
                   refs.current[idx] = el;
@@ -137,16 +152,21 @@ export function PinInput({
                 maxLength={6}
                 disabled={disabled}
                 value={digit}
-                data-filled={hasDigit ? "true" : "false"}
-                data-error={error ? "true" : "false"}
                 aria-label={`PIN digit ${idx + 1}`}
                 onChange={(e) => handleDigitInput(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 onPaste={handlePaste}
                 onFocus={(e) => e.currentTarget.select()}
                 className={cn(
-                  "dojo-pin-field text-center font-mono text-2xl font-bold sm:text-4xl",
-                  "disabled:cursor-not-allowed disabled:opacity-45",
+                  "h-14 w-10 rounded-[0.9rem_1.1rem_0.85rem_1.15rem/1.05rem_0.85rem_1.15rem_0.95rem] border-[3px] text-center font-mono text-2xl font-bold text-[#fff7e8] backdrop-blur-md transition-all duration-200 sm:h-20 sm:w-16 sm:text-4xl",
+                  "placeholder:text-white/20 focus:outline-none",
+                  error
+                    ? "border-[#fda4af] bg-[#4a102f] shadow-[0_5px_0_#881337,0_0_0_4px_rgba(251,113,133,0.25)]"
+                    : hasDigit
+                      ? cn("bg-[#2a1a56]", SLOT_ACCENTS[idx % SLOT_ACCENTS.length])
+                      : "border-[#fff4dc]/45 bg-[#1a1238]/80 shadow-[0_5px_0_rgba(10,4,22,0.42)]",
+                  "focus:border-[#fde047] focus:bg-[#2c1c5c] focus:ring-4 focus:ring-amber-300/20",
+                  disabled && "cursor-not-allowed opacity-50",
                 )}
               />
             </motion.div>

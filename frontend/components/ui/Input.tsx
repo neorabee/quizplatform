@@ -23,7 +23,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {label ? (
         <label
           htmlFor={inputId}
-          className="mb-2 block font-display text-base font-bold text-[#f3e9d6]"
+          className="mb-2 block font-display text-base font-bold text-amber-50/90"
         >
           {label}
         </label>
@@ -42,13 +42,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         <input
           ref={ref}
           id={inputId}
-          className={cn("dojo-input text-lg font-bold", className)}
+          className={cn(
+            "min-h-13 w-full rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#fff4dc]/45 bg-[#1b123c]/80 px-4 py-3 text-lg font-bold text-[#fff7e8] shadow-[0_4px_0_rgba(10,4,22,0.35)] transition-all duration-200",
+            "placeholder:font-semibold placeholder:text-[#fff4dc]/40",
+            "focus:border-[#fde047] focus:bg-[#23164a]/90 focus:shadow-[0_4px_0_rgba(10,4,22,0.35),0_0_0_4px_rgba(253,224,71,0.22)] focus:outline-none",
+            error &&
+              "border-[#fda4af] bg-[#3a1230]/85 shadow-[0_4px_0_rgba(10,4,22,0.35),0_0_0_4px_rgba(251,113,133,0.2)]",
+            className,
+          )}
           aria-invalid={error ? true : undefined}
           {...props}
         />
       </motion.div>
       {error ? (
-        <p role="alert" className="mt-2 font-display text-sm font-bold text-[#f0b4a8]">
+        <p role="alert" className="mt-2 font-display text-sm font-bold text-rose-200">
           {error}
         </p>
       ) : null}

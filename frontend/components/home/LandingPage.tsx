@@ -3,18 +3,27 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRight, Compass, History as HistoryIcon, Rocket } from "lucide-react";
 import { checkRoomCode } from "@/lib/api";
 import { sound } from "@/lib/sound";
-import { useReducedMotionPreference } from "@/lib/motion";
+import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { PinInput } from "@/components/ui/PinInput";
-import { SoundToggle } from "@/components/ui/SoundToggle";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { FloatingShapes } from "@/components/fx/FloatingShapes";
+import { Sparkle, Squiggle } from "@/components/fx/Doodles";
 
-const NAV_LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-[8px] px-1 font-display text-base font-extrabold text-[#f3e9d6]/75 transition-colors hover:text-[#fffaf0] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#df4433]";
+const HEADLINE_WORDS = ["Quiz", "MeUp"];
+const STAGGER_PARENT = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.085,
+    },
+  },
+};
 
 export function LandingPage() {
   const router = useRouter();
@@ -23,6 +32,7 @@ export function LandingPage() {
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState(0);
+  const [flashKey, setFlashKey] = useState(0);
   const [checking, setChecking] = useState(false);
   const attemptLockRef = useRef(false);
 
@@ -31,6 +41,7 @@ export function LandingPage() {
     setHasError(true);
     setErrorMessage(message);
     setErrorKey((k) => k + 1);
+    setFlashKey((k) => k + 1);
   };
 
   const attemptJoin = async (rawPin?: string) => {
@@ -71,148 +82,218 @@ export function LandingPage() {
   };
 
   return (
-    <main className="dojo-shell relative flex min-h-screen flex-col overflow-hidden px-5 pt-5 pb-12 text-[#f3e9d6] sm:px-7 md:px-10">
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-3 rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#df4433]"
-        >
-          <span aria-hidden="true" className="dojo-seal h-9 w-9 text-lg">
-            Q
-          </span>
-          <span className="font-display text-2xl font-extrabold tracking-tight text-[#f3e9d6]">
-            QuizMeUp
-          </span>
-        </Link>
+    <main className="relative flex min-h-screen flex-col overflow-hidden px-4 pt-5 pb-24 sm:px-6 sm:pb-5 md:px-10">
+      <FloatingShapes className="hidden lg:block" />
 
-        <nav
-          aria-label="Quick links"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-6"
-        >
-          <Link href="/browse" className={NAV_LINK_CLASS}>
-            Browse rooms
+      {flashKey > 0 ? (
+        <motion.div
+          key={`flash-${flashKey}`}
+          aria-hidden="true"
+          initial={{ opacity: 0.45 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          style={{
+            background:
+              "radial-gradient(circle at 50% 45%, rgba(251,113,133,0.32) 0%, rgba(251,113,133,0.06) 55%, transparent 80%)",
+          }}
+          className="pointer-events-none fixed inset-0 z-30"
+        />
+      ) : null}
+
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Badge tone="sun" tilt={-3}>
+            <Sparkle className="h-4 w-4" color="#ff4d9d" />
+            Live Party Quiz
+          </Badge>
+        </div>
+
+        <nav aria-label="Quick links" className="flex flex-wrap items-center gap-1 sm:gap-2">
+          <Link
+            href="/browse"
+            className="group relative inline-flex min-h-11 items-center gap-1.5 px-2.5 font-display text-base font-extrabold text-[#fff4dc] transition-transform hover:-rotate-2 hover:text-[#7dd3fc]"
+          >
+            <Compass className="h-4 w-4 text-[#7dd3fc]" strokeWidth={2.9} />
+            Browse Rooms
+            <Squiggle
+              className="absolute -bottom-0.5 left-2 h-2 w-[calc(100%-1rem)] opacity-70 transition-opacity group-hover:opacity-100"
+              color="#38bdf8"
+            />
           </Link>
-          <Link href="/history" className={NAV_LINK_CLASS}>
+          <Link
+            href="/history"
+            className="group relative inline-flex min-h-11 items-center gap-1.5 px-2.5 font-display text-base font-extrabold text-[#fff4dc] transition-transform hover:rotate-1 hover:text-[#ff9ccb]"
+          >
+            <HistoryIcon className="h-4 w-4 text-[#ff9ccb]" strokeWidth={2.9} />
             History
+            <Squiggle
+              className="absolute -bottom-0.5 left-2 h-2 w-[calc(100%-1rem)] opacity-70 transition-opacity group-hover:opacity-100"
+              color="#ff8fc4"
+            />
           </Link>
-          <Link href="/host/library" className={NAV_LINK_CLASS}>
-            Host Menu
+          <Link
+            href="/host/library"
+            className="group relative ml-1 inline-flex min-h-11 items-center gap-2 rounded-[1rem_1.4rem_0.95rem_1.45rem/1.3rem_0.95rem_1.45rem_1.05rem] border-2 border-[#fff4dc] bg-[#24143f]/80 px-3.5 font-display text-base font-extrabold text-[#fff4dc] shadow-[3px_4px_0_rgba(10,4,22,0.42)] transition-transform hover:-translate-y-0.5 hover:-rotate-1 hover:bg-[#33205a]"
+          >
+            <Rocket className="h-4 w-4 text-[#fde047]" strokeWidth={2.9} />
+            Hosting? Open the Crate
           </Link>
-          <SoundToggle inline />
-          <UserMenu />
+          <UserMenu className="ml-0.5" />
         </nav>
       </header>
 
-      <section className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(400px,470px)] lg:gap-20 lg:py-14">
-        <div className="text-center lg:text-left">
-          <div className="flex items-center justify-center gap-3 lg:justify-start">
-            <span aria-hidden="true" className="h-px w-8 bg-[#c92f22]" />
-            <p className="font-sans text-sm font-bold text-[#b6a78f]">Live multiplayer quiz</p>
-          </div>
-
-          <h1 className="mt-5 font-display text-[3.5rem] leading-[0.88] font-extrabold tracking-[-0.04em] text-[#f3e9d6] sm:text-7xl md:text-8xl lg:text-[6.5rem]">
-            QuizMeUp
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl font-sans text-base leading-relaxed font-semibold text-[#d8cbb5] sm:text-lg lg:mx-0">
-            Build a quiz, open a lobby, and let every phone in the room play along. Six digits are
-            all it takes to get in.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 lg:justify-start">
-            <Link href="/host/new" className="dojo-text-link">
-              Build a quiz
-            </Link>
-            <Link href="/host/library" className="dojo-text-link">
-              Open your Crate
-            </Link>
-          </div>
-
-          <p className="mt-5 font-sans text-sm font-semibold text-[#9d8f7a]">
-            No app. No downloads. Bring a screen and a room full of phones.
-          </p>
+      <section className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center py-8 text-center md:py-10">
+        <div className="relative">
+          <Sparkle
+            className="doodle-float absolute -top-6 -right-7 h-10 w-10 rotate-12 sm:-right-14 sm:h-14 sm:w-14"
+            color="#fde047"
+          />
+          <Sparkle
+            className="doodle-float absolute -bottom-2 -left-7 h-7 w-7 -rotate-12 sm:-left-12 sm:h-9 sm:w-9"
+            color="#7dd3fc"
+          />
+          <motion.h1
+            variants={STAGGER_PARENT}
+            initial="hidden"
+            animate="show"
+            className="font-display text-7xl leading-[0.85] font-extrabold tracking-tight sm:text-8xl md:text-[7.5rem]"
+          >
+            {HEADLINE_WORDS.map((word, idx) => (
+              <motion.span
+                key={word}
+                variants={{
+                  hidden: {
+                    opacity: 0,
+                    y: reduced ? 0 : 26,
+                    rotate: reduced ? 0 : idx === 0 ? -6 : 5,
+                  },
+                  show: { opacity: 1, y: 0, rotate: idx === 0 ? -2.5 : 2 },
+                }}
+                transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
+                className={
+                  idx === 0 ? "inline-block pb-2 text-[#fff4dc]" : "text-gradient inline-block pb-2"
+                }
+                style={
+                  idx === 0
+                    ? {
+                        textShadow: "5px 6px 0 #2b1947, 0 0 54px rgba(255, 77, 157, 0.45)",
+                      }
+                    : {
+                        filter:
+                          "drop-shadow(5px 6px 0 #2b1947) drop-shadow(0 0 44px rgba(253, 224, 71, 0.3))",
+                      }
+                }
+              >
+                {word}
+              </motion.span>
+            ))}
+          </motion.h1>
         </div>
 
-        <section className="dojo-panel p-5 sm:p-7" aria-labelledby="room-code-title">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2
-                id="room-code-title"
-                className="font-display text-2xl font-extrabold text-[#f3e9d6] sm:text-3xl"
-              >
-                Enter room code
-              </h2>
-              <p className="mt-1 font-sans text-sm font-semibold text-[#b6a78f]">
-                Type or paste six digits. It checks as you go.
-              </p>
-            </div>
-            <span aria-hidden="true" className="dojo-seal h-8 w-8 text-sm">
-              Q
-            </span>
+        <motion.div
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, rotate: 2, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, rotate: -1.2, scale: 1 }}
+          transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
+          className="relative mt-5 inline-block rounded-[1.8rem_2.4rem_2rem_2.6rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#fff4dc] bg-[linear-gradient(135deg,#0e7490_0%,#0891b2_45%,#2563eb_100%)] px-6 py-2.5 font-display text-xl font-extrabold text-[#fff7e8] shadow-[0_7px_0_rgba(10,4,22,0.4)] sm:text-2xl md:text-[1.7rem]"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-3 left-8 h-6 w-6 rotate-45 rounded-br-md border-r-[2.5px] border-b-[2.5px] border-[#fff4dc] bg-[#1b6fa8]"
+          />
+          Got a code? Punch it in.
+        </motion.div>
+        <p className="mt-6 max-w-xl font-sans text-base font-bold text-[#fff4dc]/85 md:text-lg">
+          No app. No signup. Just six digits between you and the leaderboard.
+        </p>
+
+        <motion.div
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
+          className="relative mt-9 flex w-full flex-col items-center"
+        >
+          <div className="mb-5 flex flex-col items-center gap-1">
+            <p className="font-display text-2xl font-extrabold text-[#fff4dc] drop-shadow-[0_3px_0_rgba(10,4,22,0.45)] md:text-3xl">
+              Enter Room PIN
+            </p>
+            <Squiggle className="h-2.5 w-40" color="#fde047" />
           </div>
 
-          <div className="mt-7">
-            <PinInput
-              value={pin}
-              onChange={(next) => {
-                setPin(next);
-                if (hasError) {
-                  setHasError(false);
-                  setErrorMessage(null);
-                }
-              }}
-              onComplete={(completePin) => {
-                void attemptJoin(completePin);
-              }}
-              error={hasError}
-              errorKey={errorKey}
-              disabled={checking}
-            />
-          </div>
-
-          <div className="mt-5 flex min-h-12 items-center justify-center" aria-live="polite">
-            <AnimatePresence mode="wait" initial={false}>
-              {errorMessage ? (
-                <motion.p
-                  key={`msg-${errorKey}`}
-                  role="alert"
-                  initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: reduced ? 0.12 : 0.18, ease: "easeOut" }}
-                  className="w-full rounded-[10px] border border-[#c92f22]/60 bg-[#241310] px-4 py-2.5 text-center font-sans text-sm font-bold text-[#f0b4a8]"
-                >
-                  {errorMessage}
-                </motion.p>
-              ) : (
-                <motion.p
-                  key="hint"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: reduced ? 0.12 : 0.18 }}
-                  className="font-sans text-sm font-semibold text-[#9d8f7a]"
-                >
-                  Waiting for a six-digit code.
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <Button
-            variant="primary"
-            size="xl"
+          <PinInput
+            value={pin}
+            onChange={(next) => {
+              setPin(next);
+              if (hasError) {
+                setHasError(false);
+                setErrorMessage(null);
+              }
+            }}
+            onComplete={(completePin) => {
+              void attemptJoin(completePin);
+            }}
+            error={hasError}
+            errorKey={errorKey}
             disabled={checking}
-            onClick={() => void attemptJoin()}
-            className="mt-2 min-h-18 w-full px-8 text-xl sm:text-2xl"
-          >
-            {checking ? "Checking the code…" : "Punch It In"}
-            <ArrowRight className="h-6 w-6" strokeWidth={3.2} />
-          </Button>
+          />
 
-          <p className="mt-5 text-center font-sans text-sm font-semibold text-[#9d8f7a]">
-            Players do not need an account to join.
-          </p>
-        </section>
+          <div className="mt-6 flex min-h-12 w-full items-center justify-center px-2">
+            {errorMessage ? (
+              <motion.p
+                key={`msg-${errorKey}`}
+                role="alert"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: -4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={SPRING_BOUNCY}
+                className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2 font-display text-base font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)] md:text-lg"
+              >
+                {errorMessage}
+              </motion.p>
+            ) : (
+              <div className="paper-card relative flex rotate-[-1.2deg] items-center gap-2 px-4 py-2 font-display text-sm font-extrabold sm:text-base">
+                <span
+                  aria-hidden="true"
+                  className="tape -top-3 left-4 !h-4 !w-12 !bg-[#7dd3fc]/80"
+                />
+                <span className="text-[1.35rem] leading-none">✏️</span>
+                Tip: type or paste all 6 digits - it fires automatically.
+              </div>
+            )}
+          </div>
+
+          <div className="relative mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <Button
+              variant="primary"
+              size="xl"
+              disabled={checking}
+              onClick={() => void attemptJoin()}
+              className="min-h-18 w-full px-10 text-2xl sm:w-auto sm:min-w-72"
+            >
+              {checking ? "Checking the code…" : "Punch It In"}
+              <ArrowRight className="h-6 w-6" strokeWidth={3.2} />
+            </Button>
+          </div>
+        </motion.div>
+
+        <div className="relative z-10 mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-display text-base font-bold text-[#fff4dc]/85">
+          <span className="text-[#fff4dc]/70">Running the show instead?</span>
+          <Link
+            href="/host/new"
+            className="group relative inline-flex min-h-11 items-center gap-1 text-[#fff4dc] transition-transform hover:-rotate-2 hover:text-[#fde047]"
+          >
+            Build a quiz
+            <Squiggle className="absolute -bottom-0.5 left-0 h-2 w-full" color="#ff8fc4" />
+          </Link>
+          <span aria-hidden="true" className="text-[#fff4dc]/40">
+            ✦
+          </span>
+          <Link
+            href="/host/library"
+            className="group relative inline-flex min-h-11 items-center gap-1 text-[#fff4dc] transition-transform hover:rotate-1 hover:text-[#7dd3fc]"
+          >
+            Open your crate
+            <Squiggle className="absolute -bottom-0.5 left-0 h-2 w-full" color="#38bdf8" />
+          </Link>
+        </div>
       </section>
     </main>
   );

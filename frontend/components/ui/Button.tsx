@@ -3,7 +3,7 @@
 import { forwardRef } from "react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "@/lib/cn";
-import { SPRING_WEIGHTED, useReducedMotionPreference } from "@/lib/motion";
+import { SPRING_SNAPPY, useReducedMotionPreference } from "@/lib/motion";
 
 export type ButtonVariant =
   "primary" | "sun" | "lime" | "sky" | "violet" | "tangerine" | "paper" | "danger";
@@ -45,23 +45,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={props.type ?? "button"}
       disabled={disabled}
-      style={{ transformOrigin: "center bottom" }}
-      whileHover={disabled || reduced ? undefined : { y: -1 }}
+      whileHover={
+        disabled || reduced
+          ? undefined
+          : {
+              scale: 1.03,
+              y: -2,
+              rotate: -0.8,
+            }
+      }
       whileTap={
         disabled
           ? undefined
           : reduced
             ? { opacity: 0.85 }
             : {
-                y: 5,
-                scaleX: 1.04,
-                scaleY: 0.95,
+                scale: 0.96,
+                y: 1,
+                rotate: 0,
               }
       }
-      transition={SPRING_WEIGHTED}
+      transition={SPRING_SNAPPY}
       className={cn(
         "btn-glow inline-flex cursor-pointer select-none items-center justify-center gap-2.5 font-display font-extrabold",
-        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#df4433]",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200",
         "disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
