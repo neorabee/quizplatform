@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree, Space_Mono } from "next/font/google";
 import { APP_NAME } from "@quizblast/shared";
-import { AmbientBackdrop } from "@/components/fx/AmbientBackdrop";
-import { DynamicBackdrop } from "@/components/fx/DynamicBackdrop";
-import { GrainOverlay } from "@/components/fx/GrainOverlay";
+import { AppBackdrop } from "@/components/fx/AppBackdrop";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { SoundToggle } from "@/components/ui/SoundToggle";
 import "./globals.css";
@@ -42,9 +40,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${bricolage.variable} ${figtree.variable} ${spaceMono.variable}`}>
       <body className="relative min-h-screen bg-void font-sans text-ink antialiased selection:bg-[#ff4d9d]/50 selection:text-white">
-        <DynamicBackdrop />
-        <AmbientBackdrop />
-        <GrainOverlay />
+        <AppBackdrop />
         <AuthProvider>{children}</AuthProvider>
         <SoundToggle />
       </body>

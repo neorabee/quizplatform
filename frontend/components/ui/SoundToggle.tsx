@@ -1,14 +1,26 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
 import { motion } from "motion/react";
 import { useSoundMuted } from "@/lib/sound";
-import { SPRING_SNAPPY, useReducedMotionPreference } from "@/lib/motion";
+import { SPRING_WEIGHTED, useReducedMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
-export function SoundToggle({ className }: { className?: string }) {
+export function SoundToggle({
+  className,
+  inline = false,
+}: {
+  className?: string;
+  inline?: boolean;
+}) {
+  const pathname = usePathname() ?? "/";
   const [muted, toggleMute] = useSoundMuted();
   const reduced = useReducedMotionPreference();
+
+  if (!inline && pathname === "/") {
+    return null;
+  }
 
   return (
     <motion.button
@@ -16,15 +28,17 @@ export function SoundToggle({ className }: { className?: string }) {
       onClick={toggleMute}
       aria-label={muted ? "Unmute game audio" : "Mute game audio"}
       aria-pressed={!muted}
-      whileHover={reduced ? undefined : { scale: 1.08, rotate: -6 }}
-      whileTap={reduced ? { opacity: 0.85 } : { scale: 0.92, rotate: 4 }}
-      transition={SPRING_SNAPPY}
+      whileHover={reduced ? undefined : { y: -1 }}
+      whileTap={reduced ? { opacity: 0.85 } : { y: 3, scaleX: 1.03, scaleY: 0.94 }}
+      transition={SPRING_WEIGHTED}
       className={cn(
-        "fixed right-4 bottom-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.9rem_1.35rem_1rem] border-[2.5px] backdrop-blur-xl transition-colors duration-200",
-        "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-amber-200",
+        inline
+          ? "relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[#f3e9d6]/20 bg-[#17120e]/90 shadow-[0_3px_0_rgba(0,0,0,0.4)] transition-colors duration-200"
+          : "fixed right-4 bottom-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-[10px] border border-[#f3e9d6]/20 bg-[#17120e]/90 shadow-[0_4px_0_rgba(0,0,0,0.4)] transition-colors duration-200",
+        "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#df4433]",
         muted
-          ? "border-[#fff4dc]/45 bg-[#1a1238]/85 text-[#fff4dc]/60 shadow-[0_4px_0_rgba(10,4,22,0.4)] hover:border-[#fff4dc]/75"
-          : "-rotate-3 border-[#2b1947] bg-[#fde047] text-[#2a1637] shadow-[0_4px_0_#9a3412,0_0_26px_-6px_rgba(253,224,71,0.75)]",
+          ? "text-[#f3e9d6]/50 hover:border-[#f3e9d6]/35 hover:text-[#f3e9d6]/75"
+          : "border-[#c92f22]/70 text-[#df4433] hover:border-[#c7a054] hover:text-[#c7a054]",
         className,
       )}
     >
@@ -32,7 +46,7 @@ export function SoundToggle({ className }: { className?: string }) {
         key={muted ? "muted" : "live"}
         initial={reduced ? undefined : { scale: 0.7, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={SPRING_SNAPPY}
+        transition={SPRING_WEIGHTED}
         className="inline-flex"
       >
         {muted ? (

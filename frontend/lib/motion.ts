@@ -21,6 +21,14 @@ export const SPRING_GENTLE: Transition = {
   damping: 26,
 };
 
+/** Heavier release for physical controls: quick squash, short settle. */
+export const SPRING_WEIGHTED: Transition = {
+  type: "spring",
+  stiffness: 520,
+  damping: 26,
+  mass: 0.75,
+};
+
 export const REDUCED_FADE: Transition = {
   duration: 0.16,
   ease: "easeOut",
