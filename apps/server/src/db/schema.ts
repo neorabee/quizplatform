@@ -27,6 +27,7 @@ export const games = pgTable("games", {
     .notNull()
     .references(() => quizzes.id, { onDelete: "cascade" }),
   code: text("code").notNull(),
+  totalQuestions: integer("total_questions").notNull().default(0),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
 });

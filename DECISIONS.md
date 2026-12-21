@@ -212,3 +212,24 @@ This log records technical choices made whenever `project.md` leaves implementat
 5. **Verification**
    - Added `apps/server/src/publicRooms.test.ts`: asserts bcrypt hash prefix, no plaintext on Room/settings, join gating for missing/wrong password, password rotation + clearing, public listing toggling, and spectator counter/progress live distribution/oversized spectator answer rejection.
    - Added `e2e/spectator-browse.spec.ts`: private-by-default `/browse` check, public toggle + password set, browse card discovery, wrong vs correct password join, spectator join via role toggle, separate host counters, read-only spectator question, live distribution bar update while question stays active, result reveal, and spectator leaderboard.
+
+## Phase 11 — Brownie: History and Analytics
+
+1. **Persistence Layer (`HistoryStore`)**
+   - Added `apps/server/src/history/analytics.ts` with pure `buildGameSummary` / `computeGameAnalytics` functions: per-player rank/score/correct count/accuracy/average response time (submitted answers only)/answered count; hardest questions sorted by accuracy ascending then slower average response; game-level average accuracy, average response time, winner, question count.
+   - `MemoryHistoryStore` (fallback without `DATABASE_URL`, consistent with earlier phases) and `PostgresHistoryStore` (Drizzle) implement `HistoryStore`: `saveGame`, `listGamesByOwner`, `getGameAnalytics(gameId, ownerKey)`, `getPlayerHistory(playerId)`. Added a `total_questions` column to the Drizzle `games` schema + migration/INIT_SQL (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`).
+   - `Room.start()` stamps `gameStartedAt`; `Room.buildPersistableGame()` exports a full player × question answer matrix (using `responseMs: -1` + empty choice for unanswered/skipped questions) with question prompt snapshots. The socket broadcaster persists exactly once per room (tracked via `WeakSet<Room>`) when `game:ended` fires for a game that actually started.
+   - No live PostgreSQL/Docker is available in this environment, so runtime verification exercises `MemoryHistoryStore`; `PostgresHistoryStore` shares the same interface, Drizzle schema, and analytics functions.
+
+2. **History REST API**
+   - `GET /history?ownerKey=` → hosted game summaries; `GET /history/:gameId?ownerKey=` → owner-scoped game analytics; `GET /history/player/:playerId` → player placement/score/accuracy/avg response plus hardest question for their game (404 when unknown). All responses validated with shared Zod schemas (`HistoryGameSummarySchema`, `HistoryGameAnalyticsSchema`, `PlayerHistoryResponseSchema`).
+
+3. **`/history` Web Experience + Recharts**
+   - Installed `recharts`. `HistoryClient` has `Hosted Games` and `Games You Played` tabs:
+     - Hosted Games: animated past-game cards, stat summary cards (players, avg accuracy, avg response time, questions), two Recharts `BarChart`s styled with thick ink strokes/fills and flat palette colors (`Final Scores` and `Hardest Questions — Accuracy`), ordered hardest-question list with prompts/accuracies/avg response, and a per-player stats table with DiceBear avatars.
+     - Games You Played: `lib/playedGames.ts` stores finished games in `localStorage` (`quizblast:playedGames`, deduped by `playerId`) via `PlayerPodiumScreen` when the game reaches PODIUM/ENDED, then enriches each entry from `/history/player/:playerId` with placement, accuracy, average response time, correct/total, and hardest question; graceful local fallback message when a server record is gone.
+   - Added entry points from Landing, Host Library, Host Podium ENDED footer, and Player Podium ENDED footer.
+
+4. **Verification**
+   - Added `apps/server/src/history.test.ts`: full 2-question game flow with answered + unanswered questions, verifies persisted summary, ownership guards, hardest-question ordering, per-player accuracy/avg response, player history endpoint, and no duplicate persistence.
+   - Added `e2e/history.spec.ts`: complete UI game where Sam gets Q1 right and Q2 wrong, host opens `/history` to see Recharts SVGs, 50% accuracy, hardest ordering (`What is 2 + 2?` 0% before Q1 100%), per-player table; player records the game and opens `View History` to see placement/accuracy/avg response/hardest question.

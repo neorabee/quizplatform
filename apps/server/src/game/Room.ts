@@ -26,6 +26,7 @@ import {
 import { canTransitionPhase, isPausablePhase } from "./stateMachine.js";
 import { evaluateQuestionSubmission } from "./scoring.js";
 import type { ClockAndTimers } from "./timers.js";
+import type { SaveGameInput } from "../history/analytics.js";
 
 export interface RoomParticipant {
   id: string;
@@ -154,6 +155,7 @@ export class Room {
   public hostSocketId: string | null = null;
   public lastActivityAt: number;
   public endedAt: number | null = null;
+  public gameStartedAt: number | null = null;
 
   public paused = false;
   public pauseReason: "host_paused" | "host_disconnected" | undefined;
@@ -515,6 +517,9 @@ export class Room {
     if (this.phase !== "LOBBY") return false;
     if (this.totalQuestions === 0) return false;
     this.touch();
+    if (this.gameStartedAt === null) {
+      this.gameStartedAt = this.timers.now();
+    }
     this.beginCountdown(0);
     return true;
   }
@@ -1120,6 +1125,60 @@ export class Room {
         totalPlayers: players.length,
         averageAccuracy,
       },
+    };
+  }
+
+  public buildPersistableGame(): SaveGameInput {
+    const players = Array.from(this.participants.values())
+      .filter((p) => p.role === "player")
+      .sort((a, b) => a.rank - b.rank);
+
+    const totalQuestions = this.totalQuestions;
+    const answers: SaveGameInput["answers"] = [];
+
+    for (const player of players) {
+      for (let questionIdx = 0; questionIdx < totalQuestions; questionIdx++) {
+        const stored = this.answers.get(questionIdx)?.get(player.id);
+        if (stored && stored.accepted) {
+          answers.push({
+            playerId: player.id,
+            questionIdx,
+            choice: [...stored.choice],
+            correct: stored.correct,
+            responseMs: stored.responseMs,
+            points: stored.points,
+          });
+        } else {
+          // Full player × question matrix so accuracy & hardest-question stats include unanswered slots
+          answers.push({
+            playerId: player.id,
+            questionIdx,
+            choice: [],
+            correct: false,
+            responseMs: -1,
+            points: 0,
+          });
+        }
+      }
+    }
+
+    return {
+      ownerKey: this.quiz.ownerKey,
+      quizId: this.quiz.id,
+      quizTitle: this.quiz.title,
+      code: this.code,
+      startedAt: this.gameStartedAt ?? this.createdAt,
+      endedAt: this.endedAt ?? this.timers.now(),
+      totalQuestions,
+      questionPrompts: this.quiz.questions.map((q) => q.text),
+      players: players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        avatarSeed: p.avatarSeed,
+        finalScore: p.score,
+        finalRank: p.rank,
+      })),
+      answers,
     };
   }
 

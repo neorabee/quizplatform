@@ -26,10 +26,12 @@ import { Room } from "./game/Room.js";
 import { systemClockAndTimers } from "./game/timers.js";
 import type { QuizStore } from "./store/QuizStore.js";
 import type { RoomStore } from "./store/RoomStore.js";
+import type { HistoryStore } from "./store/HistoryStore.js";
 
 export interface SocketServerDeps {
   quizStore: QuizStore;
   roomStore: RoomStore;
+  historyStore: HistoryStore;
 }
 
 interface SocketSessionData {
@@ -74,7 +76,12 @@ function getRoomSockets(io: SocketIOServer, code: string): Socket[] {
   return sockets;
 }
 
-function attachRoomBroadcaster(io: SocketIOServer, room: Room): void {
+function attachRoomBroadcaster(
+  io: SocketIOServer,
+  room: Room,
+  historyStore: HistoryStore,
+  persistedRooms: WeakSet<Room>,
+): void {
   const code = room.code;
 
   room.setEventListener((event) => {
@@ -151,6 +158,10 @@ function attachRoomBroadcaster(io: SocketIOServer, room: Room): void {
       }
       case "game:ended": {
         io.to(code).emit(SOCKET_EVENTS.GAME_ENDED, event.payload);
+        if (room.gameStartedAt !== null && !persistedRooms.has(room)) {
+          persistedRooms.add(room);
+          void historyStore.saveGame(room.buildPersistableGame()).catch(() => undefined);
+        }
         break;
       }
       case "player:kicked": {
@@ -190,7 +201,8 @@ export function attachSocketServer(
   corsOrigin: string | string[],
   deps: SocketServerDeps,
 ): SocketIOServer {
-  const { quizStore, roomStore } = deps;
+  const { quizStore, roomStore, historyStore } = deps;
+  const persistedRooms = new WeakSet<Room>();
 
   const io = new SocketIOServer(httpServer, {
     cors: {
@@ -311,7 +323,7 @@ export function attachSocketServer(
         });
         room.handleHostConnect(socket.id);
         await roomStore.set(code, room);
-        attachRoomBroadcaster(io, room);
+        attachRoomBroadcaster(io, room, historyStore, persistedRooms);
 
         await socket.join(code);
         socket.data = {

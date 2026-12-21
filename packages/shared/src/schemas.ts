@@ -462,3 +462,66 @@ export const RoomStateSnapshotSchema = z.object({
     .optional(),
 });
 export type RoomStateSnapshot = z.infer<typeof RoomStateSnapshotSchema>;
+
+// ---------------------------------------------------------------------------
+// History & Analytics (Phase 11)
+// ---------------------------------------------------------------------------
+
+export const HistoryGameSummarySchema = z.object({
+  id: z.string(),
+  quizId: z.string(),
+  quizTitle: z.string(),
+  code: RoomCodeSchema,
+  startedAt: z.number(),
+  endedAt: z.number(),
+  playerCount: z.number().int().min(0),
+  totalQuestions: z.number().int().min(0),
+  winnerName: z.string().nullable(),
+  winningScore: z.number().int().nullable(),
+  averageAccuracy: z.number().min(0).max(1),
+  averageResponseMs: z.number().min(0).nullable(),
+});
+export type HistoryGameSummary = z.infer<typeof HistoryGameSummarySchema>;
+
+export const HistoryGameListResponseSchema = z.object({
+  games: z.array(HistoryGameSummarySchema),
+});
+export type HistoryGameListResponse = z.infer<typeof HistoryGameListResponseSchema>;
+
+export const HistoryPlayerStatsSchema = z.object({
+  playerId: z.string(),
+  name: z.string(),
+  avatarSeed: z.string(),
+  rank: z.number().int().min(1),
+  score: z.number().int().min(0),
+  correctCount: z.number().int().min(0),
+  totalQuestions: z.number().int().min(0),
+  accuracy: z.number().min(0).max(1),
+  averageResponseMs: z.number().min(0).nullable(),
+  answeredCount: z.number().int().min(0),
+});
+export type HistoryPlayerStats = z.infer<typeof HistoryPlayerStatsSchema>;
+
+export const HardestQuestionStatSchema = z.object({
+  questionIdx: z.number().int().min(0),
+  prompt: z.string(),
+  correctCount: z.number().int().min(0),
+  totalPlayers: z.number().int().min(0),
+  accuracy: z.number().min(0).max(1),
+  averageResponseMs: z.number().min(0).nullable(),
+});
+export type HardestQuestionStat = z.infer<typeof HardestQuestionStatSchema>;
+
+export const HistoryGameAnalyticsSchema = z.object({
+  game: HistoryGameSummarySchema,
+  players: z.array(HistoryPlayerStatsSchema),
+  hardestQuestions: z.array(HardestQuestionStatSchema),
+});
+export type HistoryGameAnalytics = z.infer<typeof HistoryGameAnalyticsSchema>;
+
+export const PlayerHistoryResponseSchema = z.object({
+  game: HistoryGameSummarySchema,
+  player: HistoryPlayerStatsSchema,
+  hardestQuestions: z.array(HardestQuestionStatSchema).optional(),
+});
+export type PlayerHistoryResponse = z.infer<typeof PlayerHistoryResponseSchema>;

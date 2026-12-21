@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { motion } from "motion/react";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, History as HistoryIcon, Sparkles } from "lucide-react";
 import { SOCKET_EVENTS, type PodiumEntry } from "@quizblast/shared";
 import { fireConfettiBurst, fireConfettiCannons } from "@/lib/fx";
 import { useReducedMotionPreference } from "@/lib/motion";
@@ -295,12 +295,20 @@ export function HostPodiumScreen() {
 
         <footer className="mt-7 flex flex-wrap items-center justify-end gap-3 pb-2">
           {isEnded ? (
-            <Link href="/host/library">
-              <Button variant="primary" size="lg">
-                <ArrowLeft className="h-5 w-5" strokeWidth={2.75} />
-                Back to Vault
-              </Button>
-            </Link>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <Link href="/history">
+                <Button variant="paper" size="lg">
+                  <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />
+                  View History
+                </Button>
+              </Link>
+              <Link href="/host/library">
+                <Button variant="primary" size="lg">
+                  <ArrowLeft className="h-5 w-5" strokeWidth={2.75} />
+                  Back to Vault
+                </Button>
+              </Link>
+            </div>
           ) : (
             <Button
               variant="primary"

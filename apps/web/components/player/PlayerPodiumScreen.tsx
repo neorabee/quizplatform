@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import NumberFlow from "@number-flow/react";
 import { motion } from "motion/react";
-import { Home } from "lucide-react";
+import { History as HistoryIcon, Home } from "lucide-react";
 import type { PodiumEntry } from "@quizblast/shared";
 import { fireConfettiBurst } from "@/lib/fx";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
+import { recordPlayedGame } from "@/lib/playedGames";
 import { clearPlayerSession } from "@/lib/session";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
@@ -44,6 +46,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
   const effectiveCode = storeCode ?? code;
 
   const isPodiumPhase = phase === "PODIUM";
+  const recordedRef = useRef(false);
 
   useEffect(() => {
     if (!isPodiumPhase) return;
@@ -58,6 +61,22 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
       if (timer) clearTimeout(timer);
     };
   }, [isPodiumPhase, myRank, reduced]);
+
+  // Save this finished game to local "Games You Played" history (deduped by playerId)
+  useEffect(() => {
+    if (recordedRef.current) return;
+    if (!ended || !playerId) return;
+    if (phase !== "PODIUM" && phase !== "ENDED") return;
+    recordedRef.current = true;
+    recordPlayedGame({
+      playerId,
+      code: effectiveCode,
+      name: myName,
+      quizTitle: quizTitle ?? "QuizBlast Live",
+      placement: myRank > 0 ? myRank : 1,
+      score: myScore,
+    });
+  }, [ended, playerId, phase, effectiveCode, myName, quizTitle, myRank, myScore]);
 
   const heading =
     myRank === 1
@@ -175,18 +194,26 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
               Waiting for the host to wrap up…
             </div>
           ) : (
-            <Button
-              variant="primary"
-              size="lg"
-              pill
-              onClick={() => {
-                clearPlayerSession(effectiveCode);
-                router.push("/");
-              }}
-            >
-              <Home className="h-5 w-5" strokeWidth={2.75} />
-              Back Home
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link href="/history">
+                <Button variant="paper" size="lg" pill>
+                  <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />
+                  View History
+                </Button>
+              </Link>
+              <Button
+                variant="primary"
+                size="lg"
+                pill
+                onClick={() => {
+                  clearPlayerSession(effectiveCode);
+                  router.push("/");
+                }}
+              >
+                <Home className="h-5 w-5" strokeWidth={2.75} />
+                Back Home
+              </Button>
+            </div>
           )}
         </footer>
       </div>

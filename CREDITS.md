@@ -16,6 +16,7 @@ Every external asset, font, icon pack, or algorithmic avatar collection referenc
 | ----------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | **DiceBear (`@dicebear/core`, `@dicebear/collection` — `bottts`, `thumbs`, `fun-emoji`)** | Florian Körner / DiceBear contributors | MIT (`@dicebear/core`), CC0 1.0 (`thumbs`, `fun-emoji`), Free for commercial use / Pablo Stanley (`bottts`) | https://www.dicebear.com/licenses/ |
 | **Lucide Icons (`lucide-react`)**                                                         | Lucide Contributors                    | ISC                                                                                                         | https://lucide.dev/license         |
+| **Recharts (`recharts`)**                                                                 | Recharts Contributors                  | MIT                                                                                                         | https://recharts.org               |
 
 ## Animated Assets (Optional via `scripts/fetch-assets.sh` / `ASSETS.md`)
 

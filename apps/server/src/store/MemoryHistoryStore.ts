@@ -1,0 +1,61 @@
+import { randomUUID } from "node:crypto";
+import type {
+  HistoryGameAnalytics,
+  HistoryGameSummary,
+  PlayerHistoryResponse,
+} from "@quizblast/shared";
+import {
+  buildGameSummary,
+  computeGameAnalytics,
+  type HistoryGameRecord,
+  type SaveGameInput,
+} from "../history/analytics.js";
+import type { HistoryStore } from "./HistoryStore.js";
+
+export class MemoryHistoryStore implements HistoryStore {
+  private records = new Map<string, HistoryGameRecord>();
+
+  async saveGame(input: SaveGameInput): Promise<string> {
+    const gameId = `game_${randomUUID()}`;
+    const record: HistoryGameRecord = {
+      ...input,
+      gameId,
+      players: input.players.map((p) => ({ ...p })),
+      answers: input.answers.map((a) => ({ ...a, choice: [...a.choice] })),
+      questionPrompts: [...input.questionPrompts],
+    };
+    this.records.set(gameId, record);
+    return gameId;
+  }
+
+  async listGamesByOwner(ownerKey: string): Promise<HistoryGameSummary[]> {
+    return Array.from(this.records.values())
+      .filter((record) => record.ownerKey === ownerKey)
+      .map((record) => buildGameSummary(record))
+      .sort((a, b) => b.endedAt - a.endedAt);
+  }
+
+  async getGameAnalytics(
+    gameId: string,
+    ownerKey: string,
+  ): Promise<HistoryGameAnalytics | undefined> {
+    const record = this.records.get(gameId);
+    if (!record || record.ownerKey !== ownerKey) return undefined;
+    return computeGameAnalytics(record);
+  }
+
+  async getPlayerHistory(playerId: string): Promise<PlayerHistoryResponse | undefined> {
+    for (const record of this.records.values()) {
+      if (!record.players.some((p) => p.id === playerId)) continue;
+      const analytics = computeGameAnalytics(record);
+      const player = analytics.players.find((p) => p.playerId === playerId);
+      if (!player) continue;
+      return {
+        game: analytics.game,
+        player,
+        hardestQuestions: analytics.hardestQuestions,
+      };
+    }
+    return undefined;
+  }
+}

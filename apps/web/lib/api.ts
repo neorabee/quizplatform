@@ -1,7 +1,13 @@
 import {
+  HistoryGameAnalyticsSchema,
+  HistoryGameListResponseSchema,
+  PlayerHistoryResponseSchema,
   PublicRoomListResponseSchema,
   RoomCheckResultSchema,
   QuizSchema,
+  type HistoryGameAnalytics,
+  type HistoryGameSummary,
+  type PlayerHistoryResponse,
   type PublicRoomListing,
   type Quiz,
   type QuizCreateInput,
@@ -179,6 +185,40 @@ export async function listPublicRooms(): Promise<PublicRoomListing[]> {
     cache: "no-store",
   });
   return PublicRoomListResponseSchema.parse(data).rooms;
+}
+
+export async function getHistoryGames(ownerKey: string): Promise<HistoryGameSummary[]> {
+  const data = await apiFetch<unknown>(`/history?ownerKey=${encodeURIComponent(ownerKey)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  return HistoryGameListResponseSchema.parse(data).games;
+}
+
+export async function getHistoryGame(
+  gameId: string,
+  ownerKey: string,
+): Promise<HistoryGameAnalytics> {
+  const data = await apiFetch<unknown>(
+    `/history/${encodeURIComponent(gameId)}?ownerKey=${encodeURIComponent(ownerKey)}`,
+    { method: "GET", cache: "no-store" },
+  );
+  return HistoryGameAnalyticsSchema.parse(data);
+}
+
+export async function getPlayerHistory(playerId: string): Promise<PlayerHistoryResponse | null> {
+  try {
+    const data = await apiFetch<unknown>(`/history/player/${encodeURIComponent(playerId)}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    return PlayerHistoryResponseSchema.parse(data);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 export type { QuizQuestionInput };

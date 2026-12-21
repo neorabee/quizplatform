@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS games (
   id TEXT PRIMARY KEY,
   quiz_id TEXT NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
   code TEXT NOT NULL,
+  total_questions INTEGER NOT NULL DEFAULT 0,
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   ended_at TIMESTAMPTZ
 );
@@ -62,6 +63,8 @@ CREATE TABLE IF NOT EXISTS game_answers (
   points INTEGER NOT NULL,
   PRIMARY KEY (game_id, player_id, question_idx)
 );
+
+ALTER TABLE games ADD COLUMN IF NOT EXISTS total_questions INTEGER NOT NULL DEFAULT 0;
 `;
 
 export async function ensurePostgresSchema(pool: Pool): Promise<void> {

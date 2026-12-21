@@ -4,7 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Copy, Edit3, Plus, Rocket, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Copy,
+  Edit3,
+  History as HistoryIcon,
+  Plus,
+  Rocket,
+  Trash2,
+  X,
+} from "lucide-react";
 import { SOCKET_EVENTS, type Quiz, type RoomCreateAck } from "@quizblast/shared";
 import { deleteQuiz, duplicateQuiz, listQuizzes } from "@/lib/api";
 import { getOwnerKey, setHostToken } from "@/lib/owner";
@@ -134,12 +143,20 @@ export function QuizLibrary() {
             </Badge>
           </div>
 
-          <Link href="/host/new">
-            <Button variant="primary" size="md">
-              <Plus className="h-5 w-5" strokeWidth={3} />
-              Forge New Quiz
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href="/history">
+              <Button variant="paper" size="md">
+                <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />
+                History
+              </Button>
+            </Link>
+            <Link href="/host/new">
+              <Button variant="primary" size="md">
+                <Plus className="h-5 w-5" strokeWidth={3} />
+                Forge New Quiz
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
 

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowRight, Compass, Rocket } from "lucide-react";
+import { ArrowRight, Compass, History as HistoryIcon, Rocket } from "lucide-react";
 import { checkRoomCode } from "@/lib/api";
 import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
@@ -106,6 +106,14 @@ export function LandingPage() {
           >
             <Compass className="h-4 w-4" strokeWidth={2.75} />
             Browse Rooms
+          </Link>
+          <Link
+            href="/history"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border-[3px] border-ink bg-sky px-3.5 py-2 font-display text-sm tracking-wider text-ink uppercase"
+            style={{ boxShadow: "3px 3px 0px var(--ink)" }}
+          >
+            <HistoryIcon className="h-4 w-4" strokeWidth={2.75} />
+            History
           </Link>
           <Link
             href="/host/library"
