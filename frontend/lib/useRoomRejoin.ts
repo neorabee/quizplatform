@@ -29,7 +29,7 @@ export function useRoomRejoin({
     }
     if (!hostToken && !(playerId && reconnectToken)) {
       setStatus("error");
-      setError("No room pass saved on this device yet.");
+      setError("No room session saved on this device yet.");
       return;
     }
 

@@ -73,7 +73,7 @@ async function joinSilentBot(code: string, password: string): Promise<Socket> {
   throw lastError;
 }
 
-test.describe("Phase 10 — public/private rooms, passwords, spectator mode, /browse", () => {
+test.describe("Phase 10 - public/private rooms, passwords, spectator mode, /browse", () => {
   test("private by default, public listing, password gate, spectator live view and counter", async ({
     page: hostPage,
     browser,

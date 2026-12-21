@@ -11,6 +11,7 @@ import { Avatar } from "@/components/game/Avatar";
 import { AnswerTile } from "@/components/game/AnswerTile";
 import { QuestionBubble, bubbleToneFor } from "@/components/game/QuestionBubble";
 import { LottieSlot } from "@/components/fx/LottieSlot";
+import { FlipReveal } from "@/components/fx/FlipReveal";
 import { Badge } from "@/components/ui/Badge";
 
 const BAR_COLORS = ["bar-option-0", "bar-option-1", "bar-option-2", "bar-option-3"];
@@ -104,11 +105,8 @@ export function SpectatorResultScreen() {
           </QuestionBubble>
           <AnimatePresence mode="wait">
             {revealed ? (
-              <motion.p
+              <FlipReveal
                 key="revealed"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9, rotate: -2 }}
-                animate={{ opacity: 1, y: 0, scale: 1, rotate: -1.2 }}
-                transition={SPRING_BOUNCY}
                 className="paper-card inline-flex items-center gap-2 px-5 py-2 font-display text-lg font-extrabold md:text-xl"
                 style={{
                   background: "linear-gradient(135deg, #a7f3d0 0%, #34d399 100%)",
@@ -116,7 +114,7 @@ export function SpectatorResultScreen() {
                 }}
               >
                 Right answer: {correctAnswerText}
-              </motion.p>
+              </FlipReveal>
             ) : (
               <motion.p
                 key="drumroll"

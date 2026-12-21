@@ -5,8 +5,17 @@ export interface AuthSession {
   user: AuthUser;
 }
 
+export class InvalidCredentialsError extends Error {
+  readonly code = "invalid_credentials";
+
+  constructor() {
+    super("That username and password don't match.");
+    this.name = "InvalidCredentialsError";
+  }
+}
+
 export interface AuthStore {
-  signIn(username: string): Promise<AuthSession>;
+  signIn(username: string, password: string): Promise<AuthSession>;
   getUserByToken(token: string): Promise<AuthUser | undefined>;
   logout(token: string): Promise<void>;
 }

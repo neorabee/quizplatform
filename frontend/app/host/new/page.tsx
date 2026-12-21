@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { QuizCreator } from "@/components/host/QuizCreator";
 
 export const metadata: Metadata = {
-  title: "Quiz Forge — QuizBlast",
+  title: "Quiz Forge - QuizBlast",
 };
 
 export default function NewQuizPage() {

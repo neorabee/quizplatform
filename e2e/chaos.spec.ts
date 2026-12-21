@@ -48,7 +48,7 @@ async function joinFromLanding(browser: Browser, code: string, name: string) {
   return { context, page };
 }
 
-test.describe("Phase 7 — network chaos & late join", () => {
+test.describe("Phase 7 - network chaos & late join", () => {
   test("host refresh mid-question and player offline/online + background tab recover seamlessly", async ({
     page: hostPage,
     browser,
@@ -93,13 +93,13 @@ test.describe("Phase 7 — network chaos & late join", () => {
         }
       }
     });
-    await expect(player.page.getByText("Connection dipped — reconnecting your seat…")).toBeVisible({
+    await expect(player.page.getByText("Connection dipped - reconnecting your seat…")).toBeVisible({
       timeout: 8000,
     });
     await player.page.waitForTimeout(350);
 
     await player.context.setOffline(false);
-    await expect(player.page.getByText("Connection dipped — reconnecting your seat…")).toBeHidden({
+    await expect(player.page.getByText("Connection dipped - reconnecting your seat…")).toBeHidden({
       timeout: 15_000,
     });
     await expect(player.page.getByText("Which planet is the hottest?")).toBeVisible();

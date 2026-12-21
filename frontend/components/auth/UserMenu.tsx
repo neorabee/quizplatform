@@ -19,7 +19,7 @@ export function UserMenu({ className }: { className?: string }) {
     return (
       <span
         aria-hidden="true"
-        className={`${pillClass} min-w-24 justify-center border-dashed opacity-60`}
+        className={`${pillClass} min-w-24 justify-center border-solid opacity-60`}
       >
         …
       </span>

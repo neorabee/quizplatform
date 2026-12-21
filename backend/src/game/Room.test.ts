@@ -335,7 +335,7 @@ describe("Room state machine (§7.1)", () => {
     expect(room.paused).toBe(true);
     expect(room.pauseReason).toBe("host_disconnected");
 
-    // Advance 15s while paused — must NOT finish question
+    // Advance 15s while paused - must NOT finish question
     timers.advanceBy(15_000);
     expect(room.phase).toBe("QUESTION_ACTIVE");
     expect(room.paused).toBe(true);

@@ -1,4 +1,4 @@
-# PROJECT: QuizBlast — Real-Time Multiplayer Quiz Platform
+# PROJECT: QuizBlast - Real-Time Multiplayer Quiz Platform
 
 > Working title. Rename freely. This file is the single source of truth for the AI coding agent (Claude Code, Cursor, Copilot agent, etc.).
 > **Read the whole file before writing any code. Work phase by phase. Do not skip ahead.**
@@ -42,7 +42,7 @@ A Kahoot/Mentimeter-style live quiz game. A **host** creates a quiz and opens a 
 
 ---
 
-## 2. Tech stack (decided — do not substitute without writing to DECISIONS.md)
+## 2. Tech stack (decided - do not substitute without writing to DECISIONS.md)
 
 | Layer              | Choice                                                                                                                                                                                                                                  | Why                                            |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -70,7 +70,7 @@ quizblast/
 ├─ project.md                  # this file
 ├─ DECISIONS.md                # agent logs choices here
 ├─ CREDITS.md                  # every third-party asset: name, author, license, URL
-├─ ASSETS.md                   # asset manifest (see §6) — user fills in downloads
+├─ ASSETS.md                   # asset manifest (see §6) - user fills in downloads
 ├─ pnpm-workspace.yaml
 ├─ frontend/                   # Next.js (own Dockerfile + docker-compose.yml)
 │  ├─ app/
@@ -117,7 +117,7 @@ quizblast/
 
 ---
 
-## 5. Design system — "Non-AI", flashy, chunky, playful
+## 5. Design system - "Non-AI", flashy, chunky, playful
 
 ### 5.1 Direction: **Neo-brutalist party game**
 
@@ -148,13 +148,13 @@ Use full-bleed solid color backgrounds that change per game phase (lobby = viole
 
 ### 5.3 Typography (all free, load with `next/font` or Fontsource)
 
-- **Display:** `Lilita One` (Google Fonts) — or for a more editorial feel `Clash Display` / `Cabinet Grotesk` from **Fontshare** (free commercial use).
+- **Display:** `Lilita One` (Google Fonts) - or for a more editorial feel `Clash Display` / `Cabinet Grotesk` from **Fontshare** (free commercial use).
 - **Body/UI:** `DM Sans` or `Space Grotesk` (Google Fonts).
 - **PIN / numbers / timer:** `Space Mono` (Google Fonts) or `Rubik Mono One`.
 
 ### 5.4 Component feel
 
-- Border: `3–4px solid var(--ink)`, radius mixed (some 12px, some 0, some pill) — not uniform.
+- Border: `3–4px solid var(--ink)`, radius mixed (some 12px, some 0, some pill) - not uniform.
 - Shadow: `6px 6px 0 var(--ink)`; on press translate by `(4px,4px)` and shrink shadow to `2px 2px 0` (button "squish").
 - Cards tilt `-2deg…+2deg`, hover/tap straightens with a spring.
 - Buttons: big, bold, uppercase-ish labels, spring scale on hover/tap.
@@ -183,29 +183,29 @@ Short, punchy, a bit cheeky. Examples: "Got a code? Slam it in." / "Waiting for 
 3. The agent builds all UI against those filenames with fallbacks, so development never blocks.
 4. Agent appends each used asset to `CREDITS.md` (title, author, license, URL).
 
-> Always check each asset's license page. "Free" on LottieFiles often means free with attribution or for specific use — read the license on every download.
+> Always check each asset's license page. "Free" on LottieFiles often means free with attribution or for specific use - read the license on every download.
 
 ### 6.2 Where to get what
 
 | Need                                                                                                 | Source                                                                                                                                                                                                                                                                           | Notes                                                                                                                                                                                                                               |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Lottie animations** (confetti, trophy, checkmark, cross, loading, rocket, crown, medal, countdown) | **LottieFiles** — https://lottiefiles.com/featured-free-animations · **IconScout** free Lottie — https://iconscout.com/lottie-animations                                                                                                                                         | Download as **.json** (or .lottie). Search terms in table below.                                                                                                                                                                    |
-| **Interactive/state-machine animations** (optional, very flashy)                                     | **Rive Community** — https://rive.app/community                                                                                                                                                                                                                                  | Use `@rive-app/react-canvas`. Optional.                                                                                                                                                                                             |
-| **Animated emoji (fire streak, trophy, party, eyes, clap)**                                          | **Noto Emoji Animation** — https://googlefonts.github.io/noto-emoji-animation/ (CC BY 4.0)                                                                                                                                                                                       | Each emoji ships as Lottie JSON / WebP / GIF. Download via the site's links, or pattern `https://fonts.gstatic.com/s/e/notoemoji/latest/<codepoint>/lottie.json` (e.g. `1f525` = 🔥). **Verify the URL works before scripting it.** |
-| **Static 3D-ish emoji/stickers**                                                                     | **Microsoft Fluent Emoji** — https://github.com/microsoft/fluentui-emoji (MIT)                                                                                                                                                                                                   | 3D PNG/SVG sets for podium medals, reactions.                                                                                                                                                                                       |
-| **Sound effects**                                                                                    | **Pixabay SFX** — https://pixabay.com/sound-effects/ · **Mixkit** — https://mixkit.co/free-sound-effects/ · **Kenney audio packs (CC0)** — https://kenney.nl/assets?q=audio (Interface Sounds, Digital Audio, Casino Audio) · **Freesound** — https://freesound.org (filter CC0) | Kenney is the safest license-wise (CC0).                                                                                                                                                                                            |
-| **Background music (lobby/loop)**                                                                    | **Pixabay Music** — https://pixabay.com/music/ · **Incompetech (Kevin MacLeod)** — https://incompetech.com (CC BY, needs credit)                                                                                                                                                 | Search "arcade", "upbeat game show", "quiz". Loopable, ≤2MB.                                                                                                                                                                        |
-| **Avatars for players**                                                                              | **DiceBear** (algorithmic, not AI) — `@dicebear/core` + `@dicebear/collection`; styles `fun-emoji`, `bottts`, `thumbs`, `adventurer`, `croodles` — https://www.dicebear.com/styles/ · alt: **Boring Avatars** (`boring-avatars` npm)                                             | Generate from the player's name as seed, locally via npm (no runtime API dependency). Check each style's license (some are CC BY).                                                                                                  |
-| **Backgrounds: waves/blobs/patterns**                                                                | **Haikei** — https://haikei.app · **getwaves.io** · **Hero Patterns** — https://heropatterns.com · **SVG Backgrounds** — https://www.svgbackgrounds.com · **Blobmaker** — https://www.blobmaker.app                                                                              | Export as SVG, tint with palette from §5.2.                                                                                                                                                                                         |
-| **Grain/noise overlay**                                                                              | **Transparent Textures** — https://www.transparenttextures.com                                                                                                                                                                                                                   | One tiny PNG at ~6–10% opacity.                                                                                                                                                                                                     |
-| **Spot illustrations (empty states, 404, "no quizzes yet")**                                         | **unDraw** — https://undraw.co (recolor to palette, free) · **Open Peeps** — https://www.openpeeps.com (CC0) · **Storyset** — https://storyset.com (attribution)                                                                                                                 | Use sparingly; neo-brutalist look prefers shapes + big type.                                                                                                                                                                        |
+| **Lottie animations** (confetti, trophy, checkmark, cross, loading, rocket, crown, medal, countdown) | **LottieFiles** - https://lottiefiles.com/featured-free-animations · **IconScout** free Lottie - https://iconscout.com/lottie-animations                                                                                                                                         | Download as **.json** (or .lottie). Search terms in table below.                                                                                                                                                                    |
+| **Interactive/state-machine animations** (optional, very flashy)                                     | **Rive Community** - https://rive.app/community                                                                                                                                                                                                                                  | Use `@rive-app/react-canvas`. Optional.                                                                                                                                                                                             |
+| **Animated emoji (fire streak, trophy, party, eyes, clap)**                                          | **Noto Emoji Animation** - https://googlefonts.github.io/noto-emoji-animation/ (CC BY 4.0)                                                                                                                                                                                       | Each emoji ships as Lottie JSON / WebP / GIF. Download via the site's links, or pattern `https://fonts.gstatic.com/s/e/notoemoji/latest/<codepoint>/lottie.json` (e.g. `1f525` = 🔥). **Verify the URL works before scripting it.** |
+| **Static 3D-ish emoji/stickers**                                                                     | **Microsoft Fluent Emoji** - https://github.com/microsoft/fluentui-emoji (MIT)                                                                                                                                                                                                   | 3D PNG/SVG sets for podium medals, reactions.                                                                                                                                                                                       |
+| **Sound effects**                                                                                    | **Pixabay SFX** - https://pixabay.com/sound-effects/ · **Mixkit** - https://mixkit.co/free-sound-effects/ · **Kenney audio packs (CC0)** - https://kenney.nl/assets?q=audio (Interface Sounds, Digital Audio, Casino Audio) · **Freesound** - https://freesound.org (filter CC0) | Kenney is the safest license-wise (CC0).                                                                                                                                                                                            |
+| **Background music (lobby/loop)**                                                                    | **Pixabay Music** - https://pixabay.com/music/ · **Incompetech (Kevin MacLeod)** - https://incompetech.com (CC BY, needs credit)                                                                                                                                                 | Search "arcade", "upbeat game show", "quiz". Loopable, ≤2MB.                                                                                                                                                                        |
+| **Avatars for players**                                                                              | **DiceBear** (algorithmic, not AI) - `@dicebear/core` + `@dicebear/collection`; styles `fun-emoji`, `bottts`, `thumbs`, `adventurer`, `croodles` - https://www.dicebear.com/styles/ · alt: **Boring Avatars** (`boring-avatars` npm)                                             | Generate from the player's name as seed, locally via npm (no runtime API dependency). Check each style's license (some are CC BY).                                                                                                  |
+| **Backgrounds: waves/blobs/patterns**                                                                | **Haikei** - https://haikei.app · **getwaves.io** · **Hero Patterns** - https://heropatterns.com · **SVG Backgrounds** - https://www.svgbackgrounds.com · **Blobmaker** - https://www.blobmaker.app                                                                              | Export as SVG, tint with palette from §5.2.                                                                                                                                                                                         |
+| **Grain/noise overlay**                                                                              | **Transparent Textures** - https://www.transparenttextures.com                                                                                                                                                                                                                   | One tiny PNG at ~6–10% opacity.                                                                                                                                                                                                     |
+| **Spot illustrations (empty states, 404, "no quizzes yet")**                                         | **unDraw** - https://undraw.co (recolor to palette, free) · **Open Peeps** - https://www.openpeeps.com (CC0) · **Storyset** - https://storyset.com (attribution)                                                                                                                 | Use sparingly; neo-brutalist look prefers shapes + big type.                                                                                                                                                                        |
 | **Icons**                                                                                            | **Lucide** (`lucide-react`) or **Phosphor** (`@phosphor-icons/react`)                                                                                                                                                                                                            | Thicken stroke to 2.5–3 to match the chunky style.                                                                                                                                                                                  |
-| **Animated UI components to copy from**                                                              | **React Bits** — https://reactbits.dev (https://github.com/DavidHDev/react-bits) · **Magic UI** — https://magicui.design · **Aceternity UI** — https://ui.aceternity.com · **Animata** — https://animata.design · **21st.dev** — https://21st.dev                                | Copy-paste, then **restyle to §5** (they default to a generic dark/glassy look — override colors, borders, shadows). Good for: text effects (scramble, shuffle, split), marquee, number tickers, confetti buttons.                  |
+| **Animated UI components to copy from**                                                              | **React Bits** - https://reactbits.dev (https://github.com/DavidHDev/react-bits) · **Magic UI** - https://magicui.design · **Aceternity UI** - https://ui.aceternity.com · **Animata** - https://animata.design · **21st.dev** - https://21st.dev                                | Copy-paste, then **restyle to §5** (they default to a generic dark/glassy look - override colors, borders, shadows). Good for: text effects (scramble, shuffle, split), marquee, number tickers, confetti buttons.                  |
 | **Number counting animation**                                                                        | `@number-flow/react` (NumberFlow) or `react-countup`                                                                                                                                                                                                                             | For points and leaderboard scores.                                                                                                                                                                                                  |
-| **Fonts**                                                                                            | Google Fonts · Fontshare — https://www.fontshare.com · Fontsource (npm)                                                                                                                                                                                                          | See §5.3.                                                                                                                                                                                                                           |
-| **Color help**                                                                                       | Coolors — https://coolors.co · Realtime Colors — https://www.realtimecolors.com                                                                                                                                                                                                  | Only if tweaking palette.                                                                                                                                                                                                           |
+| **Fonts**                                                                                            | Google Fonts · Fontshare - https://www.fontshare.com · Fontsource (npm)                                                                                                                                                                                                          | See §5.3.                                                                                                                                                                                                                           |
+| **Color help**                                                                                       | Coolors - https://coolors.co · Realtime Colors - https://www.realtimecolors.com                                                                                                                                                                                                  | Only if tweaking palette.                                                                                                                                                                                                           |
 
-### 6.3 Asset manifest (starting list — put into ASSETS.md)
+### 6.3 Asset manifest (starting list - put into ASSETS.md)
 
 | Slot (filename in `public/assets/…`)                  | Used in                       | Search keywords / source                                  |
 | ----------------------------------------------------- | ----------------------------- | --------------------------------------------------------- |
@@ -323,7 +323,7 @@ Put this pure function in `packages/shared/scoring.ts` and unit-test it heavily.
 - `game_players(id, game_id, name, final_score, final_rank)`
 - `game_answers(game_id, player_id, question_idx, choice jsonb, correct, response_ms, points)`
 
-MVP has no accounts: host identity = random `ownerKey` stored in localStorage and sent with API calls. Optional later: proper auth.
+Host identity uses a random `ownerKey` stored in localStorage for guests. Signed-in accounts use username + password sessions (`users` and `sessions` tables) via `/auth/login`; signed-in quiz and history requests are scoped to the account, and guest data is claimed on sign-in.
 
 ### 7.9 Horizontal scaling (brownie)
 
@@ -357,7 +357,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 
 > After each phase: tests/lint pass → commit → print summary. Each phase lists a ready-to-paste **Prompt** that describes the intent (the agent already has this whole file as context).
 
-### Phase 0 — Scaffolding and asset manifest
+### Phase 0 - Scaffolding and asset manifest
 
 **Tasks**
 
@@ -371,7 +371,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** both apps boot, a `GET /health` on the server returns ok, web shows a blank styled page, `ASSETS.md` exists.
 **Prompt:** "Execute Phase 0 of project.md. Do not generate any art. Produce ASSETS.md exactly from §6.3."
 
-### Phase 1 — Design system and base components
+### Phase 1 - Design system and base components
 
 **Tasks**
 
@@ -384,7 +384,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** `/_design` shows all components, they animate on hover/tap, nothing relies on a missing asset to render.
 **Prompt:** "Execute Phase 1. Implement the design system in §5 as a neo-brutalist party-game look. Reuse patterns from React Bits / Magic UI only as a starting point and restyle them to match the tokens."
 
-### Phase 2 — Shared contracts and pure game logic
+### Phase 2 - Shared contracts and pure game logic
 
 **Tasks**
 
@@ -396,7 +396,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** `pnpm test` passes with good coverage of scoring + state machine; no sockets needed.
 **Prompt:** "Execute Phase 2. Keep all game rules in pure TypeScript with injected time so they're unit-testable."
 
-### Phase 3 — Realtime server (Socket.IO) + HTTP API
+### Phase 3 - Realtime server (Socket.IO) + HTTP API
 
 **Tasks**
 
@@ -409,7 +409,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** running `bots.ts` with 50 bots against a room plays a full game headlessly; reconnect test (kill a bot's socket mid-question, rejoin) restores state; duplicate answers rejected.
 **Prompt:** "Execute Phase 3. The server is authoritative for time, correctness and score. Never emit the correct answer before the reveal."
 
-### Phase 4 — Host: quiz creator and library
+### Phase 4 - Host: quiz creator and library
 
 **Tasks**
 
@@ -421,7 +421,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** a host can build a 5-question quiz and launch a room from the UI.
 **Prompt:** "Execute Phase 4 with the chunky design system. Make the creator feel like a game, not a form."
 
-### Phase 5 — Join flow and lobby
+### Phase 5 - Join flow and lobby
 
 **Tasks**
 
@@ -433,7 +433,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** multiple browser tabs/phones can join one room and appear live in the host lobby with animations and sound; refreshing a player tab rejoins seamlessly.
 **Prompt:** "Execute Phase 5. Implement the lobby animations from §8 exactly. Use only assets from the manifest."
 
-### Phase 6 — The game loop UI (core experience)
+### Phase 6 - The game loop UI (core experience)
 
 **Tasks**
 
@@ -445,9 +445,9 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 - Reduced-motion variants.
 
 **Done when:** a full game with 5+ bots and 2 real devices plays start to podium; countdown differs by < ~100ms across devices; all §8 moments exist (with graceful fallback for missing assets).
-**Prompt:** "Execute Phase 6. This is the heart of the product — every transition needs a spring, a stagger, and a sound. Follow §8 line by line."
+**Prompt:** "Execute Phase 6. This is the heart of the product - every transition needs a spring, a stagger, and a sound. Follow §8 line by line."
 
-### Phase 7 — Robustness and MVP hardening
+### Phase 7 - Robustness and MVP hardening
 
 **Tasks**
 
@@ -460,29 +460,29 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 **Done when:** MVP checklist in §1 is fully ticked and e2e passes. **Tag this commit `mvp`.**
 **Prompt:** "Execute Phase 7. Try to break the game: reconnects, duplicates, late joins, double host tabs. Fix everything you find."
 
-### Phase 8 — Brownie: host controls + answered indicators polish
+### Phase 8 - Brownie: host controls + answered indicators polish
 
 - Pause/resume (shift `endsAt`, freeze timer bar), skip question, kick player, lock room, end game early.
 - Host control bar UI with confirm animations; kicked player sees a friendly "You got yeeted" screen.
 - Polish "who answered" avatars (pop into slots; typewriter of count).
 
-### Phase 9 — Brownie: more question formats
+### Phase 9 - Brownie: more question formats
 
 - True/False (two giant tiles), multiple-select (toggle tiles + "Lock it in" button), image-based (upload to local `/uploads` or S3-compatible; show image with flip-in).
 - Update schemas, scoring (multi-select), creator UI, and player/host UIs.
 
-### Phase 10 — Brownie: spectator mode and private/public rooms
+### Phase 10 - Brownie: spectator mode and private/public rooms
 
 - Spectator role: sees question, live answer distribution, leaderboard; cannot answer; shown in a separate counter.
 - Room settings: public (listed on `/browse`) vs private (code only), optional password (hash with argon2/bcrypt, never store plain).
 - `/browse` page with animated room cards (live player counts).
 
-### Phase 11 — Brownie: history and analytics
+### Phase 11 - Brownie: history and analytics
 
 - Persist finished games/answers to Postgres.
 - `/history`: past games, your placement, accuracy, avg response time, hardest questions, per-player stats; Recharts charts styled in the neo-brutalist theme (thick strokes, flat fills).
 
-### Phase 12 — Brownie: Redis + Docker
+### Phase 12 - Brownie: Redis + Docker
 
 - `RedisStore` implementing `RoomStore`; Redis adapter for Socket.IO; room-owner lock (§7.9).
 - Dockerfiles for `web` and `server` (multi-stage, non-root), `docker-compose.yml` with `web`, `server` (2 replicas behind a sticky proxy such as Caddy/nginx), `postgres`, `redis`, healthchecks, `.env.example`.
@@ -493,9 +493,9 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 
 ## 10. Testing checklist
 
-- `pnpm test` — unit (scoring, state machine, validators).
-- `pnpm e2e` — Playwright: host + 2 players, full game, reconnect.
-- `pnpm bots -- --code 123456 --count 100` — load test; server CPU/memory sane, no event loss.
+- `pnpm test` - unit (scoring, state machine, validators).
+- `pnpm e2e` - Playwright: host + 2 players, full game, reconnect.
+- `pnpm bots -- --code 123456 --count 100` - load test; server CPU/memory sane, no event loss.
 - Manual: two real phones + one laptop on the same Wi-Fi; one phone goes into airplane mode mid-question, comes back.
 - Lighthouse on landing + player page (mobile): Performance ≥ 85, no layout shift on animations.
 
@@ -522,7 +522,7 @@ spec is in project.md at the repo root. Read the entire file first.
 Rules: do NOT generate any art, animation files, or sound files yourself. Use only
 the asset slots and sources listed in section 6 and reference them by the exact
 filenames in ASSETS.md, with graceful fallbacks if a file is missing. The visual
-style is neo-brutalist party game (section 5) — avoid every pattern in section 5.1's
+style is neo-brutalist party game (section 5) - avoid every pattern in section 5.1's
 banned list.
 
 Start with Phase 0. After finishing each phase, run its "Done when" checks, commit,

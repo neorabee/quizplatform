@@ -13,6 +13,7 @@ import { AnswerTile } from "@/components/game/AnswerTile";
 import { QuestionBubble, bubbleToneFor } from "@/components/game/QuestionBubble";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { FlipReveal } from "@/components/fx/FlipReveal";
 import { Sparkle } from "@/components/fx/Doodles";
 
 const BAR_COLORS = ["bar-option-0", "bar-option-1", "bar-option-2", "bar-option-3"];
@@ -102,11 +103,8 @@ export function HostResultScreen() {
 
           <AnimatePresence mode="wait">
             {revealed ? (
-              <motion.p
+              <FlipReveal
                 key="revealed"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9, rotate: -2 }}
-                animate={{ opacity: 1, y: 0, scale: 1, rotate: -1.2 }}
-                transition={SPRING_BOUNCY}
                 className="paper-card inline-flex items-center gap-2 px-5 py-2 font-display text-xl font-extrabold md:text-2xl"
                 style={{
                   background: "linear-gradient(135deg, #a7f3d0 0%, #34d399 100%)",
@@ -115,7 +113,7 @@ export function HostResultScreen() {
               >
                 <Sparkle className="h-5 w-5" color="#065f46" />
                 Right answer: {correctAnswerText}
-              </motion.p>
+              </FlipReveal>
             ) : (
               <motion.p
                 key="drumroll"

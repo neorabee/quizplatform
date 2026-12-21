@@ -65,7 +65,7 @@ export function PausedOverlay({
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-base font-semibold text-[#fff4dc]/90">
             {hostDisconnected
-              ? "The clock's frozen while the host gets back. Hang tight — we'll pick right back up where we left off."
+              ? "The clock's frozen while the host gets back. Hang tight - we'll pick right back up where we left off."
               : "Take a breather. The clock's frozen and we'll jump back in the second the host hits resume."}
           </p>
           {typeof remainingMs === "number" ? (

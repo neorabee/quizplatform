@@ -1,9 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import { and, eq, isNull } from "drizzle-orm";
 import type { AuthUser } from "@quizblast/shared";
 import type { DrizzleDb } from "../db/client.js";
 import { sessions, users } from "../db/schema.js";
-import type { AuthSession, AuthStore } from "./AuthStore.js";
+import { InvalidCredentialsError, type AuthSession, type AuthStore } from "./AuthStore.js";
 
 function mapUserRow(row: typeof users.$inferSelect): AuthUser {
   return {
@@ -16,7 +17,7 @@ function mapUserRow(row: typeof users.$inferSelect): AuthUser {
 export class PostgresAuthStore implements AuthStore {
   constructor(private readonly db: DrizzleDb) {}
 
-  async signIn(username: string): Promise<AuthSession> {
+  async signIn(username: string, password: string): Promise<AuthSession> {
     const display = username.trim();
     const key = display.toLowerCase();
 
@@ -24,12 +25,14 @@ export class PostgresAuthStore implements AuthStore {
 
     if (!userRow) {
       const id = `usr_${randomUUID()}`;
+      const passwordHash = await bcrypt.hash(password, 10);
       const inserted = await this.db
         .insert(users)
         .values({
           id,
           username: display,
           usernameKey: key,
+          passwordHash,
           createdAt: new Date(),
         })
         .onConflictDoNothing({ target: users.usernameKey })
@@ -41,6 +44,27 @@ export class PostgresAuthStore implements AuthStore {
 
     if (!userRow) {
       throw new Error("Could not create or load user");
+    }
+
+    if (!userRow.passwordHash) {
+      // Accounts created before passwords existed set their password on next sign-in.
+      const passwordHash = await bcrypt.hash(password, 10);
+      const updated = await this.db
+        .update(users)
+        .set({ passwordHash })
+        .where(and(eq(users.id, userRow.id), isNull(users.passwordHash)))
+        .returning();
+      if (updated[0]) {
+        userRow = updated[0];
+      } else {
+        const [fresh] = await this.db.select().from(users).where(eq(users.id, userRow.id)).limit(1);
+        if (!fresh?.passwordHash || !(await bcrypt.compare(password, fresh.passwordHash))) {
+          throw new InvalidCredentialsError();
+        }
+        userRow = fresh;
+      }
+    } else if (!(await bcrypt.compare(password, userRow.passwordHash))) {
+      throw new InvalidCredentialsError();
     }
 
     const token = `sess_${randomBytes(24).toString("base64url")}`;

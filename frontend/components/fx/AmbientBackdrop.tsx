@@ -28,13 +28,8 @@ function DoodleMarks() {
         stroke="#67e8f9"
         strokeWidth="2.6"
       />
-      {/* Right dotted trail */}
-      <path
-        d="M1250 520c30-26 62 18 92-10"
-        stroke="#fde68a"
-        strokeWidth="2.6"
-        strokeDasharray="2 12"
-      />
+      {/* Right wavy trail */}
+      <path d="M1250 520c30-26 62 18 92-10" stroke="#fde68a" strokeWidth="2.6" />
       {/* Bottom-left star */}
       <path
         d="M118 812l6 14 15 2-11 10 3 15-13-8-14 8 3-15-11-10 15-2 7-14Z"

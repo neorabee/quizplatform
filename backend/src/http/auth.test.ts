@@ -43,17 +43,21 @@ describe("REST API: /auth", () => {
     await app.close();
   });
 
-  async function login(username: string, guestOwnerKey?: string) {
+  async function login(username: string, guestOwnerKey?: string, password = "quizpass123") {
     const res = await app.inject({
       method: "POST",
       url: "/auth/login",
-      payload: { username, ...(guestOwnerKey ? { guestOwnerKey } : {}) },
+      payload: {
+        username,
+        password,
+        ...(guestOwnerKey ? { guestOwnerKey } : {}),
+      },
     });
     expect(res.statusCode).toBe(200);
     return res.json() as LoginResponse;
   }
 
-  it("signs in with a username only, reuses the account, and returns /auth/me", async () => {
+  it("signs in with username and password, reuses the account, and returns /auth/me", async () => {
     const first = await login("Quiz Wizard");
     expect(first.token).toMatch(/^sess_/);
     expect(first.user.username).toBe("Quiz Wizard");
@@ -84,11 +88,11 @@ describe("REST API: /auth", () => {
     expect(badToken.json().code).toBe("invalid_session");
   });
 
-  it("rejects invalid usernames", async () => {
+  it("rejects invalid usernames and weak passwords", async () => {
     const tooShort = await app.inject({
       method: "POST",
       url: "/auth/login",
-      payload: { username: "x" },
+      payload: { username: "x", password: "quizpass123" },
     });
     expect(tooShort.statusCode).toBe(400);
     expect(tooShort.json().code).toBe("invalid_payload");
@@ -96,9 +100,37 @@ describe("REST API: /auth", () => {
     const badChars = await app.inject({
       method: "POST",
       url: "/auth/login",
-      payload: { username: "bad<script>" },
+      payload: { username: "bad<script>", password: "quizpass123" },
     });
     expect(badChars.statusCode).toBe(400);
+
+    const noPassword = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: "NoPass" },
+    });
+    expect(noPassword.statusCode).toBe(400);
+
+    const shortPassword = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: "ShortPass", password: "123" },
+    });
+    expect(shortPassword.statusCode).toBe(400);
+  });
+
+  it("rejects the wrong password for an existing account", async () => {
+    const first = await login("Password Owner", undefined, "correct-horse-1");
+    const wrong = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: "password owner", password: "wrong-password" },
+    });
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json().code).toBe("invalid_credentials");
+
+    const right = await login("PASSWORD OWNER", undefined, "correct-horse-1");
+    expect(right.user.id).toBe(first.user.id);
   });
 
   it("scopes quiz CRUD to the bearer session and ignores client-supplied ownerKey", async () => {

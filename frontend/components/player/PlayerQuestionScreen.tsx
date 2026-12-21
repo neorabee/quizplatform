@@ -68,11 +68,11 @@ function PlayerQuestionBody({
       }
       if (ack.reason === "duplicate") return;
       if (ack.reason === "late" || ack.reason === "invalid_phase") {
-        setAckMessage("Too slow — this one just closed!");
+        setAckMessage("Too slow - this one just closed!");
       } else if (ack.reason === "spectator") {
         setAckMessage("Spectators can't answer this one.");
       } else if (ack.reason === "not_in_room") {
-        setAckMessage("Your seat slipped — hold tight while we reconnect.");
+        setAckMessage("Your seat slipped - hold tight while we reconnect.");
       } else {
         setAckMessage("That tap didn't lock in. Hang tight!");
       }
@@ -94,7 +94,7 @@ function PlayerQuestionBody({
       try {
         navigator.vibrate(30);
       } catch {
-        // Haptics can be blocked by browser policies — ignore
+        // Haptics can be blocked by browser policies - ignore
       }
     }
     getSocketClient().emit(SOCKET_EVENTS.ANSWER_SUBMIT, {
@@ -222,7 +222,7 @@ function PlayerQuestionBody({
                   Locked in! Waiting…
                 </p>
                 <p className="mt-1 text-sm font-bold text-[#10291c]/75">
-                  Fingers crossed — the reveal is coming.
+                  Fingers crossed - the reveal is coming.
                 </p>
               </div>
             </motion.div>
@@ -238,9 +238,9 @@ function PlayerQuestionBody({
                 <p className="font-display text-base font-bold text-[#fff4dc]/85">
                   {connected
                     ? multiPicked.length > 0
-                      ? `${multiPicked.length} pick${multiPicked.length === 1 ? "" : "s"} ready — no changing after you lock it.`
+                      ? `${multiPicked.length} pick${multiPicked.length === 1 ? "" : "s"} ready - no changing after you lock it.`
                       : "Tap every right answer, then lock it in."
-                    : "Reconnecting — hang tight before you tap!"}
+                    : "Reconnecting - hang tight before you tap!"}
                 </p>
                 <span className="paper-card rotate-1 px-2.5 py-1 font-mono text-xs font-bold">
                   {multiPicked.length} picked
@@ -275,15 +275,15 @@ function PlayerQuestionBody({
             >
               <p
                 className={cn(
-                  "rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-dashed px-4 py-3 text-center font-display text-base font-bold",
+                  "rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-solid px-4 py-3 text-center font-display text-base font-bold",
                   !connected
                     ? "border-[#fde047]/70 bg-[#fde047]/15 text-[#fde047]"
                     : "border-[#fff4dc]/35 text-[#fff4dc]/80",
                 )}
               >
                 {connected
-                  ? "Tap an answer — it locks the second you do."
-                  : "Reconnecting — hang tight before you tap!"}
+                  ? "Tap an answer - it locks the second you do."
+                  : "Reconnecting - hang tight before you tap!"}
               </p>
               {ackMessage ? (
                 <p

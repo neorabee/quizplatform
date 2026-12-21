@@ -63,7 +63,7 @@ export class RoomOwnerLock {
           }
         })
         .catch(() => {
-          // Transient Redis error — try again on the next beat
+          // Transient Redis error - try again on the next beat
         });
     }, this.heartbeatMs);
     timer.unref?.();

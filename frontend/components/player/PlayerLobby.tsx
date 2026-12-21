@@ -12,11 +12,11 @@ import { cn } from "@/lib/cn";
 import { useReducedMotionPreference } from "@/lib/motion";
 
 const LOBBY_TIPS = [
-  "Keep your thumb loose — answers lock the second you tap.",
+  "Keep your thumb loose - answers lock the second you tap.",
   "Faster fingers stack more points. Up to 1000 a pop.",
   "Three in a row starts a streak bonus. Don't blink.",
-  "Got a friend with a phone? Wave them over — the room's still open.",
-  "Wrong answer? Shake it off — the next one's yours.",
+  "Got a friend with a phone? Wave them over - the room's still open.",
+  "Wrong answer? Shake it off - the next one's yours.",
 ];
 
 export function PlayerLobby({
@@ -138,7 +138,7 @@ export function PlayerLobby({
             role="status"
             className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
           >
-            Signal dipped — hanging tight until you&apos;re back in.
+            Signal dipped - hanging tight until you&apos;re back in.
           </div>
         ) : null}
       </section>

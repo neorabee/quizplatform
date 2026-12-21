@@ -38,7 +38,7 @@ export function setHostToken(code: string, token: string): void {
   try {
     window.localStorage.setItem(hostTokenKey(code), token);
   } catch {
-    // Storage quota or private mode — ignore gracefully
+    // Storage quota or private mode - ignore gracefully
   }
 }
 

@@ -45,7 +45,7 @@ async function createRoomForJoin(): Promise<{ code: string; close: () => void }>
   return { code: ack.code, close: () => socket.disconnect() };
 }
 
-test.describe("Phase 7 — accessibility & reduced motion", () => {
+test.describe("Phase 7 - accessibility & reduced motion", () => {
   test("landing works with reduced motion and full keyboard PIN entry", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const pageErrors: string[] = [];

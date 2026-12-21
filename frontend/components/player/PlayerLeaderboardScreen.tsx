@@ -89,14 +89,14 @@ export function PlayerLeaderboardScreen() {
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-1.5 rounded-[1.4rem_1.9rem_1.6rem_2.1rem/1.8rem_1.4rem_2.1rem_1.6rem] border-2 border-dashed border-white/25"
+            className="pointer-events-none absolute inset-1.5 rounded-[1.4rem_1.9rem_1.6rem_2.1rem/1.8rem_1.4rem_2.1rem_1.6rem] border-2 border-solid border-white/25"
           />
           <div className="relative min-w-0">
             <p className="font-display text-2xl leading-tight font-extrabold md:text-3xl">
               {delta > 0
                 ? `Up ${delta} ${delta === 1 ? "spot" : "spots"}!`
                 : delta < 0
-                  ? `Down ${Math.abs(delta)} — bounce back!`
+                  ? `Down ${Math.abs(delta)} - bounce back!`
                   : youRank === 1
                     ? "Still wearing the crown!"
                     : `Holding steady at #${youRank}`}
@@ -125,7 +125,7 @@ export function PlayerLeaderboardScreen() {
 
       <section className="mt-5 flex-1 space-y-3.5">
         {topShown.length === 0 ? (
-          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-dashed border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
+          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-solid border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
             Waiting for the leaderboard to load…
           </div>
         ) : (

@@ -11,10 +11,10 @@ import { cn } from "@/lib/cn";
 import { useReducedMotionPreference } from "@/lib/motion";
 
 const WATCH_TIPS = [
-  "No buzzer for you — sit back and enjoy the panic.",
+  "No buzzer for you - sit back and enjoy the panic.",
   "Watch the live bars fill up as answers roll in.",
   "Someone always picks the funniest wrong answer. Find them.",
-  "The leaderboard flips fast — keep one eye on the crown.",
+  "The leaderboard flips fast - keep one eye on the crown.",
   "Rooting for chaos is a valid spectator strategy.",
 ];
 
@@ -90,7 +90,7 @@ export function SpectatorLobby({
         </h1>
         <p className="mt-3 font-display text-lg font-extrabold text-[#fde047]">{quizTitle}</p>
         <p className="mt-2 max-w-sm font-sans text-base font-bold text-[#fff4dc]/90">
-          You&apos;ll see every question, the live answer bars, and the leaderboard shuffle — just
+          You&apos;ll see every question, the live answer bars, and the leaderboard shuffle - just
           no buzzer in your hand.
         </p>
 
@@ -134,7 +134,7 @@ export function SpectatorLobby({
             role="status"
             className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
           >
-            Signal dipped — reconnecting your front-row seat.
+            Signal dipped - reconnecting your front-row seat.
           </div>
         ) : null}
       </section>

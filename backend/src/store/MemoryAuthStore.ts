@@ -1,13 +1,15 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import bcrypt from "bcryptjs";
 import type { AuthUser } from "@quizblast/shared";
-import type { AuthSession, AuthStore } from "./AuthStore.js";
+import { InvalidCredentialsError, type AuthSession, type AuthStore } from "./AuthStore.js";
 
 export class MemoryAuthStore implements AuthStore {
   private usersById = new Map<string, AuthUser>();
   private userIdsByName = new Map<string, string>();
+  private passwordHashes = new Map<string, string>();
   private sessions = new Map<string, string>();
 
-  async signIn(username: string): Promise<AuthSession> {
+  async signIn(username: string, password: string): Promise<AuthSession> {
     const display = username.trim();
     const key = display.toLowerCase();
     let userId = this.userIdsByName.get(key);
@@ -22,6 +24,14 @@ export class MemoryAuthStore implements AuthStore {
       };
       this.usersById.set(userId, user);
       this.userIdsByName.set(key, userId);
+      this.passwordHashes.set(userId, await bcrypt.hash(password, 10));
+    } else {
+      const existingHash = this.passwordHashes.get(user.id);
+      if (!existingHash) {
+        this.passwordHashes.set(user.id, await bcrypt.hash(password, 10));
+      } else if (!(await bcrypt.compare(password, existingHash))) {
+        throw new InvalidCredentialsError();
+      }
     }
 
     const token = `sess_${randomBytes(24).toString("base64url")}`;

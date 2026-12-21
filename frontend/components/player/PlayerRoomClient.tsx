@@ -91,7 +91,7 @@ export function PlayerRoomClient({ code }: { code: string }) {
             You got yeeted!
           </h1>
           <p className="mt-2 font-sans font-bold text-[#24143f]/80">
-            The host booted you from the room. Shake it off — there&apos;s always the next quiz.
+            The host booted you from the room. Shake it off - there&apos;s always the next quiz.
           </p>
           <div className="mt-6 flex justify-center">
             <Button
@@ -219,7 +219,7 @@ function ReconnectOverlay() {
       className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-3 text-center font-display text-sm font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]"
     >
       <ShieldAlert className="h-5 w-5 shrink-0" strokeWidth={2.75} />
-      Connection dipped — reconnecting your seat…
+      Connection dipped - reconnecting your seat…
     </motion.div>
   );
 }

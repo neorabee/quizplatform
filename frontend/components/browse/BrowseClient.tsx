@@ -245,7 +245,7 @@ export function BrowseClient() {
                           </Link>
                         ) : (
                           <Button variant="paper" size="md" disabled className="w-full">
-                            Locked — can&apos;t join yet
+                            Locked - can&apos;t join yet
                           </Button>
                         )}
                       </div>

@@ -71,13 +71,7 @@ export function ArrowScribble({
 }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 90 60" className={cn("h-12 w-16", className)} fill="none">
-      <path
-        d="M6 8c24 2 48 16 62 42"
-        stroke={color}
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeDasharray="1 11"
-      />
+      <path d="M6 8c24 2 48 16 62 42" stroke={color} strokeWidth="4" strokeLinecap="round" />
       <path
         d="M52 42l16 10 8-18"
         stroke={color}

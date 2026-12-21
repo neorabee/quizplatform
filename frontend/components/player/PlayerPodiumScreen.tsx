@@ -82,7 +82,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
     myRank === 1
       ? "You took the crown!"
       : myRank === 2 || myRank === 3
-        ? `Podium finish — #${myRank}!`
+        ? `Podium finish - #${myRank}!`
         : myRank > 0
           ? `You finished #${myRank}`
           : "That's a wrap!";

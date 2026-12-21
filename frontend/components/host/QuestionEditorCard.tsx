@@ -133,7 +133,7 @@ export function QuestionEditorCard({
     sortedCorrect
       .map((idx) => OPTION_STYLES[idx % 4]?.letter ?? "A")
       .filter(Boolean)
-      .join(" + ") || "—";
+      .join(" + ") || "-";
 
   const setOption = (optIdx: number, value: string) => {
     const next = question.options.map((opt, i) => (i === optIdx ? value : opt));
@@ -213,7 +213,7 @@ export function QuestionEditorCard({
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
-      setUploadError("That picture's over 4MB — shrink it a bit?");
+      setUploadError("That picture's over 4MB - shrink it a bit?");
       return;
     }
     setUploading(true);
@@ -334,7 +334,7 @@ export function QuestionEditorCard({
             onChange={(e) => onChange({ text: e.target.value })}
             placeholder={
               isTrueFalse
-                ? "State a bold claim — true or false?"
+                ? "State a bold claim - true or false?"
                 : "Ask something that splits the room…"
             }
             className={cn(
@@ -348,7 +348,7 @@ export function QuestionEditorCard({
         </div>
 
         {isImage ? (
-          <div className="mt-4 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-2 border-dashed border-[#7dd3fc]/45 bg-[#0c2a44]/45 p-3.5">
+          <div className="mt-4 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-2 border-solid border-[#7dd3fc]/45 bg-[#0c2a44]/45 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor={`image-upload-${question.id}`}
@@ -410,7 +410,7 @@ export function QuestionEditorCard({
                 )}
               >
                 {imageBroken
-                  ? "That image couldn't load — try uploading it again."
+                  ? "That image couldn't load - try uploading it again."
                   : uploadError
                     ? uploadError
                     : highlightEmpty && !question.imageUrl
@@ -431,7 +431,7 @@ export function QuestionEditorCard({
                 ? "Tap a side to mark the right answer"
                 : isMulti
                   ? "Tap all the right answers"
-                  : "Answer slots — tap a shape to mark the right one"}
+                  : "Answer slots - tap a shape to mark the right one"}
             </p>
             <Badge tone="lime" tilt={1}>
               <Check className="h-3.5 w-3.5" strokeWidth={3} />
@@ -520,7 +520,7 @@ export function QuestionEditorCard({
           ) : null}
         </div>
 
-        <div className="mt-5 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-2 border-dashed border-[#fde047]/45 bg-[#3d2a10]/45 p-3.5 sm:p-4">
+        <div className="mt-5 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-2 border-solid border-[#fde047]/45 bg-[#3d2a10]/45 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor={`timer-${question.id}`}

@@ -116,7 +116,7 @@ export function QuizLibrary() {
       await deleteQuiz(quiz.id, getOwnerKey());
       setQuizzes((prev) => prev.filter((q) => q.id !== quiz.id));
       setConfirmDeleteId(null);
-      setSuccess(`Poof — "${quiz.title}" is gone.`);
+      setSuccess(`Poof - "${quiz.title}" is gone.`);
       sound.play("wrong", 0.35);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't delete that quiz.");

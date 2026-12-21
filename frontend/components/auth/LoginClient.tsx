@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, UserRound } from "lucide-react";
-import { UsernameSchema } from "@quizblast/shared";
+import { LoginRequestSchema, MAX_PASSWORD_LENGTH } from "@quizblast/shared";
 import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { Badge } from "@/components/ui/Badge";
@@ -28,7 +28,10 @@ export function LoginClient() {
   const { user, checking, signIn, signOut } = useAuth();
 
   const [username, setUsername] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -39,22 +42,27 @@ export function LoginClient() {
     event.preventDefault();
     if (submitting) return;
 
-    const parsed = UsernameSchema.safeParse(username);
+    const parsed = LoginRequestSchema.safeParse({ username, password });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Pick a username first.");
+      const issues = parsed.error.issues;
+      setUsernameError(issues.find((issue) => issue.path[0] === "username")?.message ?? null);
+      setPasswordError(issues.find((issue) => issue.path[0] === "password")?.message ?? null);
+      setFormError(null);
       setErrorKey((k) => k + 1);
       sound.play("wrong", 0.45);
       return;
     }
 
     setSubmitting(true);
-    setError(null);
+    setUsernameError(null);
+    setPasswordError(null);
+    setFormError(null);
     try {
-      await signIn(parsed.data);
+      await signIn(parsed.data.username, parsed.data.password);
       sound.play("join-pop", 0.6);
       router.replace(nextTarget);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't sign in right now. Try again?");
+      setFormError(err instanceof Error ? err.message : "Couldn't sign in right now. Try again?");
       setErrorKey((k) => k + 1);
       sound.play("wrong", 0.45);
     } finally {
@@ -87,7 +95,7 @@ export function LoginClient() {
         </Link>
         <Badge tone="sun" tilt={2}>
           <Sparkle className="h-4 w-4" color="#ff4d9d" />
-          One-Tap Identity
+          Player Account
         </Badge>
       </header>
 
@@ -123,7 +131,7 @@ export function LoginClient() {
               You&apos;re in as <span className="break-words text-[#7e22ce]">{user.username}</span>
             </h1>
             <p className="mt-3 font-sans text-base font-bold text-[#24143f]/80">
-              Your quizzes and hosted game history are tied to this name on this device.
+              Your quizzes and hosted game history are tied to this account.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link href="/host/library">
@@ -165,8 +173,7 @@ export function LoginClient() {
               </h1>
               <Squiggle className="mx-auto mt-2 h-2.5 w-36" color="#ff4d9d" />
               <p className="mx-auto mt-3 max-w-sm font-sans text-base font-bold text-[#24143f]/80">
-                Pick a username and we&apos;ll remember which quizzes and hosted games are yours. No
-                password, no verification — for now.
+                Choose a username and password so your quizzes and hosted games stay yours.
               </p>
             </div>
 
@@ -176,20 +183,51 @@ export function LoginClient() {
                 value={username}
                 onChange={(event) => {
                   setUsername(event.target.value);
-                  if (error) setError(null);
+                  if (usernameError) setUsernameError(null);
+                  if (formError) setFormError(null);
                 }}
                 placeholder="e.g. QuizWizard"
                 autoComplete="username"
                 autoFocus
                 maxLength={24}
-                error={error ?? undefined}
+                error={usernameError ?? undefined}
                 shakeKey={errorKey}
                 disabled={submitting}
                 aria-describedby="username-hint"
               />
               <p id="username-hint" className="font-sans text-sm font-semibold text-[#24143f]/70">
-                2–24 characters. Letters, numbers, spaces, dots, dashes or underscores.
+                2 to 24 characters. Letters, numbers, spaces, dots, dashes or underscores.
               </p>
+
+              <Input
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (passwordError) setPasswordError(null);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="At least 6 characters"
+                autoComplete="current-password"
+                maxLength={MAX_PASSWORD_LENGTH}
+                error={passwordError ?? undefined}
+                shakeKey={errorKey}
+                disabled={submitting}
+                aria-describedby="password-hint"
+              />
+              <p id="password-hint" className="font-sans text-sm font-semibold text-[#24143f]/70">
+                6 to {MAX_PASSWORD_LENGTH} characters. New username? This sets your password.
+              </p>
+
+              {formError ? (
+                <p
+                  role="alert"
+                  className="rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.35)]"
+                >
+                  {formError}
+                </p>
+              ) : null}
 
               <div className="pt-2">
                 <Button

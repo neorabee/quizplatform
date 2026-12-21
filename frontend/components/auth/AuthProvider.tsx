@@ -24,7 +24,7 @@ import { getOwnerKey } from "@/lib/owner";
 interface AuthContextValue {
   user: AuthUser | null;
   checking: boolean;
-  signIn: (username: string) => Promise<AuthUser>;
+  signIn: (username: string, password: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
 }
 
@@ -70,8 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (username: string) => {
-    const session = await apiLogin(username, getOwnerKey());
+  const signIn = useCallback(async (username: string, password: string) => {
+    const session = await apiLogin(username, password, getOwnerKey());
     saveStoredAuth(session);
     setUser(session.user);
     return session.user;

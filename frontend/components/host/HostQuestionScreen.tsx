@@ -299,7 +299,7 @@ function HostQuestionBody({
               return (
                 <li
                   key={player.id}
-                  title={`${player.name} — ${answered ? "locked in" : "still thinking"}`}
+                  title={`${player.name} - ${answered ? "locked in" : "still thinking"}`}
                 >
                   <div className="flex flex-col items-center gap-1">
                     <div className="relative flex h-[52px] w-[52px] items-center justify-center">

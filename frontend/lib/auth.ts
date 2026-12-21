@@ -51,7 +51,7 @@ export function saveStoredAuth(auth: StoredAuth): void {
   try {
     window.localStorage.setItem(AUTH_STORAGE, JSON.stringify(auth));
   } catch {
-    // Storage quota or private mode — session still lives in React state.
+    // Storage quota or private mode - session still lives in React state.
   }
   emitAuthChange();
 }

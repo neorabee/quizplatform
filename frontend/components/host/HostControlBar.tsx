@@ -255,11 +255,11 @@ export function HostControlBar() {
                 </button>
               </div>
               <p className="mt-1 font-sans text-sm font-bold text-[#fff4dc]/80">
-                Kick someone out — they&apos;ll get a friendly goodbye screen.
+                Kick someone out - they&apos;ll get a friendly goodbye screen.
               </p>
 
               {players.length === 0 ? (
-                <p className="mt-4 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-dashed border-[#fff4dc]/30 p-4 text-center font-display font-bold text-[#fff4dc]/75">
+                <p className="mt-4 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-solid border-[#fff4dc]/30 p-4 text-center font-display font-bold text-[#fff4dc]/75">
                   Nobody in the room yet.
                 </p>
               ) : (

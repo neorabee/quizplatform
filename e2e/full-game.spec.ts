@@ -94,7 +94,7 @@ function spawnBots(
   );
 }
 
-test.describe("Phase 6 — full game loop", () => {
+test.describe("Phase 6 - full game loop", () => {
   test("host + 2 browser players + 5 bots play start to podium with synced countdown", async ({
     page: hostPage,
     browser,

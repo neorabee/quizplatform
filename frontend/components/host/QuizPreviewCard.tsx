@@ -64,11 +64,11 @@ export function QuizPreviewCard({
   const statusCopy =
     picked.length > 0
       ? isMulti
-        ? `Locked in ${picked.length} pick${picked.length === 1 ? "" : "s"} — hit Lock It In.`
+        ? `Locked in ${picked.length} pick${picked.length === 1 ? "" : "s"} - hit Lock It In.`
         : "Locked in! Waiting for the host…"
       : isMulti
-        ? "Tap every right answer — then Lock It In."
-        : "Tap an answer — this is what players see.";
+        ? "Tap every right answer - then Lock It In."
+        : "Tap an answer - this is what players see.";
 
   return (
     <div className="space-y-3.5">
@@ -104,13 +104,13 @@ export function QuizPreviewCard({
 
       <div className="relative rotate-[-0.6deg] rounded-[2rem_2.4rem_2.1rem_2.6rem/2.3rem_2rem_2.6rem_2.2rem] border-[2.5px] border-[#fff4dc] bg-[#24143f] p-2.5 shadow-[0_8px_0_rgba(10,4,22,0.42)]">
         <span aria-hidden="true" className="tape -top-2.5 left-1/2 -ml-8 !w-16 !bg-[#fde047]/85" />
-        <div className="overflow-hidden rounded-[1.6rem_2rem_1.7rem_2.2rem/2rem_1.6rem_2.2rem_1.8rem] border-2 border-dashed border-white/20 bg-[radial-gradient(95%_70%_at_50%_0%,#4c1d95_0%,#24143f_52%,#120c2a_100%)]">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-white/20 bg-[linear-gradient(120deg,#6d28d9_0%,#be185d_100%)] px-3.5 py-2.5 text-white">
+        <div className="overflow-hidden rounded-[1.6rem_2rem_1.7rem_2.2rem/2rem_1.6rem_2.2rem_1.8rem] border-2 border-solid border-white/20 bg-[radial-gradient(95%_70%_at_50%_0%,#4c1d95_0%,#24143f_52%,#120c2a_100%)]">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-solid border-white/20 bg-[linear-gradient(120deg,#6d28d9_0%,#be185d_100%)] px-3.5 py-2.5 text-white">
             <span className="truncate font-display text-lg font-extrabold">
               {title.trim() || "Untitled Quiz"}
             </span>
             <span className="paper-card shrink-0 rotate-2 px-2 py-0.5 font-mono text-[10px] font-bold">
-              {question ? TYPE_TAGS[question.type] : "LIVE MOCK"}
+              {question ? TYPE_TAGS[question.type] : "LIVE PREVIEW"}
             </span>
           </div>
 
@@ -131,7 +131,7 @@ export function QuizPreviewCard({
                 />
               </div>
             ) : isImage ? (
-              <div className="rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-dashed border-[#fff4dc]/35 p-3 text-center font-display text-sm font-bold text-[#fff4dc]/75">
+              <div className="rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-solid border-[#fff4dc]/35 p-3 text-center font-display text-sm font-bold text-[#fff4dc]/75">
                 Upload an image to see it flip in here.
               </div>
             ) : null}
@@ -168,7 +168,7 @@ export function QuizPreviewCard({
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t-2 border-dashed border-white/20 pt-2.5 font-display text-xs font-bold text-[#fff4dc]/85">
+            <div className="flex items-center justify-between gap-2 border-t-2 border-solid border-white/20 pt-2.5 font-display text-xs font-bold text-[#fff4dc]/85">
               <span>{statusCopy}</span>
               <Check className="h-4 w-4 shrink-0 text-[#6ee7b7]" strokeWidth={3.2} />
             </div>

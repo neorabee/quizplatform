@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LoginClient } from "@/components/auth/LoginClient";
 
 export const metadata: Metadata = {
-  title: "Sign In — QuizBlast",
+  title: "Sign In - QuizBlast",
   description: "Pick a username to track your quizzes and hosted game history.",
 };
 

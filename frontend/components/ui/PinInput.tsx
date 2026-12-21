@@ -136,12 +136,7 @@ export function PinInput({
         return (
           <div key={idx} className={cn("flex items-center", idx === 2 && "mr-1.5 sm:mr-4")}>
             <motion.div
-              key={`${idx}-${digit}`}
-              initial={
-                hasDigit && !reduced
-                  ? { scale: 1.22, y: -8, rotate: idx % 2 === 0 ? -4 : 4 }
-                  : false
-              }
+              initial={false}
               animate={{ scale: 1, y: 0, rotate: 0 }}
               transition={SPRING_BOUNCY}
               className={cn(!reduced && SLOT_TILTS[idx % SLOT_TILTS.length])}

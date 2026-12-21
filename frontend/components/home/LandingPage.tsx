@@ -257,7 +257,7 @@ export function LandingPage() {
                   className="tape -top-3 left-4 !h-4 !w-12 !bg-[#7dd3fc]/80"
                 />
                 <span className="text-[1.35rem] leading-none">✏️</span>
-                Tip: type or paste all 6 digits — it fires automatically.
+                Tip: type or paste all 6 digits - it fires automatically.
               </div>
             )}
           </div>

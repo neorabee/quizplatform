@@ -27,7 +27,7 @@ const NUMBER_STYLES: Record<
     glow: "rgba(255, 77, 157, 0.45)",
     color: "#ff86c8",
     drone: "#ff4d9d",
-    caption: "Eyes up — here comes the question!",
+    caption: "Eyes up - here comes the question!",
   },
   2: {
     glow: "rgba(56, 189, 248, 0.45)",
@@ -182,7 +182,7 @@ export function CountdownScreen({
         </div>
       ) : (
         <p className="mt-5 max-w-xs font-display text-base font-bold text-[#fff4dc]/75">
-          Keep your thumb ready — answer buttons pop up in a blink.
+          Keep your thumb ready - answer buttons pop up in a blink.
         </p>
       )}
 

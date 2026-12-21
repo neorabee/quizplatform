@@ -239,7 +239,7 @@ export function HostPodiumScreen() {
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-2.5 top-2.5 bottom-0 rounded-t-[1.1rem_1.4rem_0.3rem_0.3rem] border-2 border-dashed border-[#2b1947]/20"
+                    className="pointer-events-none absolute inset-x-2.5 top-2.5 bottom-0 rounded-t-[1.1rem_1.4rem_0.3rem_0.3rem] border-2 border-solid border-[#2b1947]/20"
                   />
                   <div className="relative flex items-center justify-center gap-1.5">
                     <LottieSlot name={style.medal} size={42} label={`${place} place medal`} />

@@ -48,7 +48,7 @@ export function HostRoomClient({ code }: { code: string }) {
   if (hostToken === null || (rejoin.status === "error" && phase === null)) {
     const message =
       hostToken === null
-        ? "No host key found on this device. Head back to your vault and hit Host This again."
+        ? "Host session not found on this device. Head back to your vault and hit Host This again."
         : (rejoin.error ?? "Couldn't connect to that room.");
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-[#fff7e8]">
@@ -118,7 +118,7 @@ function HostReconnectBanner() {
       className="fixed top-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]"
     >
       <ShieldAlert className="h-5 w-5" strokeWidth={2.75} />
-      Connection wobble — reconnecting the room…
+      Connection wobble - reconnecting the room…
     </motion.div>
   );
 }

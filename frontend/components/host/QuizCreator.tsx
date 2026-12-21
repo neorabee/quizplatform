@@ -330,7 +330,7 @@ export function QuizCreator() {
         if (path[2] === "text") {
           message = `Question ${qNum}: write the question before launching.`;
         } else if (path[2] === "options" && typeof path[3] === "number") {
-          message = `Question ${qNum}: answer slot ${path[3] + 1} is empty — fill it or remove it.`;
+          message = `Question ${qNum}: answer slot ${path[3] + 1} is empty - fill it or remove it.`;
         } else if (path[2] === "imageUrl") {
           message = `Question ${qNum}: upload an image for this picture round.`;
         } else if (path[2] === "correct") {
@@ -595,7 +595,7 @@ export function QuizCreator() {
                   variant="lime"
                   size="lg"
                   onClick={addQuestion}
-                  className="w-full border-dashed"
+                  className="w-full border-solid"
                 >
                   <Plus className="h-6 w-6" strokeWidth={3} />
                   Add Another Question

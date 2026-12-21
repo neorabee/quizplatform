@@ -107,7 +107,7 @@ export function Avatar({
       />
       {!connected ? (
         <span
-          title="Offline — reconnecting"
+          title="Offline - reconnecting"
           className="absolute right-0.5 bottom-0.5 h-3 w-3 rounded-full border border-[#fff4dc] bg-[#ff4d6d]"
         />
       ) : null}

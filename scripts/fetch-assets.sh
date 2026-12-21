@@ -12,14 +12,14 @@ mkdir -p "${ASSETS_DIR}/lottie" "${ASSETS_DIR}/sfx" "${ASSETS_DIR}/music" "${ASS
 
 echo "Fetching verified Noto Emoji Animation Lottie assets..."
 
-# Verified HTTP 200: Google Noto Animated Emoji — Fire (U+1F525), CC BY 4.0
+# Verified HTTP 200: Google Noto Animated Emoji - Fire (U+1F525), CC BY 4.0
 curl -fsSL \
   "https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/lottie.json" \
   -o "${ASSETS_DIR}/lottie/fire-streak.json"
 echo "  [OK] lottie/fire-streak.json (Noto Emoji Animation 1f525, CC BY 4.0)"
 
 # ------------------------------------------------------------------------------
-# TODO: Manual downloads — place files in frontend/public/assets/ and log in CREDITS.md
+# TODO: Manual downloads - place files in frontend/public/assets/ and log in CREDITS.md
 # ------------------------------------------------------------------------------
 # Lottie animations (https://lottiefiles.com/featured-free-animations or https://iconscout.com/lottie-animations):
 #   TODO: lottie/confetti-burst.json    (search: "confetti burst")

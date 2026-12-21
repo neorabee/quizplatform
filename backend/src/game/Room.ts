@@ -437,7 +437,7 @@ export class Room {
   public handleHostDisconnect(socketId?: string): void {
     if (this.phase === "ENDED") return;
     if (socketId && this.hostSocketId && this.hostSocketId !== socketId) {
-      // Stale socket from a previous host tab — ignore
+      // Stale socket from a previous host tab - ignore
       return;
     }
 

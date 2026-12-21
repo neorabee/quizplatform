@@ -2,7 +2,7 @@
 
 This log records technical choices made whenever `project.md` leaves implementation details open.
 
-## Phase 0 — Scaffolding and Asset Manifest
+## Phase 0 - Scaffolding and Asset Manifest
 
 1. **Runtime & Workspace Tooling**
    - Standardized on Node.js 22 LTS (`>=20.9.0`) and `pnpm` workspaces (`frontend`, `backend`, `packages/*`) so Next.js 15+ App Router, Tailwind CSS v4, and Fastify v5 run cleanly.
@@ -19,7 +19,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Left all non-deterministic / portal-gated third-party assets (LottieFiles, Pixabay, Kenney, Mixkit, Haikei, Transparent Textures, unDraw) as explicit TODO entries with exact destination paths and source URLs per §6.1 and Phase 0 instructions.
    - Ignored downloaded asset payloads under `frontend/public/assets/*/*` in `.gitignore` (keeping `.gitkeep`) while ensuring all UI renders graceful CSS/SVG/silent fallbacks when files are absent.
 
-## Phase 1 — Design System and Base Components
+## Phase 1 - Design System and Base Components
 
 1. **Typography & Tailwind v4 Tokens**
    - Loaded `Lilita One` (display), `DM Sans` (UI/body), and `Space Mono` (PINs/timers/scores) via `next/font/google`, mapped to `--font-display`, `--font-sans`, and `--font-mono` inside Tailwind CSS v4 `@theme inline`.
@@ -32,7 +32,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - `LottieSlot` fetches `/assets/lottie/<name>.json` once into a module cache and falls back to a chunky Neo-brutalist sticker icon when a file is absent.
    - `lib/sound.ts` wraps Howler with first-gesture WebAudio unlock, `localStorage` mute state (`quizblast:muted`), and `onloaderror` silent caching so missing MP3 slots never throw or block gameplay.
 
-## Phase 2 — Shared Contracts and Pure Game Logic
+## Phase 2 - Shared Contracts and Pure Game Logic
 
 1. **Scoring Formula Interpretation (§7.4)**
    - Base speed points are doubled on the documented 500–1000 range: `Math.round(1000 * (1 - (responseMs / timeLimitMs) / 2))`, yielding 1000 at 0ms, 750 at 50% time, and 500 at the time limit. `responseMs` is clamped to `[0, timeLimitMs]`.
@@ -51,7 +51,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **`RoomStore` & `MemoryStore`**
    - Live game state is behind `RoomStore` with an in-memory `MemoryStore` implementation plus TTL garbage collection for ended rooms (15 min) and idle hostless/empty rooms (30 min).
 
-## Phase 3 — Realtime Server (Socket.IO) + HTTP API
+## Phase 3 - Realtime Server (Socket.IO) + HTTP API
 
 1. **Realtime Transport & Auth**
    - Socket.IO handlers live in `backend/src/socket.ts` attached to Fastify's HTTP server. Every incoming payload is validated with Zod from `@quizblast/shared`; malformed payloads are ignored/rejected.
@@ -71,7 +71,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Bot Simulator (`scripts/bots.ts`)**
    - Supports `pnpm bots -- --code <6-digits> --count <N>` to join a live room, and `pnpm bots -- --demo --count <N>` to create a demo 5-question quiz, host the room, drive transitions, and finish a full headless game with N bots.
 
-## Phase 4 — Host: Quiz Creator and Library
+## Phase 4 - Host: Quiz Creator and Library
 
 1. **Host Identity & Room Handoff**
    - Host identity uses a random `ownerKey` persisted in `localStorage` under `quizblast:ownerKey`. Host room tokens are stored under `quizblast:host:<code>`.
@@ -86,7 +86,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 3. **Shared Package Resolution in Next.js**
    - `frontend/next.config.ts` sets webpack `resolve.extensionAlias` mapping `.js` imports to `.ts`/`.tsx` so `transpilePackages: ["@quizblast/shared"]` resolves NodeNext-style `.js` relative imports inside the shared package during both dev and production builds.
 
-## Phase 5 — Join Flow and Lobby
+## Phase 5 - Join Flow and Lobby
 
 1. **Extra `game:podium` Event**
    - Added `game:podium` (carrying the same podium/leaderboard/stats payload as `game:ended`) to the shared events/schema and server broadcaster so clients can render the PODIUM phase before the host advances to ENDED. Rejoin snapshots during PODIUM also include the podium payload.
@@ -106,7 +106,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Playwright Setup for Browser QA**
    - Installed `@playwright/test` + Chromium and added `playwright.config.ts` (starts server + web dev servers) and `e2e/lobby.spec.ts`, verifying the full create → host → 2-player join → duplicate rename → refresh-rejoin flow.
 
-## Phase 6 — The Game Loop UI (Core Experience)
+## Phase 6 - The Game Loop UI (Core Experience)
 
 1. **Host Screens & Controls**
    - `HostGameScreens` maps room phases to dedicated screens: GSAP-driven 3-2-1-GO countdown with per-number color flips; projector-first question screen with word-stagger question slam, image flip-in, alternating tile slide-ins, synced `TimerBar`, last-5s `timer-loop` sfx, and live "who's locked in" avatar slots; result screen with drumroll → reveal, wrong-tile shrink/fade, correct-tile glow pulse, and spring `scaleY` distribution bars; leaderboard with Motion `layout`/`layoutId` reordering, NumberFlow score counters, arrow deltas, `rank-swap` sfx, and crown Lottie for #1; podium with GSAP sequence rising 3rd → 2nd → 1st, dropping avatars, medal Lotties, `confetti-cannon`/canvas-confetti bursts, `fanfare` sfx, text-shine winner name, and staggered rest-of-pack list.
@@ -124,7 +124,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Added `app/template.tsx` route transition (spring slide/fade + `transform`-only sun color wipe, disabled under reduced motion) and pointer parallax on `FloatingShapes` landing shapes.
    - Added `e2e/full-game.spec.ts`: 2-question UI-created quiz hosted in browser, 2 browser players + 5 Socket.IO bots, verifying synced countdown, locked-in state, correct/wrong results, streak ×2, leaderboard, podium, and ENDED flow.
 
-## Phase 7 — Robustness and MVP Hardening
+## Phase 7 - Robustness and MVP Hardening
 
 1. **Server Hardening Tests (`backend/src/hardening.test.ts`)**
    - Verified `MemoryStore` TTL GC (ended rooms expire after 15 min, idle hostless rooms after 30 min, active rooms survive) and that `Room.dispose()` cancels pending host auto-pause/abandon timers.
@@ -143,7 +143,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **MVP Checklist & Tag**
    - All 8 MVP items in `project.md` §1 are now verified and checked; `pnpm test` (43 tests) and `pnpm e2e` (7 Playwright tests, `workers: 1`) pass. Phase 7 commit tagged `mvp`.
 
-## Phase 8 — Brownie: Host Controls + Answered Indicators Polish
+## Phase 8 - Brownie: Host Controls + Answered Indicators Polish
 
 1. **Host Control Bar (`HostControlBar`)**
    - Fixed bottom-left control dock (`role="toolbar" aria-label="Host controls"`, `z-[70]` so it stays reachable above the paused overlay) shown on LOBBY, COUNTDOWN, QUESTION_ACTIVE, QUESTION_RESULT, and LEADERBOARD phases.
@@ -161,7 +161,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 4. **Verification**
    - Added `e2e/host-controls.spec.ts` covering lock/unlock (including landing rejection of a locked room), roster kick + "You got yeeted!" screen, pause/resume overlays on host and player, ending a game early with confirm, and skip question with cancel + confirm jumping to the next question.
 
-## Phase 9 — Brownie: More Question Formats
+## Phase 9 - Brownie: More Question Formats
 
 1. **Schemas & Draft Model**
    - `QuizQuestionInputSchema` now requires `imageUrl` for `type: "image"` questions, keeps `tf` at exactly 2 options, single-answer types at 1 correct index, and allows `multi` with 1+ correct indices (validated against option bounds).
@@ -184,7 +184,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Added `backend/src/http/uploads.test.ts` (PNG upload + static serving + content equality, unsupported MIME rejection, >4MB rejection).
    - Added `e2e/question-formats.spec.ts`: host creates TF + multi-select + image (with real UI upload) quiz, player joins, plays all three formats through to podium including `Lock It In`, correct streak, and loaded image (`naturalWidth > 0`) on both host and player.
 
-## Phase 10 — Brownie: Spectator Mode and Private/Public Rooms
+## Phase 10 - Brownie: Spectator Mode and Private/Public Rooms
 
 1. **Password Hashing & Room Settings**
    - Installed pure-JS `bcryptjs`; passwords are hashed with bcrypt (cost 10) in `socket.ts` on `room:create` and `host:settings` before ever reaching `Room`; plaintext is never stored on the Room or its settings. `Room.verifyPassword(password)` is now async `bcrypt.compare`.
@@ -213,7 +213,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Added `backend/src/publicRooms.test.ts`: asserts bcrypt hash prefix, no plaintext on Room/settings, join gating for missing/wrong password, password rotation + clearing, public listing toggling, and spectator counter/progress live distribution/oversized spectator answer rejection.
    - Added `e2e/spectator-browse.spec.ts`: private-by-default `/browse` check, public toggle + password set, browse card discovery, wrong vs correct password join, spectator join via role toggle, separate host counters, read-only spectator question, live distribution bar update while question stays active, result reveal, and spectator leaderboard.
 
-## Phase 11 — Brownie: History and Analytics
+## Phase 11 - Brownie: History and Analytics
 
 1. **Persistence Layer (`HistoryStore`)**
    - Added `backend/src/history/analytics.ts` with pure `buildGameSummary` / `computeGameAnalytics` functions: per-player rank/score/correct count/accuracy/average response time (submitted answers only)/answered count; hardest questions sorted by accuracy ascending then slower average response; game-level average accuracy, average response time, winner, question count.
@@ -226,7 +226,7 @@ This log records technical choices made whenever `project.md` leaves implementat
 
 3. **`/history` Web Experience + Recharts**
    - Installed `recharts`. `HistoryClient` has `Hosted Games` and `Games You Played` tabs:
-     - Hosted Games: animated past-game cards, stat summary cards (players, avg accuracy, avg response time, questions), two Recharts `BarChart`s styled with thick ink strokes/fills and flat palette colors (`Final Scores` and `Hardest Questions — Accuracy`), ordered hardest-question list with prompts/accuracies/avg response, and a per-player stats table with DiceBear avatars.
+     - Hosted Games: animated past-game cards, stat summary cards (players, avg accuracy, avg response time, questions), two Recharts `BarChart`s styled with thick ink strokes/fills and flat palette colors (`Final Scores` and `Hardest Questions - Accuracy`), ordered hardest-question list with prompts/accuracies/avg response, and a per-player stats table with DiceBear avatars.
      - Games You Played: `lib/playedGames.ts` stores finished games in `localStorage` (`quizblast:playedGames`, deduped by `playerId`) via `PlayerPodiumScreen` when the game reaches PODIUM/ENDED, then enriches each entry from `/history/player/:playerId` with placement, accuracy, average response time, correct/total, and hardest question; graceful local fallback message when a server record is gone.
    - Added entry points from Landing, Host Library, Host Podium ENDED footer, and Player Podium ENDED footer.
 
@@ -234,7 +234,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Added `backend/src/history.test.ts`: full 2-question game flow with answered + unanswered questions, verifies persisted summary, ownership guards, hardest-question ordering, per-player accuracy/avg response, player history endpoint, and no duplicate persistence.
    - Added `e2e/history.spec.ts`: complete UI game where Sam gets Q1 right and Q2 wrong, host opens `/history` to see Recharts SVGs, 50% accuracy, hardest ordering (`What is 2 + 2?` 0% before Q1 100%), per-player table; player records the game and opens `View History` to see placement/accuracy/avg response/hardest question.
 
-## Phase 12 — Brownie: Redis + Docker
+## Phase 12 - Brownie: Redis + Docker
 
 1. **Room Serialization & `RedisStore`**
    - Added `Room.exportSerializableState()` / `Room.fromSerializableState(state, timers, onEvent)` capturing full game state (participants, answers map, phase timers, settings, password hash, results).
@@ -255,7 +255,7 @@ This log records technical choices made whenever `project.md` leaves implementat
    - Added `RedisStore.test.ts` and `RoomOwnerLock.test.ts` using an in-process `FakeRedis` (`RedisLike`): serialization roundtrip across two simulated instances, TTL set, public listing, GC expiry, corrupted payload handling, mutual exclusion, ownership transfer, heartbeat renewal/expiry and `onLost`.
    - **Limitation:** Docker, Redis server and PostgreSQL binaries are not present in this agent environment, so `docker compose up --build` and live two-replica verification could not be executed here. Compose YAML was parsed successfully, production builds + compiled server entrypoint were smoke-tested, and all unit/integration/e2e tests run against the in-memory/Postgres-interface fallbacks. Running `docker compose up --build` on a machine with Docker is the remaining manual check.
 
-## Post-MVP Redesign — Dark Illustrated Neon Playground
+## Post-MVP Redesign - Dark Illustrated Neon Playground
 
 This direction explicitly supersedes the Phase 1–12 neo-brutalist look described in `project.md` §5 (thick ink outlines, hard offset shadows, Lilita One display type). All application behaviour, routes, accessible labels/roles, and product copy remain unchanged.
 
@@ -314,7 +314,7 @@ This direction explicitly supersedes the Phase 1–12 neo-brutalist look describ
    - `docker-compose.yml`, `frontend/Dockerfile`, `.env.example`, and `README.md`: pass `NEXT_PUBLIC_PUBLIC_URL`, document LAN phone joining and troubleshooting, and note that Docker builds must be rebuilt with `docker compose up --build -d` after changing build-time `NEXT_PUBLIC_*` values.
    - Verified via Playwright: host opened on localhost gets a QR/join link on `http://192.168.1.73:3100`; a phone-sized player opens that LAN URL, joins, receives a question, and answers over LAN API/Socket.IO; CORS + Socket.IO handshake return LAN `Access-Control-Allow-Origin`. Unit tests cover origin detection + CORS helpers and all pass.
 
-## Directory Restructure — `frontend/` + `backend/`
+## Directory Restructure - `frontend/` + `backend/`
 
 1. **Layout**
    - Moved `apps/web/` → top-level `frontend/` and `apps/server/` → top-level `backend/`; removed the `apps/` directory. `packages/shared/`, root `e2e/`, `scripts/`, `img/`, and docs remain at the repo root.

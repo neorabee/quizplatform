@@ -42,7 +42,7 @@ async function joinFromLanding(browser: Browser, code: string, name: string) {
   return { context, page };
 }
 
-test.describe("Phase 8 — brownie host controls", () => {
+test.describe("Phase 8 - brownie host controls", () => {
   test("lock/unlock room, kick with confirm, pause/resume, and end game early", async ({
     page: hostPage,
     browser,

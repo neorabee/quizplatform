@@ -7,7 +7,7 @@ import {
   MeResponseSchema,
   type AuthUser,
 } from "@quizblast/shared";
-import type { AuthStore } from "../store/AuthStore.js";
+import { InvalidCredentialsError, type AuthStore } from "../store/AuthStore.js";
 import type { HistoryStore } from "../store/HistoryStore.js";
 import type { QuizStore } from "../store/QuizStore.js";
 
@@ -116,7 +116,7 @@ export async function registerAuthRoutes(
     }
 
     try {
-      const session = await authStore.signIn(parsed.data.username);
+      const session = await authStore.signIn(parsed.data.username, parsed.data.password);
       const guestOwnerKey = parsed.data.guestOwnerKey;
       // Only migrate anonymous guest data; never let a client ask to absorb
       // another account's `user_*` namespace by guessing its owner key.
@@ -129,6 +129,9 @@ export async function registerAuthRoutes(
       }
       return reply.send(LoginResponseSchema.parse({ token: session.token, user: session.user }));
     } catch (err) {
+      if (err instanceof InvalidCredentialsError) {
+        return reply.code(401).send({ code: err.code, message: err.message });
+      }
       request.log.error({ err }, "Failed to sign in");
       return reply.code(500).send({
         code: "auth_failed",

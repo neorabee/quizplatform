@@ -2,8 +2,8 @@
 
 QuizBlast has two deployable pieces:
 
-- **`frontend/`** — Next.js app. Deploy this to **Vercel** (or any static/Node host).
-- **`backend/`** — Fastify + Socket.IO server with long-lived WebSockets, room timers, Postgres and Redis. Deploy this as a single long-running container on **Render / Railway / Fly.io / a VPS**; it cannot run reliably as Vercel serverless functions.
+- **`frontend/`** - Next.js app. Deploy this to **Vercel** (or any static/Node host).
+- **`backend/`** - Fastify + Socket.IO server with long-lived WebSockets, room timers, Postgres and Redis. Deploy this as a single long-running container on **Render / Railway / Fly.io / a VPS**; it cannot run reliably as Vercel serverless functions.
 
 The game uses two HTTPS origins by design:
 
@@ -25,8 +25,8 @@ You need a public HTTPS URL for the backend before deploying the frontend. Rende
 1. In Render, create a **PostgreSQL** instance (or use Neon/Supabase).
 2. Create a **Redis** instance (or use Upstash Redis).
 3. Copy their connection URLs:
-   - `DATABASE_URL` — e.g. `postgres://user:pass@host:5432/db?sslmode=require` for external/managed Postgres. (`sslmode=require` is supported.)
-   - `REDIS_URL` — e.g. `rediss://default:pass@host:6379` for TLS Redis. Redis is optional for a single backend instance, but recommended so rooms survive restarts; it is required if you run more than one replica.
+   - `DATABASE_URL` - e.g. `postgres://user:pass@host:5432/db?sslmode=require` for external/managed Postgres. (`sslmode=require` is supported.)
+   - `REDIS_URL` - e.g. `rediss://default:pass@host:6379` for TLS Redis. Redis is optional for a single backend instance, but recommended so rooms survive restarts; it is required if you run more than one replica.
 
 ### 1.2 Create the backend web service
 
@@ -35,7 +35,7 @@ You need a public HTTPS URL for the backend before deploying the frontend. Rende
    - **Language/Runtime:** Docker
    - **Root Directory:** leave empty / repository root
    - **Dockerfile Path:** `backend/Dockerfile`
-   - **Docker Context:** `.` (repository root — required for `pnpm-workspace.yaml` and `packages/shared`)
+   - **Docker Context:** `.` (repository root - required for `pnpm-workspace.yaml` and `packages/shared`)
    - **Health Check Path:** `/health`
    - **Instance type:** any always-on instance. Avoid free instances that spin down: sleeping instances kill active rooms and WebSockets.
 3. Add a persistent disk (needed so uploaded question images survive restarts):
@@ -69,20 +69,20 @@ curl https://<your-backend>.onrender.com/health
 
 If you use a custom API domain (`api.example.com`), add it in Render → Settings → Custom Domains and note the final HTTPS URL for the frontend variables below.
 
-> Single instance vs multiple replicas: one instance is enough for parties and keeps in-memory timers simple. If you scale to multiple instances, keep `REDIS_URL` set, use `RoomOwnerLock` + Redis adapter (already implemented), and put the sticky `backend/nginx.conf` proxy in front of replicas — or simply stay on one instance.
+> Single instance vs multiple replicas: one instance is enough for parties and keeps in-memory timers simple. If you scale to multiple instances, keep `REDIS_URL` set, use `RoomOwnerLock` + Redis adapter (already implemented), and put the sticky `backend/nginx.conf` proxy in front of replicas - or simply stay on one instance.
 
 ---
 
 ## 2. Deploy the frontend on Vercel
 
-### Option A — Vercel Dashboard (recommended)
+### Option A - Vercel Dashboard (recommended)
 
 1. Push this repository to GitHub/GitLab/Bitbucket.
 2. Vercel Dashboard → **Add New → Project** → import the repository.
 3. Configure the project **before** deploying:
    - **Framework Preset:** Next.js
    - **Root Directory:** click Edit and choose **`frontend`**
-   - Keep **Include source files outside of the Root Directory in the Build Step** enabled — this is required because `packages/shared` lives at the repository root. (Enabled by default on new projects.)
+   - Keep **Include source files outside of the Root Directory in the Build Step** enabled - this is required because `packages/shared` lives at the repository root. (Enabled by default on new projects.)
    - **Node.js Version:** 22.x (or ≥ 20.9)
    - Build/Install commands: leave defaults. `frontend/vercel.json` already sets the build command to build `@quizblast/shared` before `@quizblast/web`. Vercel auto-detects the pnpm workspace and root `pnpm-lock.yaml`.
 4. Add **Environment Variables** (Production and Preview if you test previews):
@@ -103,7 +103,7 @@ NEXT_PUBLIC_SERVER_URL=https://<your-backend>.onrender.com
    - Optionally add `NEXT_PUBLIC_PUBLIC_URL=https://<production-domain>` in Vercel and trigger a redeploy so QR codes always use that exact domain.
    - Open the site, create/host a quiz, and scan the lobby QR from a phone on cellular data or another Wi-Fi.
 
-### Option B — Vercel CLI
+### Option B - Vercel CLI
 
 Run from the **repository root** (Vercel CLI must be invoked from the monorepo root):
 
@@ -146,6 +146,6 @@ In Vercel → Project → Settings → Domains add e.g. `quiz.example.com`. Then
 - **Browser console CORS error:** add the exact frontend origin (`https://...`, no path/trailing slash) to backend `CORS_ORIGIN`, comma-separated if multiple, and restart the backend.
 - **Socket.IO keeps polling/reconnecting:** ensure the provider allows WebSockets and is not proxying WebSocket upgrades away; don't use a serverless backend.
 - **Vercel build can't find `@quizblast/shared`:** confirm Root Directory is `frontend` and "Include source files outside of the Root Directory in the Build Step" is enabled; `frontend/vercel.json` handles shared-before-web build order.
-- **Changed env var but site still uses old API URL:** `NEXT_PUBLIC_*` values are build-time — trigger a redeploy in Vercel.
+- **Changed env var but site still uses old API URL:** `NEXT_PUBLIC_*` values are build-time - trigger a redeploy in Vercel.
 - **Images vanish after backend redeploy:** the backend disk is missing/ephemeral; mount a persistent disk at `/app/uploads` or move uploads to object storage.
 - **Vercel Preview URLs fail CORS:** preview deployments get unique `*.vercel.app` hostnames. Either add each preview origin to `CORS_ORIGIN` or test production deployments.

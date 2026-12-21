@@ -55,8 +55,8 @@ export function SpectatorLeaderboardScreen() {
         className="mx-auto mt-6 w-full max-w-4xl flex-1 space-y-3.5"
       >
         {shown.length === 0 ? (
-          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-dashed border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
-            Nobody on the board yet — give it a second.
+          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-solid border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
+            Nobody on the board yet - give it a second.
           </div>
         ) : (
           <LayoutGroup id="spectator-leaderboard">

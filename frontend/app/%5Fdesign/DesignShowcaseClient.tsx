@@ -406,10 +406,10 @@ export function DesignShowcaseClient() {
 
           <div className="grid gap-4 md:grid-cols-2">
             {[
-              "Mercury — closest orbit, wild temperature swings",
-              "Venus — thick runaway greenhouse clouds",
-              "Mars — rusty iron oxide dust storms",
-              "Jupiter — giant storm bigger than Earth",
+              "Mercury - closest orbit, wild temperature swings",
+              "Venus - thick runaway greenhouse clouds",
+              "Mars - rusty iron oxide dust storms",
+              "Jupiter - giant storm bigger than Earth",
             ].map((opt, idx) => (
               <AnswerTile
                 key={opt}

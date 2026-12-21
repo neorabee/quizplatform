@@ -47,7 +47,7 @@ async function joinAsPlayer(browser: Browser, code: string, name: string) {
   return { context, page };
 }
 
-test.describe("Phase 5 — join flow and live lobby", () => {
+test.describe("Phase 5 - join flow and live lobby", () => {
   test("host creates a quiz, players join live, duplicates rename, and refreshing rejoins seamlessly", async ({
     page: hostPage,
     browser,

@@ -1,4 +1,4 @@
-# QuizBlast — Real-Time Multiplayer Quiz Platform
+# QuizBlast - Real-Time Multiplayer Quiz Platform
 
 A Kahoot/Mentimeter-style live party quiz: a host builds quizzes and opens a **6-digit room code**, players and spectators join from their own devices, every device sees the same question with a server-synced countdown, answers are scored on the server by correctness + speed, and the leaderboard reshuffles live until the podium.
 
@@ -15,8 +15,8 @@ Requirements:
 
 The repository contains two independent Compose environments:
 
-- `frontend/` — Next.js standalone web app (`frontend/Dockerfile`, `frontend/docker-compose.yml`)
-- `backend/` — Fastify + Socket.IO API, Postgres, Redis and nginx (`backend/Dockerfile`, `backend/docker-compose.yml`)
+- `frontend/` - Next.js standalone web app (`frontend/Dockerfile`, `frontend/docker-compose.yml`)
+- `backend/` - Fastify + Socket.IO API, Postgres, Redis and nginx (`backend/Dockerfile`, `backend/docker-compose.yml`)
 
 ### 1. Create the environment file
 
@@ -70,7 +70,7 @@ What comes up:
 | `web`                  | `frontend/docker-compose.yml` | `3000`          | Next.js standalone production build (UI)                        |
 | `proxy`                | `backend/docker-compose.yml`  | `4000`          | Nginx sticky reverse proxy in front of 2 `server` replicas      |
 | `server` (×2 replicas) | `backend/docker-compose.yml`  | internal `4000` | Fastify + Socket.IO API, Redis adapter + room-owner locks       |
-| `postgres`             | `backend/docker-compose.yml`  | internal `5432` | PostgreSQL 16 — quizzes, questions, game history                |
+| `postgres`             | `backend/docker-compose.yml`  | internal `5432` | PostgreSQL 16 - quizzes, questions, game history                |
 | `redis`                | `backend/docker-compose.yml`  | internal `6379` | Room snapshots with TTL, Socket.IO adapter pub/sub, owner locks |
 
 The browser talks to the game server at `NEXT_PUBLIC_SERVER_URL` (default `http://localhost:4000`; loopback hosts are auto-rewritten to the page hostname when opened from a LAN IP).
@@ -89,9 +89,9 @@ Requirements:
 
 Choose one of the two setups below. Both serve the web app on port `3000` and the API on port `4000`.
 
-### Setup A — In-memory (no Postgres or Redis)
+### Setup A - In-memory (no Postgres or Redis)
 
-Use this setup to try the app with no external services. All data — quizzes, accounts/sessions, game history and rooms — is kept in memory and resets when the API restarts.
+Use this setup to try the app with no external services. All data - quizzes, accounts/sessions, game history and rooms - is kept in memory and resets when the API restarts.
 
 1. Do not create a repo-root `.env` file. The backend loads a root `.env` when present; with no `.env` (and no `DATABASE_URL` / `REDIS_URL` exported), it uses in-memory stores.
 2. Install dependencies:
@@ -112,9 +112,9 @@ Use this setup to try the app with no external services. All data — quizzes, a
    - Web: http://localhost:3000
    - API: http://localhost:4000/health → `{ "status": "ok", ... }`
 
-Username-only login works out of the box at http://localhost:3000/login, and guest mode requires no account.
+Username and password login works out of the box at http://localhost:3000/login, and guest mode requires no account.
 
-### Setup B — Local Postgres and Redis
+### Setup B - Local Postgres and Redis
 
 1. Start Postgres and Redis on localhost ports `5432` and `6379`:
 
@@ -149,7 +149,7 @@ Username-only login works out of the box at http://localhost:3000/login, and gue
    pnpm dev
    ```
 
-   At boot, the server runs `CREATE TABLE IF NOT EXISTS` migrations, including the `users` and `sessions` tables used by username-only login.
+   At boot, the server runs `CREATE TABLE IF NOT EXISTS` migrations, including the `users` and `sessions` tables used by account login.
 
 5. Open http://localhost:3000 and check http://localhost:4000/health.
 
@@ -246,7 +246,7 @@ Key mechanics:
 - **Duplicate prevention:** `answers: Map<questionIndex, Map<playerId, Answer>>`; first valid submission wins, later ones get `answer:ack { accepted:false, reason:"duplicate" }`.
 - **Scoring:** `base = round(1000 * (1 - (responseMs / timeLimitMs) / 2))` for a correct single-choice answer (1000 at 0ms → 500 at the limit), plus `min(streak, 5) * 100` bonus; wrong = 0 and streak resets. Multiple-select scores `base * (correctPicked - wrongPicked) / totalCorrect`, floored at 0, with streak bonus only on an exact match. Answers within `timeLimitMs + 300ms` grace are accepted.
 - **Reconnection:** player/host credentials (`reconnectToken` / `hostToken`) live in `localStorage`; Socket.IO auto-reconnects and re-emits `room:rejoin` for a full `room:state` snapshot. Host absence auto-pauses after 10s and ends the room after 5 min.
-- **Accounts:** `/login` identifies a user by username only (no password or verification yet) and stores a bearer session token in `localStorage`. Signed-in requests to `/quizzes` and `/history` are scoped to that account; guests continue to use a browser-generated `ownerKey`, which is claimed by the account on sign-in. Users/sessions live in Postgres when `DATABASE_URL` is set, otherwise in memory.
+- **Accounts:** `/login` signs a user in with a username and password (passwords are stored bcrypt-hashed; new usernames create an account) and stores a bearer session token in `localStorage`. Signed-in requests to `/quizzes` and `/history` are scoped to that account; guests continue to use a browser-generated `ownerKey`, which is claimed by the account on sign-in. Users/sessions live in Postgres when `DATABASE_URL` is set, otherwise in memory.
 - **History:** when a game ends, the room's full player × question answer matrix is persisted once; `/history` computes per-player accuracy/avg response and hardest-question rankings.
 
 ---
@@ -256,7 +256,7 @@ Key mechanics:
 | Route              | Purpose                                                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/`                | Landing with giant 6-digit PIN pad, shake-on-error, links to Browse / History / Hosting                                                          |
-| `/login`           | Username-only sign-in / account switch (no password or verification yet); claims guest quizzes/history on this browser                           |
+| `/login`           | Username and password sign-in / account switch; claims guest quizzes and history on this browser                                                 |
 | `/join/[code]`     | Pick nickname + DiceBear avatar, choose Playing or Spectating, enter room password if locked                                                     |
 | `/play/[code]`     | Phone-first player screen: lobby, countdown, answer tiles (MCQ / True-False / multi-select / image), locked-in, result wash, leaderboard, podium |
 | `/spectate/[code]` | Read-only spectator screen: live question, live answer distribution bars, result, leaderboard, podium                                            |
@@ -281,18 +281,18 @@ All payloads are defined once in [`packages/shared/src/schemas.ts`](./packages/s
 | `room:check`                                                                         | `{ code }`                                                                        | `{ exists, locked?, phase?, quizTitle?, requiresPassword?, isPublic?, playerCount? }`    |
 | `room:join`                                                                          | `{ code, name, avatarSeed, role:'player'\|'spectator', password? }`               | `{ ok:true, playerId, reconnectToken, role, name, avatarSeed }` or `{ ok:false, error }` |
 | `room:rejoin`                                                                        | `{ code, playerId, reconnectToken }` or `{ code, hostToken }`                     | `{ ok:true, role }` or `{ ok:false, error }`                                             |
-| `host:start` / `host:next` / `host:skip` / `host:pause` / `host:resume` / `host:end` | `{ code? }`                                                                       | —                                                                                        |
-| `host:kick`                                                                          | `{ playerId }`                                                                    | —                                                                                        |
-| `host:lock`                                                                          | `{ locked }`                                                                      | —                                                                                        |
-| `host:settings`                                                                      | `{ autoAdvance?, showLeaderboardEachRound?, isPublic?, password?: string\|null }` | —                                                                                        |
-| `answer:submit`                                                                      | `{ questionIndex, choice: number[] }`                                             | —                                                                                        |
-| `time:ping`                                                                          | `{ t0 }`                                                                          | — (replies with `time:pong` event)                                                       |
+| `host:start` / `host:next` / `host:skip` / `host:pause` / `host:resume` / `host:end` | `{ code? }`                                                                       | -                                                                                        |
+| `host:kick`                                                                          | `{ playerId }`                                                                    | -                                                                                        |
+| `host:lock`                                                                          | `{ locked }`                                                                      | -                                                                                        |
+| `host:settings`                                                                      | `{ autoAdvance?, showLeaderboardEachRound?, isPublic?, password?: string\|null }` | -                                                                                        |
+| `answer:submit`                                                                      | `{ questionIndex, choice: number[] }`                                             | -                                                                                        |
+| `time:ping`                                                                          | `{ t0 }`                                                                          | - (replies with `time:pong` event)                                                       |
 
 ### Server → Client
 
 | Event                | Payload                                                                                                                                   | Recipients                    |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `room:state`         | Full snapshot (`RoomStateSnapshot`) — no correct answers unless revealing                                                                 | Joining/rejoining socket      |
+| `room:state`         | Full snapshot (`RoomStateSnapshot`) - no correct answers unless revealing                                                                 | Joining/rejoining socket      |
 | `lobby:update`       | `{ players[], spectatorCount, locked, settings }`                                                                                         | Room                          |
 | `game:countdown`     | `{ startsAt, endsAt, questionIndex, totalQuestions }`                                                                                     | Room                          |
 | `question:show`      | `{ index, total, text, type, options[], imageUrl?, timeLimitS, startsAt, endsAt }` (**no `correct`**)                                     | Room                          |
@@ -310,14 +310,14 @@ All payloads are defined once in [`packages/shared/src/schemas.ts`](./packages/s
 
 ### REST API
 
-| Method & Path                                                                                                                                               | Description                                                                                                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`                                                                                                                                               | Health probe                                                                                                                          |
-| `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                     | Username-only login (optional `guestOwnerKey` claims guest quizzes/history), session lookup (`Authorization: Bearer <token>`), logout |
-| `POST /quizzes`, `GET /quizzes?ownerKey=`, `GET /quizzes/:id?ownerKey=`, `PUT /quizzes/:id`, `DELETE /quizzes/:id?ownerKey=`, `POST /quizzes/:id/duplicate` | Quiz CRUD (Zod validated; scoped to the signed-in bearer account when present, otherwise guest `ownerKey`)                            |
-| `GET /rooms/public`, `GET /rooms/:code/check`                                                                                                               | Public room listing + landing PIN validation                                                                                          |
-| `POST /uploads`                                                                                                                                             | Multipart image upload (PNG/JPG/WEBP/GIF ≤ 4MB) → `{ url: "/uploads/<file>" }`; served statically at `/uploads/`                      |
-| `GET /history?ownerKey=`, `GET /history/:gameId?ownerKey=`, `GET /history/player/:playerId`                                                                 | Hosted game summaries and analytics (scoped to bearer account or guest `ownerKey`), player history                                    |
+| Method & Path                                                                                                                                               | Description                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                                                                                                                                               | Health probe                                                                                                                                  |
+| `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                     | Username and password login (optional `guestOwnerKey` claims guest quizzes/history), session lookup (`Authorization: Bearer <token>`), logout |
+| `POST /quizzes`, `GET /quizzes?ownerKey=`, `GET /quizzes/:id?ownerKey=`, `PUT /quizzes/:id`, `DELETE /quizzes/:id?ownerKey=`, `POST /quizzes/:id/duplicate` | Quiz CRUD (Zod validated; scoped to the signed-in bearer account when present, otherwise guest `ownerKey`)                                    |
+| `GET /rooms/public`, `GET /rooms/:code/check`                                                                                                               | Public room listing + landing PIN validation                                                                                                  |
+| `POST /uploads`                                                                                                                                             | Multipart image upload (PNG/JPG/WEBP/GIF ≤ 4MB) → `{ url: "/uploads/<file>" }`; served statically at `/uploads/`                              |
+| `GET /history?ownerKey=`, `GET /history/:gameId?ownerKey=`, `GET /history/player/:playerId`                                                                 | Hosted game summaries and analytics (scoped to bearer account or guest `ownerKey`), player history                                            |
 
 ---
 

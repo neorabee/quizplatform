@@ -122,7 +122,7 @@ export function HostLobby({ code }: { code: string }) {
       return;
     }
 
-    // Host page opened on localhost — ask the web server for the machine's LAN
+    // Host page opened on localhost - ask the web server for the machine's LAN
     // address so the QR code and join link are reachable from phones.
     void fetch("/api/lan-origins", { cache: "no-store" })
       .then(async (res) => (res.ok ? ((await res.json()) as { origins?: unknown }) : null))
@@ -255,7 +255,7 @@ export function HostLobby({ code }: { code: string }) {
             <section className="relative grid gap-5 overflow-hidden rounded-[2.2rem_2.8rem_2.3rem_2.9rem/2.6rem_2.1rem_2.9rem_2.4rem] border-[2.5px] border-[#fff4dc] bg-[radial-gradient(80%_70%_at_10%_5%,rgba(255,255,255,0.2)_0%,transparent_55%),linear-gradient(135deg,#6d28d9_0%,#7e22ce_44%,#be185d_100%)] p-5 text-white shadow-[0_8px_0_rgba(10,4,22,0.42),0_26px_50px_-24px_rgba(0,0,0,0.75)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:p-7">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-2 rounded-[1.8rem_2.4rem_1.9rem_2.5rem/2.2rem_1.7rem_2.5rem_2rem] border-2 border-dashed border-white/25"
+                className="pointer-events-none absolute inset-2 rounded-[1.8rem_2.4rem_1.9rem_2.5rem/2.2rem_1.7rem_2.5rem_2rem] border-2 border-solid border-white/25"
               />
               <span aria-hidden="true" className="tape -top-1 left-8 !w-20 !bg-[#fde047]/85" />
               <Sparkle
@@ -285,8 +285,8 @@ export function HostLobby({ code }: { code: string }) {
                 <Squiggle className="mt-2 h-2 w-44 opacity-80" color="#fde047" />
                 <p className="mt-2 max-w-md font-sans text-sm font-bold text-[#fff4dc]/90 md:text-base">
                   {locked
-                    ? "Room is locked — new players can't slam in until you unlock it."
-                    : "Open the join link on any phone — no app needed."}
+                    ? "Room is locked - new players can't slam in until you unlock it."
+                    : "Open the join link on any phone - no app needed."}
                 </p>
               </div>
 
@@ -316,7 +316,7 @@ export function HostLobby({ code }: { code: string }) {
             <section className="relative rounded-[2.4rem_2.1rem_2.8rem_2.2rem/2.2rem_2.7rem_2.1rem_2.8rem] border-[2.5px] border-[#fff4dc]/85 bg-[radial-gradient(90%_80%_at_8%_0%,rgba(125,211,252,0.28)_0%,transparent_55%),linear-gradient(150deg,rgba(12,74,110,0.86)_0%,rgba(30,27,75,0.9)_100%)] p-5 text-[#fff7e8] shadow-[0_7px_0_rgba(10,4,22,0.38),0_24px_48px_-24px_rgba(0,0,0,0.75)] backdrop-blur-md md:p-6">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-2 rounded-[2rem_1.7rem_2.4rem_1.8rem/1.8rem_2.3rem_1.7rem_2.4rem] border-2 border-dashed border-white/20"
+                className="pointer-events-none absolute inset-2 rounded-[2rem_1.7rem_2.4rem_1.8rem/1.8rem_2.3rem_1.7rem_2.4rem] border-2 border-solid border-white/20"
               />
               <div className="relative flex items-center gap-2.5">
                 <span className="flex h-10 w-10 -rotate-3 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44] shadow-[2px_3px_0_rgba(10,4,22,0.35)]">
@@ -326,7 +326,7 @@ export function HostLobby({ code }: { code: string }) {
                   Room settings
                 </h2>
               </div>
-              <div className="relative mt-3 divide-y-2 divide-dashed divide-[#fff4dc]/15">
+              <div className="relative mt-3 divide-y-2 divide-solid divide-[#fff4dc]/15">
                 <SettingToggle
                   label="Auto-advance"
                   description="Move to the next screen on a timer after results and leaderboard."
@@ -350,7 +350,7 @@ export function HostLobby({ code }: { code: string }) {
                 />
               </div>
 
-              <div className="relative mt-4 border-t-2 border-dashed border-[#fff4dc]/20 pt-4">
+              <div className="relative mt-4 border-t-2 border-solid border-[#fff4dc]/20 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="host-room-password"
@@ -365,7 +365,7 @@ export function HostLobby({ code }: { code: string }) {
                 {settings?.hasPassword ? (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <p className="max-w-sm font-sans text-sm font-semibold text-[#fff4dc]/80">
-                      Players need the secret word — stored hashed, never plain text.
+                      Share this password with players so they can join the room.
                     </p>
                     <Button
                       variant="paper"
@@ -427,7 +427,7 @@ export function HostLobby({ code }: { code: string }) {
             </motion.div>
             <p className="text-center font-display text-base font-bold text-[#fff4dc]/90">
               {players.length === 0
-                ? "Share that code — the room comes alive the second players slam in."
+                ? "Share that code - the room comes alive the second players slam in."
                 : "Everyone's seated. Hit go whenever the room feels full enough!"}
             </p>
           </div>
@@ -435,7 +435,7 @@ export function HostLobby({ code }: { code: string }) {
           <section className="relative flex flex-col rounded-[2.4rem_2rem_2.8rem_2.3rem/2.1rem_2.7rem_2.2rem_2.8rem] border-[2.5px] border-[#fff4dc]/65 bg-[#1a1238]/72 p-4 text-[#fff7e8] shadow-[0_7px_0_rgba(10,4,22,0.35),0_22px_46px_-24px_rgba(0,0,0,0.75)] backdrop-blur-md md:p-6">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-[2rem_1.6rem_2.4rem_1.9rem/1.7rem_2.3rem_1.8rem_2.4rem] border-2 border-dashed border-white/15"
+              className="pointer-events-none absolute inset-2 rounded-[2rem_1.6rem_2.4rem_1.9rem/1.7rem_2.3rem_1.8rem_2.4rem] border-2 border-solid border-white/15"
             />
             <div className="relative flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2.5 font-display text-2xl font-extrabold md:text-3xl">
@@ -464,7 +464,7 @@ export function HostLobby({ code }: { code: string }) {
             </div>
 
             {players.length === 0 ? (
-              <div className="relative mt-6 flex flex-1 flex-col items-center justify-center gap-3 rounded-[1.8rem_2.4rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-dashed border-[#fff4dc]/35 px-6 py-10 text-center">
+              <div className="relative mt-6 flex flex-1 flex-col items-center justify-center gap-3 rounded-[1.8rem_2.4rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-solid border-[#fff4dc]/35 px-6 py-10 text-center">
                 <LottieSlot name="waiting-lobby" size={100} />
                 <p className="font-display text-2xl font-extrabold md:text-3xl">
                   Waiting for the first victim…

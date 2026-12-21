@@ -190,8 +190,8 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
             })}
           </div>
 
-          <p className="mt-4 border-t-2 border-dashed border-[#24143f]/25 pt-3 font-sans text-sm font-bold text-[#24143f]/75">
-            Bars fill as players lock in. You&apos;re in spectator mode — no tapping required.
+          <p className="mt-4 border-t-2 border-solid border-[#24143f]/25 pt-3 font-sans text-sm font-bold text-[#24143f]/75">
+            Bars fill as players lock in. You&apos;re in spectator mode - no tapping required.
           </p>
         </section>
       </section>
@@ -199,7 +199,7 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
       <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-[#fff4dc]/85 md:text-base">
         <span className="inline-flex items-center gap-2">
           <Eye className="h-4 w-4" strokeWidth={2.9} />
-          Spectator mode — answers are read-only, but your commentary is free.
+          Spectator mode - answers are read-only, but your commentary is free.
         </span>
         <span className="font-mono text-[11px] font-bold opacity-80">
           Fastest fingers are still scrambling…

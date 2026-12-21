@@ -30,7 +30,7 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} — Live Party Quiz`,
+  title: `${APP_NAME} - Live Party Quiz`,
   description: "Got a code? Slam it in and race the clock.",
 };
 

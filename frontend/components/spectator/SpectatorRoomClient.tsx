@@ -189,7 +189,7 @@ function SpectatorReconnectOverlay() {
       className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-sm items-center justify-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-3 text-center font-display text-sm font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]"
     >
       <ShieldAlert className="h-5 w-5 shrink-0" strokeWidth={2.75} />
-      Signal dipped — reconnecting your front-row seat…
+      Signal dipped - reconnecting your front-row seat…
     </motion.div>
   );
 }

@@ -102,7 +102,7 @@ async function createQuiz(quizStore: MemoryQuizStore): Promise<Quiz> {
   });
 }
 
-describe("Phase 10 — password hashing, public rooms, host settings", () => {
+describe("Phase 10 - password hashing, public rooms, host settings", () => {
   let server: Awaited<ReturnType<typeof startTestServer>>;
   const sockets: Socket[] = [];
 
@@ -226,7 +226,7 @@ describe("Phase 10 — password hashing, public rooms, host settings", () => {
   });
 });
 
-describe("Phase 10 — spectator mode", () => {
+describe("Phase 10 - spectator mode", () => {
   let server: Awaited<ReturnType<typeof startTestServer>>;
   const sockets: Socket[] = [];
 

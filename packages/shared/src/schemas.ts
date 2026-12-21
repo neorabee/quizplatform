@@ -42,8 +42,11 @@ export const PublicRoomSettingsSchema = z.object({
 export type PublicRoomSettings = z.infer<typeof PublicRoomSettingsSchema>;
 
 // ---------------------------------------------------------------------------
-// Accounts & Auth (username-only, no verification yet)
+// Accounts & Auth
 // ---------------------------------------------------------------------------
+
+export const MIN_PASSWORD_LENGTH = 6;
+export const MAX_PASSWORD_LENGTH = 72;
 
 export const UsernameSchema = z
   .string()
@@ -55,6 +58,11 @@ export const UsernameSchema = z
     "Use letters, numbers, spaces, dots, dashes or underscores",
   );
 
+export const PasswordSchema = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+  .max(MAX_PASSWORD_LENGTH, `Password must be ${MAX_PASSWORD_LENGTH} characters or fewer`);
+
 export const UserSchema = z.object({
   id: z.string().min(1),
   username: z.string().min(1),
@@ -64,6 +72,7 @@ export type AuthUser = z.infer<typeof UserSchema>;
 
 export const LoginRequestSchema = z.object({
   username: UsernameSchema,
+  password: PasswordSchema,
   guestOwnerKey: z.string().trim().min(4).max(128).optional(),
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
@@ -316,7 +325,7 @@ export type TimePingPayload = z.infer<typeof TimePingPayloadSchema>;
 // Server -> Client Socket Payloads (§7.2)
 // ---------------------------------------------------------------------------
 
-/** Public question sent to clients — NEVER includes `correct` (§4.4) */
+/** Public question sent to clients - NEVER includes `correct` (§4.4) */
 export const PublicQuestionSchema = z.object({
   index: z.number().int().min(0),
   total: z.number().int().min(1),

@@ -249,7 +249,7 @@ async function startDemoRoom(url: string): Promise<{ code: string; quizTitle: st
     if (questionFallbackTimer) clearTimeout(questionFallbackTimer);
     setTimeout(() => {
       console.log(
-        `\n🎉 Demo game ended — ${payload.stats.totalPlayers} players, winner: ${
+        `\n🎉 Demo game ended - ${payload.stats.totalPlayers} players, winner: ${
           payload.podium[0]?.name ?? "n/a"
         } (${payload.podium[0]?.score ?? 0} pts)`,
       );
@@ -334,7 +334,7 @@ function spawnBots(options: CliOptions, code: string): BotHandle[] {
       completedBots += 1;
       const me = payload.leaderboard.find((p) => p.id === handle.playerId);
       if (options.verbose && me) {
-        console.log(`[Bot ${index}] #${me.rank} ${me.name} — ${me.score} pts`);
+        console.log(`[Bot ${index}] #${me.rank} ${me.name} - ${me.score} pts`);
       }
       if (completedBots === options.count) {
         console.log(

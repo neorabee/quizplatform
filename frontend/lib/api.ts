@@ -37,7 +37,7 @@ export class ApiError extends Error {
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (!headers.has("content-type")) {
+  if (init?.body !== undefined && init.body !== null && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
   const token = getAuthToken();
@@ -54,7 +54,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError(
       "network_error",
-      "Couldn't reach the quiz server. Is it running on port 4000?",
+      "Couldn't reach the quiz server. Check your connection and try again.",
       0,
     );
   }
@@ -77,7 +77,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       json && typeof json === "object" ? (json as { code?: string; message?: string }) : {};
     throw new ApiError(
       errObj.code ?? "request_failed",
-      errObj.message ?? `Request failed with status ${res.status}`,
+      errObj.message ?? "Something went wrong. Try again?",
       res.status,
     );
   }
@@ -91,12 +91,14 @@ const QuizListResponseSchema = z.object({
 
 export async function login(
   username: string,
+  password: string,
   guestOwnerKey?: string,
 ): Promise<{ token: string; user: AuthUser }> {
   const data = await apiFetch<unknown>("/auth/login", {
     method: "POST",
     body: JSON.stringify({
       username,
+      password,
       ...(guestOwnerKey ? { guestOwnerKey } : {}),
     }),
   });
@@ -195,7 +197,7 @@ export async function uploadImage(file: File): Promise<string> {
   } catch {
     throw new ApiError(
       "network_error",
-      "Couldn't reach the upload server. Is it running on port 4000?",
+      "Couldn't reach the upload server. Check your connection and try again.",
       0,
     );
   }

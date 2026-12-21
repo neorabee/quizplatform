@@ -305,7 +305,7 @@ export function JoinRoomClient({ code }: { code: string }) {
               </div>
               <p className="mt-2.5 text-center font-sans text-sm font-bold text-[#fff4dc]/80">
                 {role === "spectator"
-                  ? "Spectators watch the question, live answers, and leaderboard — no tapping answers."
+                  ? "Spectators watch the question, live answers, and leaderboard - no tapping answers."
                   : "Players race the clock, lock answers, and climb the leaderboard."}
               </p>
             </div>
@@ -327,7 +327,7 @@ export function JoinRoomClient({ code }: { code: string }) {
                 maxLength={MAX_PLAYER_NAME_LENGTH}
                 placeholder={
                   role === "spectator"
-                    ? "Optional — we'll call you Watcher ####"
+                    ? "Optional - we'll call you Watcher ####"
                     : "What should we holler on the podium?"
                 }
                 error={nameError ?? undefined}
@@ -342,13 +342,13 @@ export function JoinRoomClient({ code }: { code: string }) {
               </p>
 
               {roomInfo?.requiresPassword ? (
-                <div className="mt-4 border-t-2 border-dashed border-[#fff4dc]/20 pt-4">
+                <div className="mt-4 border-t-2 border-solid border-[#fff4dc]/20 pt-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <Badge tone="hot-pink" tilt={-1}>
                       Password Locked
                     </Badge>
                     <span className="font-display text-sm font-bold text-[#fff4dc]/80">
-                      Stored hashed
+                      Ask the host for it
                     </span>
                   </div>
                   <Input
@@ -432,7 +432,7 @@ export function JoinRoomClient({ code }: { code: string }) {
               </div>
               {reduced ? null : (
                 <p className="mt-3 text-center font-display text-sm font-bold text-[#fff4dc]/80">
-                  Tap one — it&apos;ll wiggle so you know it&apos;s yours
+                  Tap one - it&apos;ll wiggle so you know it&apos;s yours
                 </p>
               )}
             </div>
@@ -477,7 +477,7 @@ export function JoinRoomClient({ code }: { code: string }) {
                 className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#7dd3fc]/80"
               />
               <div className="overflow-hidden rounded-[1.6rem_2rem_1.7rem_2.2rem/2rem_1.6rem_2.2rem_1.8rem] bg-[radial-gradient(95%_80%_at_50%_0%,#8b5cf6_0%,#5b21b6_46%,#1c1240_100%)] text-white">
-                <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-white/25 px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 border-b-2 border-solid border-white/25 px-3.5 py-2.5">
                   <span className="font-display text-lg font-extrabold">Live preview</span>
                   <span className="paper-card rotate-2 px-2 py-0.5 font-mono text-[11px] font-bold">
                     {formatRoomCode(code)}
@@ -504,7 +504,7 @@ export function JoinRoomClient({ code }: { code: string }) {
                     </p>
                     <p className="mt-2 max-w-xs font-sans text-sm font-bold text-[#fff4dc]/90">
                       {role === "spectator"
-                        ? "Spectator mode — grab a snack and watch the chaos."
+                        ? "Spectator mode - grab a snack and watch the chaos."
                         : name.trim()
                           ? "Ready to steal the crown?"
                           : "Type a nickname so the room knows who to fear."}
@@ -514,7 +514,7 @@ export function JoinRoomClient({ code }: { code: string }) {
               </div>
             </div>
             <div className="paper-card rotate-[-1deg] p-4 font-sans text-sm font-bold">
-              Heads up: refreshing or losing signal won&apos;t boot you — your seat saves itself on
+              Heads up: refreshing or losing signal won&apos;t boot you - your seat saves itself on
               this device.
             </div>
           </aside>

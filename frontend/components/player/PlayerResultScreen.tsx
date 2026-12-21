@@ -10,6 +10,7 @@ import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
 import { LottieSlot } from "@/components/fx/LottieSlot";
+import { FlipReveal } from "@/components/fx/FlipReveal";
 import { Sparkle } from "@/components/fx/Doodles";
 import { Badge } from "@/components/ui/Badge";
 
@@ -107,40 +108,37 @@ export function PlayerResultScreen() {
       </header>
 
       <section className="flex w-full max-w-md flex-1 flex-col items-center justify-center py-4">
-        <motion.div
-          initial={reduced ? { opacity: 0 } : { scale: 0.45, rotate: -8, opacity: 0 }}
-          animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={reduced ? { duration: 0.15 } : SPRING_BOUNCY}
-          className="-my-2"
-        >
-          <LottieSlot
-            name={isCorrect ? "check-correct" : "cross-wrong"}
-            size={132}
-            loop={false}
-            label={isCorrect ? "Correct" : "Wrong"}
-          />
-        </motion.div>
+        <FlipReveal className="flex flex-col items-center" delay={0.06}>
+          <div className="-my-2">
+            <LottieSlot
+              name={isCorrect ? "check-correct" : "cross-wrong"}
+              size={132}
+              loop={false}
+              label={isCorrect ? "Correct" : "Wrong"}
+            />
+          </div>
 
-        <h1
-          className={cn(
-            "mt-3 font-display text-5xl leading-none font-extrabold tracking-tight sm:text-6xl",
-            isCorrect ? "text-gradient" : "text-[#fff4dc]",
-          )}
-          style={
-            isCorrect
-              ? { filter: "drop-shadow(4px 5px 0 #24143f)" }
-              : { textShadow: "4px 5px 0 rgba(10, 4, 22, 0.45)" }
-          }
-        >
-          {isCorrect ? "Nailed it!" : "Ouch. Next one."}
-        </h1>
-        <p className="mt-3 max-w-xs font-sans text-base font-bold text-[#fff4dc]/90">
-          {isCorrect
-            ? "Lightning quick — points banked."
-            : answered
-              ? "Shake it off. The next one's yours."
-              : "No lock-in this round — grab the next one."}
-        </p>
+          <h1
+            className={cn(
+              "mt-3 font-display text-5xl leading-none font-extrabold tracking-tight sm:text-6xl",
+              isCorrect ? "text-gradient" : "text-[#fff4dc]",
+            )}
+            style={
+              isCorrect
+                ? { filter: "drop-shadow(4px 5px 0 #24143f)" }
+                : { textShadow: "4px 5px 0 rgba(10, 4, 22, 0.45)" }
+            }
+          >
+            {isCorrect ? "Nailed it!" : "Ouch. Next one."}
+          </h1>
+          <p className="mt-3 max-w-xs font-sans text-base font-bold text-[#fff4dc]/90">
+            {isCorrect
+              ? "Lightning quick - points banked."
+              : answered
+                ? "Shake it off. The next one's yours."
+                : "No lock-in this round - grab the next one."}
+          </p>
+        </FlipReveal>
 
         <div className="mt-4 flex flex-col items-center">
           {isCorrect || points > 0 ? (
@@ -180,25 +178,27 @@ export function PlayerResultScreen() {
           </motion.div>
         ) : isCorrect ? (
           <p className="mt-3 font-display text-sm font-bold text-[#fff4dc]/80">
-            Streak started — keep the fire warm.
+            Streak started - keep the fire warm.
           </p>
         ) : null}
 
         {correctAnswerText ? (
-          <div className="paper-card mt-5 w-full rotate-[0.6deg] px-4 py-3 text-left">
-            <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#24143f]/75">
-              <Sparkle className="h-4 w-4" color="#db2777" />
-              Correct answer
-            </p>
-            <p className="mt-1 flex items-center justify-center gap-2 text-center font-display text-2xl leading-tight font-extrabold text-[#24143f]">
-              {isCorrect ? (
-                <Check className="h-5 w-5 text-[#047857]" strokeWidth={3.2} />
-              ) : (
-                <X className="h-5 w-5 text-[#be123c]" strokeWidth={3.2} />
-              )}
-              {correctAnswerText}
-            </p>
-          </div>
+          <FlipReveal className="mt-5 w-full" delay={0.18}>
+            <div className="paper-card w-full rotate-[0.6deg] px-4 py-3 text-left">
+              <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#24143f]/75">
+                <Sparkle className="h-4 w-4" color="#db2777" />
+                Correct answer
+              </p>
+              <p className="mt-1 flex items-center justify-center gap-2 text-center font-display text-2xl leading-tight font-extrabold text-[#24143f]">
+                {isCorrect ? (
+                  <Check className="h-5 w-5 text-[#047857]" strokeWidth={3.2} />
+                ) : (
+                  <X className="h-5 w-5 text-[#be123c]" strokeWidth={3.2} />
+                )}
+                {correctAnswerText}
+              </p>
+            </div>
+          </FlipReveal>
         ) : null}
 
         <p className="mt-4 font-mono text-sm font-bold text-[#fff4dc]/90">

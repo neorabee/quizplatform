@@ -68,7 +68,7 @@ function waitForEvent<T>(socket: Socket, event: string, timeoutMs = 5000): Promi
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-describe("Phase 11 — game history persistence & analytics", () => {
+describe("Phase 11 - game history persistence & analytics", () => {
   let server: Awaited<ReturnType<typeof startTestServer>>;
   const sockets: Socket[] = [];
 
@@ -178,7 +178,7 @@ describe("Phase 11 — game history persistence & analytics", () => {
     host.emit(SOCKET_EVENTS.HOST_NEXT);
     await endedPromise;
 
-    // Persistence is kicked off asynchronously on game:ended — poll the HTTP API
+    // Persistence is kicked off asynchronously on game:ended - poll the HTTP API
     let games: Array<{ id: string; quizTitle: string; code: string; winnerName: string | null }> =
       [];
     for (let attempt = 0; attempt < 40; attempt++) {

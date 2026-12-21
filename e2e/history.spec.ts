@@ -41,7 +41,7 @@ async function joinPlayer(browser: Browser, code: string, name: string) {
   return { context, page };
 }
 
-test.describe("Phase 11 — history & analytics", () => {
+test.describe("Phase 11 - history & analytics", () => {
   test("persists finished game stats for host analytics and player history with Recharts", async ({
     page: hostPage,
     browser,
@@ -119,7 +119,7 @@ test.describe("Phase 11 — history & analytics", () => {
     await expect(hostPage.getByText("History Heroes").first()).toBeVisible({ timeout: 10_000 });
     await expect(hostPage.getByText("Game Report")).toBeVisible({ timeout: 10_000 });
     await expect(hostPage.getByText("Final Scores")).toBeVisible();
-    await expect(hostPage.getByText("Hardest Questions — Accuracy")).toBeVisible();
+    await expect(hostPage.getByText("Hardest Questions - Accuracy")).toBeVisible();
     await expect(hostPage.getByText("Per-Player Stats")).toBeVisible();
 
     // Recharts SVGs rendered for both charts

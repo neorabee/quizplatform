@@ -75,7 +75,7 @@ function formatWhen(epochMs: number): string {
 }
 
 function formatSeconds(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) return "—";
+  if (ms === null || ms === undefined) return "-";
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
@@ -556,12 +556,7 @@ function HostedHistory({
                         bottom: scoreChartData.length > 6 ? 42 : 8,
                       }}
                     >
-                      <CartesianGrid
-                        strokeDasharray="4 6"
-                        stroke="#ffffff"
-                        strokeOpacity={0.08}
-                        vertical={false}
-                      />
+                      <CartesianGrid stroke="#ffffff" strokeOpacity={0.08} vertical={false} />
                       <XAxis
                         dataKey="name"
                         tick={AXIS_TICK}
@@ -602,7 +597,7 @@ function HostedHistory({
 
               <section className="doodle-panel min-w-0 p-4">
                 <h3 className="font-display text-2xl font-extrabold text-[#fff7e8]">
-                  Hardest Questions — Accuracy
+                  Hardest Questions - Accuracy
                 </h3>
                 <p className="mb-3 font-sans text-sm font-bold text-[#fff4dc]/75">
                   Lower bars mean the room struggled. Sorted hardest first.
@@ -613,12 +608,7 @@ function HostedHistory({
                       data={hardestChartData}
                       margin={{ top: 16, right: 12, left: -12, bottom: 8 }}
                     >
-                      <CartesianGrid
-                        strokeDasharray="4 6"
-                        stroke="#ffffff"
-                        strokeOpacity={0.08}
-                        vertical={false}
-                      />
+                      <CartesianGrid stroke="#ffffff" strokeOpacity={0.08} vertical={false} />
                       <XAxis
                         dataKey="name"
                         tick={AXIS_TICK}
@@ -725,7 +715,7 @@ function HostedHistory({
                     {analytics.players.map((player) => (
                       <tr
                         key={player.playerId}
-                        className="border-b-2 border-dashed border-[#fff4dc]/15 text-[#fff7e8] last:border-b-0"
+                        className="border-b-2 border-solid border-[#fff4dc]/15 text-[#fff7e8] last:border-b-0"
                       >
                         <td className="px-3 py-2.5 font-mono text-base font-bold">
                           #{player.rank}
@@ -909,8 +899,8 @@ function PlayedGameCard({
           className="mt-4 rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#2b1947] bg-[#fffdf7]/80 p-3 font-sans text-xs font-bold
 "
         >
-          Detailed stats aren&apos;t on the server for this game anymore — here&apos;s what this
-          device remembers.
+          Detailed stats aren&apos;t available for this game anymore - here&apos;s what was saved on
+          this device.
         </p>
       </div>
     );

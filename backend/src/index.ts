@@ -103,7 +103,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
       quizStore = new MemoryQuizStore();
       if (options.logger !== false) {
         app.log.warn(
-          "DATABASE_URL not set — using in-memory quiz, auth & history stores (data resets on restart).",
+          "DATABASE_URL not set - using in-memory quiz, auth & history stores (data resets on restart).",
         );
       }
     }

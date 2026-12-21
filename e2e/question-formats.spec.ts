@@ -33,7 +33,7 @@ async function advanceResultToLeaderboard(hostPage: Page) {
   });
 }
 
-test.describe("Phase 9 — more question formats", () => {
+test.describe("Phase 9 - more question formats", () => {
   test("creator + host + player handle True/False, multi-select, and uploaded image questions", async ({
     page: hostPage,
     browser,
