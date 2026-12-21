@@ -45,7 +45,7 @@ test.describe("Phase 9 - more question formats", () => {
 
     try {
       await hostPage.goto("/host/new");
-      await expect(hostPage.getByRole("heading", { name: "Quiz Forge" })).toBeVisible();
+      await expect(hostPage.getByRole("heading", { name: "Quiz Builder" })).toBeVisible();
       await hostPage.getByLabel("Quiz title").fill("Format Frenzy");
 
       // ---------------- Q1: True/False ----------------

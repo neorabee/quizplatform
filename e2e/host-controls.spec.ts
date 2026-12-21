@@ -8,7 +8,7 @@ async function createQuizAndHost(
   questions: Array<{ text: string; options: [string, string, string, string] }>,
 ): Promise<string> {
   await page.goto("/host/new");
-  await expect(page.getByRole("heading", { name: "Quiz Forge" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quiz Builder" })).toBeVisible();
   await page.getByLabel("Quiz title").fill(title);
 
   for (let idx = 0; idx < questions.length; idx++) {
@@ -132,7 +132,7 @@ test.describe("Phase 8 - brownie host controls", () => {
     await toolbar.getByRole("button", { name: "Yes, End" }).click();
 
     await expect(hostPage.getByText("Room Closed")).toBeVisible({ timeout: 8000 });
-    await expect(hostPage.getByRole("link", { name: /Back to Vault/i })).toBeVisible();
+    await expect(hostPage.getByRole("link", { name: /Back to Crate/i })).toBeVisible();
     await expect(stay.page.getByRole("button", { name: /Back Home/i })).toBeVisible({
       timeout: 8000,
     });

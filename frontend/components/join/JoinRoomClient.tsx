@@ -96,7 +96,7 @@ export function JoinRoomClient({ code }: { code: string }) {
     () =>
       Array.from({ length: AVATAR_COUNT }, (_, idx) => {
         const style = AVATAR_STYLES[idx % AVATAR_STYLES.length] ?? "fun-emoji";
-        return `${style}:slam-${avatarNonce}-${idx}`;
+        return `${style}:punch-${avatarNonce}-${idx}`;
       }),
     [avatarNonce],
   );
@@ -185,7 +185,9 @@ export function JoinRoomClient({ code }: { code: string }) {
       sound.play("join-pop");
       router.push(ack.role === "spectator" ? `/spectate/${code}` : `/play/${code}`);
     } catch (err) {
-      setJoinError(err instanceof Error ? err.message : "Couldn't slam into the room. Try again?");
+      setJoinError(
+        err instanceof Error ? err.message : "Couldn't punch in to the room. Try again?",
+      );
       sound.play("wrong", 0.45);
     } finally {
       setJoining(false);
@@ -458,7 +460,7 @@ export function JoinRoomClient({ code }: { code: string }) {
               {joining
                 ? role === "spectator"
                   ? "Grabbing a couch seat…"
-                  : "Slamming in…"
+                  : "Punching in…"
                 : role === "spectator"
                   ? "Watch the Chaos"
                   : "Lock Me In"}

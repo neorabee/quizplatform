@@ -193,7 +193,7 @@ export function PlayerRoomClient({ code }: { code: string }) {
           code={code}
           name={session.name}
           avatarSeed={session.avatarSeed}
-          quizTitle={quizTitle ?? "QuizBlast Live"}
+          quizTitle={quizTitle ?? "QuizMeUp Live"}
           playersCount={players.length}
           connected={connected}
         />

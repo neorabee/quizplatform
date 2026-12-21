@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# QuizBlast optional asset downloader (see project.md §6 & ASSETS.md)
+# QuizMeUp optional asset downloader (see project.md §6 & ASSETS.md)
 # Downloads ONLY assets with stable, verified direct URLs (Google Noto Emoji Animation, CC BY 4.0).
 # All remaining slots require human selection/license review on LottieFiles, Kenney, Pixabay, etc.
 

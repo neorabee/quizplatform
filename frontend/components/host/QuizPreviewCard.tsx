@@ -144,7 +144,7 @@ export function QuizPreviewCard({
                 transition={{ type: "spring", stiffness: 400, damping: 24 }}
                 className="text-center font-display text-lg leading-snug font-extrabold break-words text-[#fff7e8] drop-shadow-[0_2px_0_rgba(40,10,70,0.35)]"
               >
-                {question?.text.trim() || "Your big question will slam in right here."}
+                {question?.text.trim() || "Your big question will appear right here."}
               </motion.p>
             </QuestionBubble>
 

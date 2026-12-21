@@ -49,7 +49,7 @@ describe("REST API: /health and /quizzes", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.status).toBe("ok");
-    expect(body.service).toBe("QuizBlast");
+    expect(body.service).toBe("QuizMeUp");
     expect(typeof body.timestamp).toBe("number");
   });
 

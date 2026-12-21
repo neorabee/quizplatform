@@ -1,4 +1,4 @@
-# QuizBlast - Real-Time Multiplayer Quiz Platform
+# QuizMeUp - Real-Time Multiplayer Quiz Platform
 
 A Kahoot/Mentimeter-style live party quiz: a host builds quizzes and opens a **6-digit room code**, players and spectators join from their own devices, every device sees the same question with a server-synced countdown, answers are scored on the server by correctness + speed, and the leaderboard reshuffles live until the podium.
 
@@ -50,7 +50,7 @@ Open **http://localhost:3000** and check the API health endpoint:
 curl http://localhost:4000/health
 ```
 
-Expected response: `{"status":"ok","service":"QuizBlast",...}`.
+Expected response: `{"status":"ok","service":"QuizMeUp",...}`.
 
 ### 5. Stop the stack
 
@@ -262,8 +262,8 @@ Key mechanics:
 | `/spectate/[code]` | Read-only spectator screen: live question, live answer distribution bars, result, leaderboard, podium                                            |
 | `/browse`          | Public room browser with animated cards, live counts, 5s auto-refresh                                                                            |
 | `/history`         | Hosted-game analytics (Recharts) + locally tracked "Games You Played"                                                                            |
-| `/host/new`        | Quiz Forge creator (drag-and-drop questions, 4 formats, timer slider, image upload, live player preview, draft autosave)                         |
-| `/host/library`    | Quiz Vault: host, edit, duplicate, delete quizzes                                                                                                |
+| `/host/new`        | Quiz Builder (drag-and-drop questions, 4 formats, timer slider, image upload, live player preview, draft autosave)                               |
+| `/host/library`    | Quiz Crate: host, edit, duplicate, delete quizzes                                                                                                |
 | `/host/[code]`     | Host lobby (QR code, pulsing PIN, settings, password, public toggle) + full game screens + host control bar                                      |
 | `/_design`         | Dev-only design system playground (disabled in production builds unless `NEXT_PUBLIC_ENABLE_DESIGN_ROUTE=1`)                                     |
 

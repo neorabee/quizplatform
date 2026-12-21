@@ -48,7 +48,7 @@ export function HostRoomClient({ code }: { code: string }) {
   if (hostToken === null || (rejoin.status === "error" && phase === null)) {
     const message =
       hostToken === null
-        ? "Host session not found on this device. Head back to your vault and hit Host This again."
+        ? "Host session not found on this device. Head back to your crate and hit Host This again."
         : (rejoin.error ?? "Couldn't connect to that room.");
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10 text-[#fff7e8]">
@@ -69,7 +69,7 @@ export function HostRoomClient({ code }: { code: string }) {
             <Link href="/host/library">
               <Button variant="sun" size="md">
                 <ArrowLeft className="h-5 w-5" strokeWidth={2.75} />
-                Back to the Vault
+                Back to the Crate
               </Button>
             </Link>
           </div>

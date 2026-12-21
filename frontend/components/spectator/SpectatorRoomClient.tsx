@@ -159,7 +159,7 @@ export function SpectatorRoomClient({ code }: { code: string }) {
       {phase === "LOBBY" ? (
         <SpectatorLobby
           code={code}
-          quizTitle={quizTitle ?? "QuizBlast Live"}
+          quizTitle={quizTitle ?? "QuizMeUp Live"}
           playersCount={players.length}
           spectatorCount={spectatorCount}
           connected={connected}

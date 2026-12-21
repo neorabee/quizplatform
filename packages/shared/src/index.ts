@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const APP_NAME = "QuizBlast" as const;
+export const APP_NAME = "QuizMeUp" as const;
 
 export const HealthResponseSchema = z.object({
   status: z.literal("ok"),

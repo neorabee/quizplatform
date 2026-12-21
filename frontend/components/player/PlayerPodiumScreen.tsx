@@ -72,7 +72,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
       playerId,
       code: effectiveCode,
       name: myName,
-      quizTitle: quizTitle ?? "QuizBlast Live",
+      quizTitle: quizTitle ?? "QuizMeUp Live",
       placement: myRank > 0 ? myRank : 1,
       score: myScore,
     });

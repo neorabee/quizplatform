@@ -1,6 +1,6 @@
 # Third-Party Credits & Licenses
 
-Every external asset, font, icon pack, or algorithmic avatar collection referenced or downloaded by QuizBlast is logged here with its author, license, and URL.
+Every external asset, font, icon pack, or algorithmic avatar collection referenced or downloaded by QuizMeUp is logged here with its author, license, and URL.
 
 ## Fonts
 

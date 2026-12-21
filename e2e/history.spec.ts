@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 async function createQuizAndHost(page: Page): Promise<string> {
   await page.goto("/host/new");
-  await expect(page.getByRole("heading", { name: "Quiz Forge" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quiz Builder" })).toBeVisible();
   await page.getByLabel("Quiz title").fill("History Heroes");
 
   await page.getByLabel("The big question").first().fill("Which planet is the hottest?");

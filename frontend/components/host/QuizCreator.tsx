@@ -339,7 +339,7 @@ export function QuizCreator() {
           message = `Question ${qNum}: ${issue.message}`;
         }
       } else if (path[0] === "questions") {
-        message = "Add at least one question to forge this quiz.";
+        message = "Add at least one question to build this quiz.";
       }
 
       return { data: null, error: message };
@@ -390,7 +390,7 @@ export function QuizCreator() {
     if (saving || hosting) return;
     const saved = await persistQuiz();
     if (saved) {
-      setSuccess("Saved to your vault! Ready whenever you are.");
+      setSuccess("Saved to your crate! Ready whenever you are.");
     }
   };
 
@@ -434,9 +434,9 @@ export function QuizCreator() {
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
-              Vault
+              Crate
             </Link>
-            <h1 className="font-display text-3xl tracking-tight md:text-4xl">Quiz Forge</h1>
+            <h1 className="font-display text-3xl tracking-tight md:text-4xl">Quiz Builder</h1>
             <Badge
               tone={draftStatus === "saved" || draftStatus === "restored" ? "lime" : "sun"}
               tilt={-2}
@@ -460,7 +460,7 @@ export function QuizCreator() {
               disabled={busy || !ready}
             >
               <Save className="h-5 w-5" strokeWidth={2.75} />
-              {saving && !hosting ? "Saving…" : "Save to Vault"}
+              {saving && !hosting ? "Saving…" : "Save to Crate"}
             </Button>
             <Button
               variant="sun"
@@ -483,7 +483,7 @@ export function QuizCreator() {
             <div className="mt-5 flex justify-center">
               <Link href="/host/library">
                 <Button variant="sun" size="md">
-                  Back to the Vault
+                  Back to the Crate
                 </Button>
               </Link>
             </div>
@@ -491,7 +491,7 @@ export function QuizCreator() {
         ) : !ready || loadingRemote ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-4 p-8">
             <LottieSlot name="loading-dots" size={72} />
-            <p className="font-display text-3xl font-extrabold">Loading the forge…</p>
+            <p className="font-display text-3xl font-extrabold">Loading the builder…</p>
           </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -551,7 +551,7 @@ export function QuizCreator() {
                   >
                     <span>{success}</span>
                     <Link href="/host/library" className="underline">
-                      Open the Vault →
+                      Open the Crate →
                     </Link>
                   </motion.div>
                 ) : null}
@@ -627,7 +627,7 @@ export function QuizCreator() {
                   aria-hidden="true"
                   className="tape -top-3 left-1/2 -ml-8 !w-16 !bg-[#7dd3fc]/80"
                 />
-                <h2 className="font-display text-xl font-extrabold text-[#24143f]">Forge tips</h2>
+                <h2 className="font-display text-xl font-extrabold text-[#24143f]">Builder tips</h2>
                 <ul className="mt-2 space-y-1.5 font-sans text-sm font-bold text-[#24143f]/85">
                   <li>• Tap a colored shape to pick the right answer.</li>
                   <li>• Grab the yellow handle to drag questions into order.</li>

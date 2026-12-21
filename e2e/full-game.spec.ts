@@ -5,7 +5,7 @@ const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:4000"
 
 async function createTwoQuestionQuizAndHost(page: Page): Promise<string> {
   await page.goto("/host/new");
-  await expect(page.getByRole("heading", { name: "Quiz Forge" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quiz Builder" })).toBeVisible();
 
   await page.getByLabel("Quiz title").fill("Full Game Blast");
 
@@ -238,7 +238,7 @@ test.describe("Phase 6 - full game loop", () => {
       // Host wraps up the room -> ENDED
       await hostPage.getByRole("button", { name: /Wrap It Up/i }).click();
       await expect(hostPage.getByText("Room Closed")).toBeVisible({ timeout: 6000 });
-      await expect(hostPage.getByRole("link", { name: /Back to Vault/i })).toBeVisible();
+      await expect(hostPage.getByRole("link", { name: /Back to Crate/i })).toBeVisible();
 
       await expect(p1.page.getByRole("button", { name: /Back Home/i })).toBeVisible({
         timeout: 6000,

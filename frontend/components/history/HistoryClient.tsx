@@ -248,7 +248,7 @@ export function HistoryClient() {
             </Button>
             <Link href="/host/library">
               <Button variant="primary" size="sm">
-                Host Vault
+                Host Crate
               </Button>
             </Link>
           </div>
@@ -405,12 +405,12 @@ function HostedHistory({
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/host/library">
             <Button variant="sun" size="lg">
-              Open the Vault
+              Open the Crate
             </Button>
           </Link>
           <Link href="/host/new">
             <Button variant="paper" size="lg">
-              Forge a Quiz
+              Build a Quiz
             </Button>
           </Link>
         </div>
@@ -810,8 +810,8 @@ function PlayedHistory({
           No games played on this device.
         </h2>
         <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#24143f]/80">
-          Slam a room code, play through to the podium, and your placement, accuracy, and response
-          time will show up right here.
+          Punch in a room code, play through to the podium, and your placement, accuracy, and
+          response time will show up right here.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/">

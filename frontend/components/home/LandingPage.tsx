@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/Badge";
 import { FloatingShapes } from "@/components/fx/FloatingShapes";
 import { Sparkle, Squiggle } from "@/components/fx/Doodles";
 
-const HEADLINE_WORDS = ["Quiz", "Blast"];
+const HEADLINE_WORDS = ["Quiz", "MeUp"];
 const STAGGER_PARENT = {
   hidden: {},
   show: {
@@ -48,7 +48,7 @@ export function LandingPage() {
     if (attemptLockRef.current || checking) return;
     const code = (rawPin ?? pin).replace(/\D/g, "");
     if (code.length !== 6) {
-      triggerError("Six digits, champ. Slam in the whole code.");
+      triggerError("Six digits, champ. Punch in the whole code.");
       return;
     }
 
@@ -136,7 +136,7 @@ export function LandingPage() {
             className="group relative ml-1 inline-flex min-h-11 items-center gap-2 rounded-[1rem_1.4rem_0.95rem_1.45rem/1.3rem_0.95rem_1.45rem_1.05rem] border-2 border-[#fff4dc] bg-[#24143f]/80 px-3.5 font-display text-base font-extrabold text-[#fff4dc] shadow-[3px_4px_0_rgba(10,4,22,0.42)] transition-transform hover:-translate-y-0.5 hover:-rotate-1 hover:bg-[#33205a]"
           >
             <Rocket className="h-4 w-4 text-[#fde047]" strokeWidth={2.9} />
-            Hosting? Open the Vault
+            Hosting? Open the Crate
           </Link>
           <UserMenu className="ml-0.5" />
         </nav>
@@ -171,9 +171,7 @@ export function LandingPage() {
                 }}
                 transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
                 className={
-                  idx === 0
-                    ? "mr-3 inline-block pb-2 text-[#fff4dc] sm:mr-5"
-                    : "text-gradient inline-block pb-2 sm:-ml-1"
+                  idx === 0 ? "inline-block pb-2 text-[#fff4dc]" : "text-gradient inline-block pb-2"
                 }
                 style={
                   idx === 0
@@ -202,7 +200,7 @@ export function LandingPage() {
             aria-hidden="true"
             className="absolute -bottom-3 left-8 h-6 w-6 rotate-45 rounded-br-md border-r-[2.5px] border-b-[2.5px] border-[#fff4dc] bg-[#1b6fa8]"
           />
-          Got a code? Slam it in.
+          Got a code? Punch it in.
         </motion.div>
         <p className="mt-6 max-w-xl font-sans text-base font-bold text-[#fff4dc]/85 md:text-lg">
           No app. No signup. Just six digits between you and the leaderboard.
@@ -270,7 +268,7 @@ export function LandingPage() {
               onClick={() => void attemptJoin()}
               className="min-h-18 w-full px-10 text-2xl sm:w-auto sm:min-w-72"
             >
-              {checking ? "Checking the code…" : "Slam It In"}
+              {checking ? "Checking the code…" : "Punch It In"}
               <ArrowRight className="h-6 w-6" strokeWidth={3.2} />
             </Button>
           </div>
@@ -282,7 +280,7 @@ export function LandingPage() {
             href="/host/new"
             className="group relative inline-flex min-h-11 items-center gap-1 text-[#fff4dc] transition-transform hover:-rotate-2 hover:text-[#fde047]"
           >
-            Forge a quiz
+            Build a quiz
             <Squiggle className="absolute -bottom-0.5 left-0 h-2 w-full" color="#ff8fc4" />
           </Link>
           <span aria-hidden="true" className="text-[#fff4dc]/40">
@@ -292,7 +290,7 @@ export function LandingPage() {
             href="/host/library"
             className="group relative inline-flex min-h-11 items-center gap-1 text-[#fff4dc] transition-transform hover:rotate-1 hover:text-[#7dd3fc]"
           >
-            Open your vault
+            Open your crate
             <Squiggle className="absolute -bottom-0.5 left-0 h-2 w-full" color="#38bdf8" />
           </Link>
         </div>

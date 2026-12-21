@@ -30,7 +30,7 @@ const CARD_TONES = ["sun", "sky", "lime", "tangerine"] as const;
 
 function formatCreated(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Recently forged";
+  if (Number.isNaN(d.getTime())) return "Recently built";
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
@@ -54,7 +54,7 @@ export function QuizLibrary() {
       const items = await listQuizzes(ownerKey);
       setQuizzes(items);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Couldn't load your vault.");
+      setLoadError(err instanceof Error ? err.message : "Couldn't load your crate.");
     } finally {
       setLoading(false);
     }
@@ -138,9 +138,9 @@ export function QuizLibrary() {
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
               Home
             </Link>
-            <h1 className="font-display text-3xl tracking-tight md:text-4xl">Quiz Vault</h1>
+            <h1 className="font-display text-3xl tracking-tight md:text-4xl">Quiz Crate</h1>
             <Badge tone="hot-pink" tilt={-2}>
-              Host Library
+              Host Menu
             </Badge>
           </div>
 
@@ -155,7 +155,7 @@ export function QuizLibrary() {
             <Link href="/host/new">
               <Button variant="primary" size="md">
                 <Plus className="h-5 w-5" strokeWidth={3} />
-                Forge New Quiz
+                Build New Quiz
               </Button>
             </Link>
           </div>
@@ -212,12 +212,12 @@ export function QuizLibrary() {
         {loading ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-4 p-8">
             <LottieSlot name="loading-dots" size={72} />
-            <p className="font-display text-2xl font-extrabold">Rummaging through the vault…</p>
+            <p className="font-display text-2xl font-extrabold">Rummaging through the crate…</p>
           </div>
         ) : loadError ? (
           <div className="paper-card mx-auto max-w-xl rotate-[-0.8deg] p-6 text-center">
             <h2 className="font-display text-3xl font-extrabold text-[#24143f]">
-              Couldn&apos;t crack the vault open.
+              Couldn&apos;t crack the crate open.
             </h2>
             <p className="mt-2 font-sans font-bold text-[#24143f]/80">{loadError}</p>
             <div className="mt-5 flex justify-center gap-3">

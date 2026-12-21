@@ -22,14 +22,14 @@ export function EmptyQuizzesState() {
       <div className="paper-card relative rotate-[-0.6deg] p-6 text-center md:p-10">
         <span aria-hidden="true" className="tape -top-3 left-1/2 -ml-10 !w-20 !bg-[#ff8fc4]/80" />
         <Badge tone="hot-pink" tilt={-2}>
-          Vault status: empty-ish
+          Crate status: empty-ish
         </Badge>
 
         <div className="mt-5 flex min-h-40 items-center justify-center">
           {!imageFailed ? (
             <img
               src="/assets/img/empty-quizzes.svg"
-              alt="An empty quiz vault waiting to be filled"
+              alt="An empty quiz crate waiting to be filled"
               className="mx-auto h-44 w-auto max-w-full object-contain"
               onError={() => setImageFailed(true)}
             />
@@ -48,18 +48,18 @@ export function EmptyQuizzesState() {
         </div>
 
         <h2 className="mt-4 font-display text-4xl font-extrabold text-[#24143f] md:text-5xl">
-          Nothing in the vault yet.
+          Nothing in the crate yet.
         </h2>
         <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#24143f]/80">
-          Forge your first quiz, slam a 6-digit room code on the screen, and watch the room scramble
-          for points.
+          Build your first quiz, punch in a 6-digit room code on the screen, and watch the room
+          scramble for points.
         </p>
 
         <div className="mt-6 flex justify-center">
           <Link href="/host/new">
             <Button variant="sun" size="lg">
               <Plus className="h-6 w-6" strokeWidth={3} />
-              Forge Your First Quiz
+              Build Your First Quiz
             </Button>
           </Link>
         </div>

@@ -170,7 +170,7 @@ export function HostPodiumScreen() {
           <Link href="/host/library">
             <Button variant="paper" size="sm">
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
-              Vault
+              Crate
             </Button>
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -323,7 +323,7 @@ export function HostPodiumScreen() {
               <Link href="/host/library">
                 <Button variant="primary" size="lg">
                   <ArrowLeft className="h-5 w-5" strokeWidth={2.75} />
-                  Back to Vault
+                  Back to Crate
                 </Button>
               </Link>
             </div>

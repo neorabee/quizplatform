@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * QuizBlast Bot Simulator
+ * QuizMeUp Bot Simulator
  *
  * Modes:
  *   1) Join an existing room:

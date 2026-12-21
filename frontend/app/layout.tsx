@@ -31,7 +31,7 @@ const spaceMono = Space_Mono({
 
 export const metadata: Metadata = {
   title: `${APP_NAME} - Live Party Quiz`,
-  description: "Got a code? Slam it in and race the clock.",
+  description: "Got a code? Punch it in and race the clock.",
 };
 
 export default function RootLayout({

@@ -1,4 +1,4 @@
-# PROJECT: QuizBlast - Real-Time Multiplayer Quiz Platform
+# PROJECT: QuizMeUp - Real-Time Multiplayer Quiz Platform
 
 > Working title. Rename freely. This file is the single source of truth for the AI coding agent (Claude Code, Cursor, Copilot agent, etc.).
 > **Read the whole file before writing any code. Work phase by phase. Do not skip ahead.**
@@ -162,7 +162,7 @@ Use full-bleed solid color backgrounds that change per game phase (lobby = viole
 
 ### 5.5 Voice / microcopy
 
-Short, punchy, a bit cheeky. Examples: "Got a code? Slam it in." / "Waiting for the host to hit go…" / "Lightning fast! +987" / "Ouch. Next one." / "Streak on fire 🔥×3" (use the animated fire asset, not the Unicode emoji). Error: "That code's not live. Double-check it?"
+Short, punchy, a bit cheeky. Examples: "Got a code? Punch it in." / "Waiting for the host to hit go…" / "Lightning fast! +987" / "Ouch. Next one." / "Streak on fire 🔥×3" (use the animated fire asset, not the Unicode emoji). Error: "That code's not live. Double-check it?"
 
 ### 5.6 Motion principles
 
@@ -337,12 +337,12 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 
 | Screen                       | Required animation moments                                                                                                                                                                                                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Landing**                  | Giant PIN input; each digit "slams" in with a squash spring + tick sound; floating answer-shapes (triangle/diamond/circle/square) drift with parallax; headline words stagger in with slight rotation; "Join" button squish; wrong code → input shakes (x-axis keyframes) + red flash.                                                                           |
+| **Landing**                  | Giant PIN input; each digit "pops" in with a squash spring + tick sound; floating answer-shapes (triangle/diamond/circle/square) drift with parallax; headline words stagger in with slight rotation; "Join" button squish; wrong code → input shakes (x-axis keyframes) + red flash.                                                                           |
 | **Join / avatar pick**       | Avatar grid (DiceBear) pops in with stagger; selected one scales and wiggles; re-roll button spins the avatar.                                                                                                                                                                                                                                                   |
 | **Lobby (host screen)**      | Room code huge + pulsing; each player joining **pops in** from a random angle with `join-pop` sfx; names float gently; live player counter ticks (NumberFlow); lobby music loop; "Start" button breathes.                                                                                                                                                        |
 | **Lobby (player)**           | "You're in!" with own avatar bouncing; Lottie waiting animation; fun rotating tips.                                                                                                                                                                                                                                                                              |
 | **Countdown**                | Background color flips per number; 3-2-1-GO scale from 3x → 1x with rotation overshoot (GSAP timeline); tick sfx each second, "go" sfx at 0; rocket Lottie optional.                                                                                                                                                                                             |
-| **Question (host)**          | Question text slams in (word-by-word stagger); image (if any) flips in; four answer tiles slide in from alternating sides with stagger + `whoosh`; **timer bar** shrinks and shifts sun → tangerine → red; last 5s: bar shakes, numerals pulse, `timer-loop` sfx; avatars of players who answered **fill a row of "locked-in" slots** with a pop as they submit. |
+| **Question (host)**          | Question text drops in (word-by-word stagger); image (if any) flips in; four answer tiles slide in from alternating sides with stagger + `whoosh`; **timer bar** shrinks and shifts sun → tangerine → red; last 5s: bar shakes, numerals pulse, `timer-loop` sfx; avatars of players who answered **fill a row of "locked-in" slots** with a pop as they submit. |
 | **Question (player)**        | Four giant colored shape-buttons filling the screen; tap → chosen one scales up, others fade/shrink, `answer-lock` sfx, haptic (`navigator.vibrate(30)`); "Locked in! Waiting…" with loading Lottie.                                                                                                                                                             |
 | **Result (host)**            | Wrong tiles shrink/fade, correct tile pulses with a glow ring; answer distribution bars grow with spring (height transform); drumroll → reveal.                                                                                                                                                                                                                  |
 | **Result (player)**          | Full-screen color wash: green (correct) / red (wrong); `check-correct` / `cross-wrong` Lottie; `+points` counts up with NumberFlow; streak fire Lottie scales in with multiplier badge; correct → `confetti-burst`.                                                                                                                                              |
@@ -516,7 +516,7 @@ Implement with Motion for layout/springs, GSAP timelines for sequences, Lottie f
 ## 12. Kickoff prompt (paste this first into the agent)
 
 ```text
-You are building QuizBlast, a real-time multiplayer quiz platform. The complete
+You are building QuizMeUp, a real-time multiplayer quiz platform. The complete
 spec is in project.md at the repo root. Read the entire file first.
 
 Rules: do NOT generate any art, animation files, or sound files yourself. Use only

@@ -1,6 +1,6 @@
-# Deploying QuizBlast publicly
+# Deploying QuizMeUp publicly
 
-QuizBlast has two deployable pieces:
+QuizMeUp has two deployable pieces:
 
 - **`frontend/`** - Next.js app. Deploy this to **Vercel** (or any static/Node host).
 - **`backend/`** - Fastify + Socket.IO server with long-lived WebSockets, room timers, Postgres and Redis. Deploy this as a single long-running container on **Render / Railway / Fly.io / a VPS**; it cannot run reliably as Vercel serverless functions.
@@ -64,7 +64,7 @@ Notes:
 
 ```bash
 curl https://<your-backend>.onrender.com/health
-# {"status":"ok","service":"QuizBlast", ...}
+# {"status":"ok","service":"QuizMeUp", ...}
 ```
 
 If you use a custom API domain (`api.example.com`), add it in Render → Settings → Custom Domains and note the final HTTPS URL for the frontend variables below.

@@ -208,7 +208,7 @@ export function HostLobby({ code }: { code: string }) {
           <Link href="/host/library">
             <Button variant="paper" size="sm">
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
-              Vault
+              Crate
             </Button>
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -265,7 +265,7 @@ export function HostLobby({ code }: { code: string }) {
 
               <div className="relative min-w-0">
                 <p className="font-display text-lg font-extrabold text-[#fff4dc]/95 md:text-xl">
-                  Slam this code in
+                  Punch this code in
                 </p>
                 <motion.p
                   animate={reduced ? undefined : { scale: [1, 1.02, 1] }}
@@ -285,7 +285,7 @@ export function HostLobby({ code }: { code: string }) {
                 <Squiggle className="mt-2 h-2 w-44 opacity-80" color="#fde047" />
                 <p className="mt-2 max-w-md font-sans text-sm font-bold text-[#fff4dc]/90 md:text-base">
                   {locked
-                    ? "Room is locked - new players can't slam in until you unlock it."
+                    ? "Room is locked - new players can't punch in until you unlock it."
                     : "Open the join link on any phone - no app needed."}
                 </p>
               </div>
@@ -343,7 +343,7 @@ export function HostLobby({ code }: { code: string }) {
                 />
                 <SettingToggle
                   label="Public room"
-                  description="List this room on /browse so anyone can slam in."
+                  description="List this room on /browse so anyone can punch in."
                   checked={settings?.isPublic ?? false}
                   disabled={!connected}
                   onChange={(next) => updateSetting({ isPublic: next })}
@@ -427,7 +427,7 @@ export function HostLobby({ code }: { code: string }) {
             </motion.div>
             <p className="text-center font-display text-base font-bold text-[#fff4dc]/90">
               {players.length === 0
-                ? "Share that code - the room comes alive the second players slam in."
+                ? "Share that code - the room comes alive the second players punch in."
                 : "Everyone's seated. Hit go whenever the room feels full enough!"}
             </p>
           </div>

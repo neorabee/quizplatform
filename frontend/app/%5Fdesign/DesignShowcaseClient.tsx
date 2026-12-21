@@ -136,7 +136,7 @@ export function DesignShowcaseClient() {
               DEV QA PLAYGROUND · /_design
             </Badge>
             <h1 className="mt-3 font-display text-5xl tracking-tight text-ink md:text-7xl">
-              QuizBlast Design System
+              QuizMeUp Design System
             </h1>
             <p className="mt-2 max-w-2xl text-lg font-bold text-ink/80">
               Dark neon arena tokens: deep glass panels, soft colored glows, spring transitions,
@@ -202,7 +202,7 @@ export function DesignShowcaseClient() {
           <h2 className="font-display text-3xl">2. Glowing Buttons, Tilted Cards & Stickers</h2>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" size="lg" onClick={() => sound.play("answer-lock")}>
-              Slam It In
+              Punch It In
             </Button>
             <Button variant="sun" size="lg" onClick={() => sound.play("join-pop")}>
               Host a Room
@@ -268,7 +268,7 @@ export function DesignShowcaseClient() {
           <Card tone="paper" tilt={-1}>
             <h2 className="font-display text-2xl">3. Giant 6-Digit PIN Input</h2>
             <p className="mt-1 mb-5 text-sm font-bold text-ink/75">
-              Got a code? Slam it in. Each digit squashes in with Space Mono numerals.
+              Got a code? Punch it in. Each digit squashes in with Space Mono numerals.
             </p>
             <PinInput
               value={pin}

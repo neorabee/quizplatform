@@ -102,7 +102,7 @@ export function BrowseClient() {
             <Link href="/host/new">
               <Button variant="primary" size="sm">
                 <Rocket className="h-4 w-4" strokeWidth={2.75} />
-                Forge a Quiz
+                Build a Quiz
               </Button>
             </Link>
           </div>
@@ -155,12 +155,12 @@ export function BrowseClient() {
               <Link href="/host/new">
                 <Button variant="sun" size="lg">
                   <Rocket className="h-5 w-5" strokeWidth={2.75} />
-                  Forge a Quiz
+                  Build a Quiz
                 </Button>
               </Link>
               <Link href="/host/library">
                 <Button variant="paper" size="lg">
-                  Open the Vault
+                  Open the Crate
                 </Button>
               </Link>
             </div>

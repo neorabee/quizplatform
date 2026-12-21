@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { QuizLibrary } from "@/components/host/QuizLibrary";
 
 export const metadata: Metadata = {
-  title: "Quiz Vault - QuizBlast",
+  title: "Quiz Crate - QuizMeUp",
 };
 
 export default function HostLibraryPage() {
