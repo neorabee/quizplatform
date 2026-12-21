@@ -42,6 +42,6 @@ USER node
 EXPOSE 4000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=5 \
-  CMD-SHELL wget -qO- "http://127.0.0.1:${PORT:-4000}/health" >/dev/null || exit 1
+  CMD wget -qO- "http://127.0.0.1:${PORT:-4000}/health" >/dev/null || exit 1
 
 CMD ["node", "backend/dist/index.js"]
