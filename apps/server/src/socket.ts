@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { Server as HttpServer } from "node:http";
+import bcrypt from "bcryptjs";
 import { Server as SocketIOServer, type Socket } from "socket.io";
 import {
   AnswerSubmitPayloadSchema,
@@ -101,6 +102,7 @@ function attachRoomBroadcaster(io: SocketIOServer, room: Room): void {
               answeredCount: payload.answeredCount,
               totalPlayers: payload.totalPlayers,
               answeredIds: payload.answeredIds ?? [],
+              liveDistribution: payload.liveDistribution ?? [],
             });
           } else {
             // Players never receive answeredIds (§7.2)
@@ -294,12 +296,18 @@ export function attachSocketServer(
 
         const code = await allocateUniqueCode();
         const hostToken = `host_${randomUUID()}`;
+        const { password: plainPassword, ...safeSettings } = parsed.data.settings ?? {};
+        let passwordHash: string | undefined;
+        if (typeof plainPassword === "string" && plainPassword.trim().length > 0) {
+          passwordHash = await bcrypt.hash(plainPassword.trim(), 10);
+        }
         const room = new Room({
           code,
           quiz,
           hostToken,
           timers: systemClockAndTimers,
-          settings: parsed.data.settings,
+          settings: safeSettings,
+          passwordHash,
         });
         room.handleHostConnect(socket.id);
         await roomStore.set(code, room);
@@ -367,10 +375,24 @@ export function attachSocketServer(
         return;
       }
 
-      const added = room.addParticipant(
-        { name, avatarSeed, role, password, socketId: socket.id },
-        password,
-      );
+      if (room.hasPassword()) {
+        const ok = await room.verifyPassword(password);
+        if (!ok) {
+          const error = password
+            ? { code: "invalid_password", message: "Wrong room password. Give it another crack." }
+            : { code: "password_required", message: "This room needs a password to enter." };
+          sendError(error.code, error.message);
+          ack?.({ ok: false, error });
+          return;
+        }
+      }
+
+      const added = room.addParticipant({
+        name,
+        avatarSeed,
+        role,
+        socketId: socket.id,
+      });
       if (!added.ok) {
         const error = { code: added.code, message: added.message };
         sendError(error.code, error.message);
@@ -563,7 +585,29 @@ export function attachSocketServer(
       }
       const room = await roomStore.get(session.roomCode);
       if (!room) return;
-      room.updateSettings(parsed.data);
+
+      const { password, ...rest } = parsed.data;
+      if (password !== undefined) {
+        if (password === null || password.trim().length === 0) {
+          room.setPasswordHash(undefined);
+        } else {
+          const hash = await bcrypt.hash(password.trim(), 10);
+          room.setPasswordHash(hash);
+        }
+      }
+      const patch: {
+        autoAdvance?: boolean;
+        showLeaderboardEachRound?: boolean;
+        isPublic?: boolean;
+      } = {};
+      if (typeof rest.autoAdvance === "boolean") patch.autoAdvance = rest.autoAdvance;
+      if (typeof rest.showLeaderboardEachRound === "boolean") {
+        patch.showLeaderboardEachRound = rest.showLeaderboardEachRound;
+      }
+      if (typeof rest.isPublic === "boolean") patch.isPublic = rest.isPublic;
+      if (Object.keys(patch).length > 0) {
+        room.updateSettings(patch);
+      }
     });
 
     // -----------------------------------------------------------------------

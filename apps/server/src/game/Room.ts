@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import {
   ANSWER_GRACE_MS,
   generateUniqueRoomCode,
@@ -87,7 +88,7 @@ export interface RoomInitOptions {
   hostToken: string;
   timers: ClockAndTimers;
   onEvent?: RoomEventListener;
-  settings?: Partial<RoomSettings>;
+  settings?: Partial<Omit<RoomSettings, "password">>;
   createdAt?: number;
   /** Precomputed password hash; plaintext password must never be stored on Room */
   passwordHash?: string;
@@ -98,7 +99,6 @@ export interface RoomCreateParticipantInput {
   avatarSeed: string;
   role?: "player" | "spectator";
   socketId?: string | null;
-  password?: string;
 }
 
 export interface RoomCreateParticipantResult {
@@ -109,7 +109,7 @@ export interface RoomCreateParticipantResult {
 
 export interface RoomJoinError {
   ok: false;
-  code: "room_locked" | "room_ended" | "password_required" | "invalid_password";
+  code: "room_locked" | "room_ended";
   message: string;
 }
 
@@ -146,8 +146,7 @@ export class Room {
   public readonly createdAt: number;
   private readonly timers: ClockAndTimers;
   private onEvent: RoomEventListener | undefined;
-  private readonly passwordHash: string | undefined;
-  private readonly verifiedPasswords = new Map<string, boolean>();
+  private passwordHash: string | undefined;
 
   public phase: RoomPhase = "LOBBY";
   public locked = false;
@@ -177,7 +176,7 @@ export class Room {
   private autoAdvanceTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
   private disposed = false;
 
-  private settings: RoomSettings;
+  private settings: Omit<RoomSettings, "password">;
   private lastResult: QuestionResultPayload | undefined;
   private lastPerPlayerResult = new Map<string, PerPlayerQuestionResult>();
 
@@ -194,7 +193,6 @@ export class Room {
       autoAdvance: false,
       showLeaderboardEachRound: true,
       isPublic: false,
-      password: undefined,
       ...options.settings,
     };
   }
@@ -261,7 +259,7 @@ export class Room {
       autoAdvance: this.settings.autoAdvance,
       showLeaderboardEachRound: this.settings.showLeaderboardEachRound,
       isPublic: this.settings.isPublic,
-      hasPassword: Boolean(this.passwordHash || this.settings.password),
+      hasPassword: Boolean(this.passwordHash),
     };
   }
 
@@ -269,22 +267,32 @@ export class Room {
     return this.settings;
   }
 
-  public verifyPassword(password: string | undefined): boolean {
-    if (!this.passwordHash && !this.settings.password) {
-      return true;
-    }
+  public hasPassword(): boolean {
+    return Boolean(this.passwordHash);
+  }
+
+  public getPasswordHash(): string | undefined {
+    return this.passwordHash;
+  }
+
+  public setPasswordHash(hash: string | undefined): void {
+    this.touch();
+    this.passwordHash = hash;
+    this.emitLobbyUpdate();
+  }
+
+  public async verifyPassword(password: string | undefined): Promise<boolean> {
+    if (!this.passwordHash) return true;
     if (!password) return false;
-    const cached = this.verifiedPasswords.get(password);
-    if (cached !== undefined) return cached;
-    // Phase 2 pure logic uses direct match unless an external hash verifier is wired in Phase 3
-    const ok = password === this.settings.password;
-    this.verifiedPasswords.set(password, ok);
-    return ok;
+    try {
+      return await bcrypt.compare(password, this.passwordHash);
+    } catch {
+      return false;
+    }
   }
 
   public addParticipant(
     input: RoomCreateParticipantInput,
-    password?: string,
   ): RoomCreateParticipantResult | RoomJoinError {
     this.touch();
     const role = input.role ?? "player";
@@ -302,14 +310,6 @@ export class Room {
         ok: false,
         code: "room_locked",
         message: "This room is locked right now.",
-      };
-    }
-
-    if (!this.verifyPassword(password ?? input.password)) {
-      return {
-        ok: false,
-        code: password ? "invalid_password" : "password_required",
-        message: password ? "Wrong room password." : "This room needs a password.",
       };
     }
 
@@ -469,7 +469,7 @@ export class Room {
   }
 
   public updateSettings(
-    patch: Partial<Pick<RoomSettings, "autoAdvance" | "showLeaderboardEachRound">>,
+    patch: Partial<Pick<RoomSettings, "autoAdvance" | "showLeaderboardEachRound" | "isPublic">>,
   ): void {
     this.touch();
     if (typeof patch.autoAdvance === "boolean") {
@@ -477,6 +477,9 @@ export class Room {
     }
     if (typeof patch.showLeaderboardEachRound === "boolean") {
       this.settings.showLeaderboardEachRound = patch.showLeaderboardEachRound;
+    }
+    if (typeof patch.isPublic === "boolean") {
+      this.settings.isPublic = patch.isPublic;
     }
     this.emitLobbyUpdate();
   }
@@ -947,6 +950,24 @@ export class Room {
     }
   }
 
+  public getLiveDistribution(): number[] {
+    const question = this.currentQuestion;
+    if (!question) return [];
+    const distribution = new Array<number>(question.options.length).fill(0);
+    const records = this.answers.get(this.currentQuestionIndex);
+    if (records) {
+      for (const rec of records.values()) {
+        if (!rec.accepted) continue;
+        for (const pick of rec.choice) {
+          if (pick >= 0 && pick < distribution.length) {
+            distribution[pick] = (distribution[pick] ?? 0) + 1;
+          }
+        }
+      }
+    }
+    return distribution;
+  }
+
   private emitProgress(): void {
     const qAnswers = this.answers.get(this.currentQuestionIndex);
     const answeredIds = qAnswers ? Array.from(qAnswers.keys()) : [];
@@ -954,6 +975,7 @@ export class Room {
       answeredCount: answeredIds.length,
       totalPlayers: this.getPlayerCount(),
       answeredIds,
+      liveDistribution: this.getLiveDistribution(),
     });
   }
 
@@ -1120,6 +1142,7 @@ export class Room {
       answeredCount: this.getProgress().answeredCount,
       totalPlayers: this.getPlayerCount(),
       answeredIds: this.getProgress().answeredIds,
+      liveDistribution: this.getLiveDistribution(),
       lastResult: this.lastResult,
       leaderboard: { top: this.getPlayerSummaries() },
       ended:

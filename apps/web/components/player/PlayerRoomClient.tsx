@@ -25,7 +25,13 @@ export function PlayerRoomClient({ code }: { code: string }) {
     setSession(getPlayerSession(code));
   }, [code]);
 
-  const hasSession = session !== "loading" && session !== null;
+  useEffect(() => {
+    if (session !== "loading" && session?.role === "spectator") {
+      router.replace(`/spectate/${code}`);
+    }
+  }, [session, code, router]);
+
+  const hasSession = session !== "loading" && session !== null && session.role === "player";
   const rejoin = useRoomRejoin({
     code,
     playerId: hasSession ? session.playerId : null,
@@ -53,6 +59,15 @@ export function PlayerRoomClient({ code }: { code: string }) {
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
         <LottieSlot name="loading-dots" size={72} />
         <p className="font-display text-2xl">Grabbing your seat…</p>
+      </main>
+    );
+  }
+
+  if (session !== null && session.role === "spectator") {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
+        <LottieSlot name="loading-dots" size={72} />
+        <p className="font-display text-3xl">Heading to the spectator couch…</p>
       </main>
     );
   }

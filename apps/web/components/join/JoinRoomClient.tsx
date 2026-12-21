@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Dices } from "lucide-react";
+import { ArrowLeft, ArrowRight, Dices, Eye, Rocket } from "lucide-react";
 import {
   MAX_PLAYER_NAME_LENGTH,
   SOCKET_EVENTS,
@@ -41,6 +41,10 @@ export function JoinRoomClient({ code }: { code: string }) {
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [nameShakeKey, setNameShakeKey] = useState(0);
+  const [role, setRole] = useState<"player" | "spectator">("player");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordShakeKey, setPasswordShakeKey] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [avatarNonce, setAvatarNonce] = useState(1);
   const [rerolls, setRerolls] = useState(0);
@@ -72,11 +76,6 @@ export function JoinRoomClient({ code }: { code: string }) {
         if (result.locked) {
           setCheckState("error");
           setCheckError("That room's locked tight right now. Knock on the host's door?");
-          return;
-        }
-        if (result.requiresPassword) {
-          setCheckState("error");
-          setCheckError("This room has a password lock. Private rooms unlock soon.");
           return;
         }
         setRoomInfo(result);
@@ -124,15 +123,28 @@ export function JoinRoomClient({ code }: { code: string }) {
   const handleJoin = async () => {
     if (joining || checkState !== "ready") return;
     setJoinError(null);
+    setPasswordError(null);
 
-    const validationError = validateName(name);
-    if (validationError) {
-      setNameError(validationError);
-      setNameShakeKey((k) => k + 1);
+    const isSpectator = role === "spectator";
+    const trimmedName = name.trim().replace(/\s+/g, " ");
+
+    if (!isSpectator || trimmedName.length > 0) {
+      const validationError = validateName(name);
+      if (validationError) {
+        setNameError(validationError);
+        setNameShakeKey((k) => k + 1);
+        sound.play("wrong", 0.45);
+        return;
+      }
+    }
+    setNameError(null);
+
+    if (roomInfo?.requiresPassword && password.trim().length === 0) {
+      setPasswordError("This room needs a password to enter.");
+      setPasswordShakeKey((k) => k + 1);
       sound.play("wrong", 0.45);
       return;
     }
-    setNameError(null);
 
     setJoining(true);
     try {
@@ -140,17 +152,25 @@ export function JoinRoomClient({ code }: { code: string }) {
       wireRoomEvents(socket);
       await ensureSocketConnected(socket);
 
-      const cleanedName = name.trim().replace(/\s+/g, " ");
+      const finalName = isSpectator
+        ? trimmedName || `Watcher ${Math.floor(100 + Math.random() * 900)}`
+        : trimmedName;
       const avatarSeed = avatarSeeds[selectedIndex] ?? avatarSeeds[0] ?? "fun-emoji:player";
       const ack = await emitWithAck<RoomJoinAck>(socket, SOCKET_EVENTS.ROOM_JOIN, {
         code,
-        name: cleanedName,
+        name: finalName,
         avatarSeed,
-        role: "player",
+        role,
+        ...(password.trim().length > 0 ? { password: password.trim() } : {}),
       });
 
       if (!ack.ok) {
-        setJoinError(ack.error.message);
+        if (ack.error.code === "invalid_password" || ack.error.code === "password_required") {
+          setPasswordError(ack.error.message);
+          setPasswordShakeKey((k) => k + 1);
+        } else {
+          setJoinError(ack.error.message);
+        }
         sound.play("wrong", 0.45);
         return;
       }
@@ -163,7 +183,7 @@ export function JoinRoomClient({ code }: { code: string }) {
         role: ack.role === "spectator" ? "spectator" : "player",
       });
       sound.play("join-pop");
-      router.push(`/play/${code}`);
+      router.push(ack.role === "spectator" ? `/spectate/${code}` : `/play/${code}`);
     } catch (err) {
       setJoinError(err instanceof Error ? err.message : "Couldn't slam into the room. Try again?");
       sound.play("wrong", 0.45);
@@ -242,6 +262,49 @@ export function JoinRoomClient({ code }: { code: string }) {
             </div>
 
             <div
+              className="rounded-2xl border-4 border-ink bg-paper p-3"
+              style={{ boxShadow: "5px 5px 0px var(--ink)" }}
+            >
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Join as">
+                <button
+                  type="button"
+                  aria-pressed={role === "player"}
+                  onClick={() => {
+                    setRole("player");
+                    setJoinError(null);
+                    sound.play("countdown-tick", 0.3);
+                  }}
+                  className={`inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[3px] border-ink px-3 font-display text-sm tracking-wide uppercase transition-colors ${
+                    role === "player" ? "bg-ink text-paper" : "bg-paper text-ink hover:bg-sun"
+                  }`}
+                >
+                  <Rocket className="h-4 w-4" strokeWidth={2.75} />
+                  I&apos;m Playing
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={role === "spectator"}
+                  onClick={() => {
+                    setRole("spectator");
+                    setJoinError(null);
+                    sound.play("countdown-tick", 0.3);
+                  }}
+                  className={`inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[3px] border-ink px-3 font-display text-sm tracking-wide uppercase transition-colors ${
+                    role === "spectator" ? "bg-ink text-paper" : "bg-paper text-ink hover:bg-sun"
+                  }`}
+                >
+                  <Eye className="h-4 w-4" strokeWidth={2.75} />
+                  Just Watching
+                </button>
+              </div>
+              <p className="mt-2 text-center text-xs font-bold text-ink/65">
+                {role === "spectator"
+                  ? "Spectators watch the question, live answers, and leaderboard — no tapping answers."
+                  : "Players race the clock, lock answers, and climb the leaderboard."}
+              </p>
+            </div>
+
+            <div
               className="rounded-2xl border-4 border-ink bg-sun p-4 sm:p-5"
               style={{ boxShadow: "6px 6px 0px var(--ink)" }}
             >
@@ -259,15 +322,54 @@ export function JoinRoomClient({ code }: { code: string }) {
                   }
                 }}
                 maxLength={MAX_PLAYER_NAME_LENGTH}
-                placeholder="What should we holler on the podium?"
+                placeholder={
+                  role === "spectator"
+                    ? "Optional — we'll call you Watcher ####"
+                    : "What should we holler on the podium?"
+                }
                 error={nameError ?? undefined}
                 shakeKey={nameShakeKey}
                 autoComplete="off"
                 autoFocus
               />
               <p className="mt-2 font-mono text-[11px] font-bold text-ink/65 uppercase">
-                {name.trim().length}/{MAX_PLAYER_NAME_LENGTH} chars · duplicates get a number
+                {role === "spectator"
+                  ? "Optional for spectators · leave blank for a random watcher name"
+                  : `${name.trim().length}/${MAX_PLAYER_NAME_LENGTH} chars · duplicates get a number`}
               </p>
+
+              {roomInfo?.requiresPassword ? (
+                <div className="mt-4 border-t-[3px] border-dashed border-ink/35 pt-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <Badge tone="hot-pink" tilt={-1}>
+                      Password Locked
+                    </Badge>
+                    <span className="font-mono text-[10px] font-bold text-ink/60 uppercase">
+                      Stored hashed
+                    </span>
+                  </div>
+                  <Input
+                    label="Room password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (passwordError) setPasswordError(null);
+                      if (joinError) setJoinError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        void handleJoin();
+                      }
+                    }}
+                    maxLength={64}
+                    placeholder="Whisper the secret word…"
+                    error={passwordError ?? undefined}
+                    shakeKey={passwordShakeKey}
+                    autoComplete="off"
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div
@@ -345,8 +447,18 @@ export function JoinRoomClient({ code }: { code: string }) {
               disabled={joining}
               className="w-full"
             >
-              {joining ? "Slamming in…" : "Lock Me In"}
-              <ArrowRight className="h-6 w-6" strokeWidth={3} />
+              {joining
+                ? role === "spectator"
+                  ? "Grabbing a couch seat…"
+                  : "Slamming in…"
+                : role === "spectator"
+                  ? "Watch the Chaos"
+                  : "Lock Me In"}
+              {role === "spectator" ? (
+                <Eye className="h-6 w-6" strokeWidth={3} />
+              ) : (
+                <ArrowRight className="h-6 w-6" strokeWidth={3} />
+              )}
             </Button>
           </section>
 
@@ -382,9 +494,11 @@ export function JoinRoomClient({ code }: { code: string }) {
                       {name.trim() || "Your name here"}
                     </p>
                     <p className="mt-1 text-sm font-bold text-paper/80">
-                      {name.trim()
-                        ? "Ready to steal the crown?"
-                        : "Type a nickname so the room knows who to fear."}
+                      {role === "spectator"
+                        ? "Spectator mode — grab a snack and watch the chaos."
+                        : name.trim()
+                          ? "Ready to steal the crown?"
+                          : "Type a nickname so the room knows who to fear."}
                     </p>
                   </motion.div>
                 </AnimatePresence>

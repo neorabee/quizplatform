@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowRight, Rocket } from "lucide-react";
+import { ArrowRight, Compass, Rocket } from "lucide-react";
 import { checkRoomCode } from "@/lib/api";
 import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
@@ -69,10 +69,6 @@ export function LandingPage() {
         triggerError("That room's locked tight right now. Knock on the host's door?");
         return;
       }
-      if (result.requiresPassword) {
-        triggerError("This room is password-protected — private rooms unlock soon.");
-        return;
-      }
       sound.play("whoosh", 0.5);
       router.push(`/join/${code}`);
     } catch (err) {
@@ -103,6 +99,14 @@ export function LandingPage() {
           Live Party Quiz
         </Badge>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/browse"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border-[3px] border-ink bg-sun px-3.5 py-2 font-display text-sm tracking-wider text-ink uppercase"
+            style={{ boxShadow: "3px 3px 0px var(--ink)" }}
+          >
+            <Compass className="h-4 w-4" strokeWidth={2.75} />
+            Browse Rooms
+          </Link>
           <Link
             href="/host/library"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border-[3px] border-ink bg-paper px-3.5 py-2 font-display text-sm tracking-wider text-ink uppercase"

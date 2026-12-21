@@ -35,6 +35,7 @@ export interface RoomStoreState {
   answeredCount: number;
   totalPlayers: number;
   answeredIds: string[];
+  liveDistribution: number[];
   hasAnswered: boolean;
   submittedChoice?: number[];
   lastResult?: QuestionResultPayload;
@@ -81,6 +82,7 @@ const INITIAL_STATE = {
   answeredCount: 0,
   totalPlayers: 0,
   answeredIds: [],
+  liveDistribution: [],
   hasAnswered: false,
   submittedChoice: undefined,
   lastResult: undefined,
@@ -117,6 +119,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         answeredCount: snap.answeredCount,
         totalPlayers: snap.totalPlayers,
         answeredIds: snap.answeredIds ?? [],
+        liveDistribution: snap.liveDistribution ?? [],
         hasAnswered: snap.hasAnswered ?? (snap.role === "player" ? false : false),
         submittedChoice: snap.submittedChoice,
         lastResult: snap.lastResult,
@@ -161,6 +164,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       leaderboard: undefined,
       answeredCount: 0,
       answeredIds: [],
+      liveDistribution: [],
       hasAnswered: false,
       submittedChoice: undefined,
     }),
@@ -177,6 +181,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       answeredCount: 0,
       totalPlayers: state.players.length,
       answeredIds: [],
+      liveDistribution: [],
       hasAnswered: false,
       submittedChoice: undefined,
     })),
@@ -186,6 +191,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       answeredCount: payload.answeredCount,
       totalPlayers: payload.totalPlayers,
       answeredIds: payload.answeredIds ?? state.answeredIds,
+      liveDistribution: payload.liveDistribution ?? state.liveDistribution,
     })),
 
   applyQuestionResult: (payload) =>

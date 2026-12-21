@@ -183,3 +183,32 @@ This log records technical choices made whenever `project.md` leaves implementat
 5. **Verification**
    - Added `apps/server/src/http/uploads.test.ts` (PNG upload + static serving + content equality, unsupported MIME rejection, >4MB rejection).
    - Added `e2e/question-formats.spec.ts`: host creates TF + multi-select + image (with real UI upload) quiz, player joins, plays all three formats through to podium including `Lock It In`, correct streak, and loaded image (`naturalWidth > 0`) on both host and player.
+
+## Phase 10 — Brownie: Spectator Mode and Private/Public Rooms
+
+1. **Password Hashing & Room Settings**
+   - Installed pure-JS `bcryptjs`; passwords are hashed with bcrypt (cost 10) in `socket.ts` on `room:create` and `host:settings` before ever reaching `Room`; plaintext is never stored on the Room or its settings. `Room.verifyPassword(password)` is now async `bcrypt.compare`.
+   - `Room` now supports `hasPassword()`, `getPasswordHash()`, `setPasswordHash(hash)`, and `updateSettings({ autoAdvance, showLeaderboardEachRound, isPublic })`; `host:settings` accepts `isPublic` and `password` (string to set/replace, `null`/empty to clear) and emits updated `lobby:update` with `hasPassword`.
+   - Host Lobby settings gained a `Public room` toggle (lists/unlists on `/browse`) and a Room password set/clear control showing `Password On` / `Open Door` badges; `HostLobby` header shows `Public on /browse` and `Room Locked` badges.
+
+2. **Public Room Browser (`/browse`)**
+   - Added `PublicRoomListingSchema` to shared contracts and `listPublicRooms()` in `lib/api.ts`.
+   - `app/browse/page.tsx` renders `BrowseClient`: animated neo-brutalist room cards with phase badge, room code, password/locked badges, live NumberFlow player + spectator counts, empty state CTA, manual Refresh, and 5s auto-refresh polling; each card links to `/join/<code>`.
+
+3. **Join Flow Updates**
+   - Landing PIN check no longer blocks password-protected rooms (routes to `/join/[code]`).
+   - Join page adds an accessible `Join as` role toggle (`I'm Playing` / `Just Watching`), conditional `Room password` field when `requiresPassword` is true (client validation + server error surfacing for `password_required` / `invalid_password`), optional nickname for spectators (auto-generates `Watcher NNN`), and routes spectators to `/spectate/[code]`.
+   - `/play/[code]` redirects spectator sessions to `/spectate/[code]`.
+
+4. **Spectator Mode UI**
+   - New `/spectate/[code]` route with `SpectatorRoomClient` reusing stored session/rejoin/clock sync wiring, and dedicated screens:
+     - Lobby: front-row badge, live player + spectator counters, rotating spectator tips.
+     - Question: read-only answer tiles (disabled), timer, question/image flip-in, and a **Live answers** panel driven by new `question:progress.liveDistribution` counts sent only to host/spectator sockets (also included in host/spectator snapshots).
+     - Result: drumroll reveal, correct/wrong tiles, spring distribution bars, "Quickest thinkers" list from `perPlayer`.
+     - Leaderboard (layout-animated top 10) and Podium/Ended screens with confetti/fanfare and Back to Browse/Home actions.
+   - Host lobby shows a separate spectator counter pill (`N watching`) alongside the player counter; server `Room.getLiveDistribution()` computes per-option counts.
+   - Spectators remain blocked from answering server-side (`answer:ack { accepted:false, reason:"spectator" }`).
+
+5. **Verification**
+   - Added `apps/server/src/publicRooms.test.ts`: asserts bcrypt hash prefix, no plaintext on Room/settings, join gating for missing/wrong password, password rotation + clearing, public listing toggling, and spectator counter/progress live distribution/oversized spectator answer rejection.
+   - Added `e2e/spectator-browse.spec.ts`: private-by-default `/browse` check, public toggle + password set, browse card discovery, wrong vs correct password join, spectator join via role toggle, separate host counters, read-only spectator question, live distribution bar update while question stays active, result reveal, and spectator leaderboard.

@@ -1,6 +1,8 @@
 import {
+  PublicRoomListResponseSchema,
   RoomCheckResultSchema,
   QuizSchema,
+  type PublicRoomListing,
   type Quiz,
   type QuizCreateInput,
   type QuizQuestionInput,
@@ -169,6 +171,14 @@ export async function uploadImage(file: File): Promise<string> {
   }
 
   return UploadResponseSchema.parse(json).url;
+}
+
+export async function listPublicRooms(): Promise<PublicRoomListing[]> {
+  const data = await apiFetch<unknown>("/rooms/public", {
+    method: "GET",
+    cache: "no-store",
+  });
+  return PublicRoomListResponseSchema.parse(data).rooms;
 }
 
 export type { QuizQuestionInput };

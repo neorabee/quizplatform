@@ -124,6 +124,23 @@ export const QuizSchema = z.object({
 
 export type Quiz = z.infer<typeof QuizSchema>;
 
+export const PublicRoomListingSchema = z.object({
+  code: RoomCodeSchema,
+  quizTitle: z.string(),
+  phase: RoomPhaseSchema,
+  playerCount: z.number().int().min(0),
+  spectatorCount: z.number().int().min(0),
+  locked: z.boolean(),
+  hasPassword: z.boolean(),
+  createdAt: z.number(),
+});
+
+export type PublicRoomListing = z.infer<typeof PublicRoomListingSchema>;
+
+export const PublicRoomListResponseSchema = z.object({
+  rooms: z.array(PublicRoomListingSchema),
+});
+
 // ---------------------------------------------------------------------------
 // Client -> Server Socket Payloads (§7.2)
 // ---------------------------------------------------------------------------
@@ -236,6 +253,8 @@ export type HostLockPayload = z.infer<typeof HostLockPayloadSchema>;
 export const HostSettingsUpdatePayloadSchema = z.object({
   autoAdvance: z.boolean().optional(),
   showLeaderboardEachRound: z.boolean().optional(),
+  isPublic: z.boolean().optional(),
+  password: z.string().max(64).nullable().optional(),
 });
 export type HostSettingsUpdatePayload = z.infer<typeof HostSettingsUpdatePayloadSchema>;
 
@@ -319,6 +338,8 @@ export const QuestionProgressPayloadSchema = z.object({
   answeredCount: z.number().int().min(0),
   totalPlayers: z.number().int().min(0),
   answeredIds: z.array(z.string()).optional(),
+  /** Per-option live counts, sent only to host & spectator sockets */
+  liveDistribution: z.array(z.number().int().min(0)).optional(),
 });
 export type QuestionProgressPayload = z.infer<typeof QuestionProgressPayloadSchema>;
 
@@ -422,6 +443,7 @@ export const RoomStateSnapshotSchema = z.object({
   answeredCount: z.number().int().min(0),
   totalPlayers: z.number().int().min(0),
   answeredIds: z.array(z.string()).optional(),
+  liveDistribution: z.array(z.number().int().min(0)).optional(),
   hasAnswered: z.boolean().optional(),
   submittedChoice: z.array(z.number().int()).optional(),
   lastResult: QuestionResultPayloadSchema.optional(),

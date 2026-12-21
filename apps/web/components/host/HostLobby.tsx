@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, Play, Settings2, Users } from "lucide-react";
+import { ArrowLeft, Eye, Play, Settings2, Users } from "lucide-react";
 import { SOCKET_EVENTS, formatRoomCode } from "@quizblast/shared";
 import { useRoomStore } from "@/lib/store";
 import { getSocketClient } from "@/lib/socket";
@@ -80,9 +80,11 @@ export function HostLobby({ code }: { code: string }) {
   const quizTitle = useRoomStore((s) => s.quizTitle);
   const connected = useRoomStore((s) => s.connected);
   const locked = useRoomStore((s) => s.locked);
+  const spectatorCount = useRoomStore((s) => s.spectatorCount);
 
   const [origin, setOrigin] = useState("");
   const [starting, setStarting] = useState(false);
+  const [passwordDraft, setPasswordDraft] = useState("");
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -122,10 +124,28 @@ export function HostLobby({ code }: { code: string }) {
     setTimeout(() => setStarting(false), 2500);
   };
 
-  const updateSetting = (patch: { autoAdvance?: boolean; showLeaderboardEachRound?: boolean }) => {
+  const updateSetting = (patch: {
+    autoAdvance?: boolean;
+    showLeaderboardEachRound?: boolean;
+    isPublic?: boolean;
+  }) => {
     if (!connected) return;
     sound.play("answer-lock", 0.4);
     getSocketClient().emit(SOCKET_EVENTS.HOST_SETTINGS, patch);
+  };
+
+  const handleSetPassword = () => {
+    const nextPassword = passwordDraft.trim();
+    if (!connected || nextPassword.length === 0) return;
+    sound.play("answer-lock", 0.4);
+    getSocketClient().emit(SOCKET_EVENTS.HOST_SETTINGS, { password: nextPassword });
+    setPasswordDraft("");
+  };
+
+  const handleClearPassword = () => {
+    if (!connected) return;
+    sound.play("whoosh", 0.4);
+    getSocketClient().emit(SOCKET_EVENTS.HOST_SETTINGS, { password: null });
   };
 
   return (
@@ -147,6 +167,11 @@ export function HostLobby({ code }: { code: string }) {
             {locked ? (
               <Badge tone="wrong" pill={false} tilt={1}>
                 Room Locked
+              </Badge>
+            ) : null}
+            {settings?.isPublic ? (
+              <Badge tone="sky" pill={false} tilt={1}>
+                Public on /browse
               </Badge>
             ) : null}
             <Badge tone={connected ? "lime" : "wrong"} pill={false} tilt={-1}>
@@ -244,6 +269,66 @@ export function HostLobby({ code }: { code: string }) {
                   disabled={!connected}
                   onChange={(next) => updateSetting({ showLeaderboardEachRound: next })}
                 />
+                <SettingToggle
+                  label="Public room"
+                  description="List this room on /browse so anyone can slam in."
+                  checked={settings?.isPublic ?? false}
+                  disabled={!connected}
+                  onChange={(next) => updateSetting({ isPublic: next })}
+                />
+              </div>
+
+              <div className="mt-3 rounded-xl border-[3px] border-ink bg-paper p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="host-room-password"
+                    className="font-display text-sm tracking-wide uppercase"
+                  >
+                    Room password
+                  </label>
+                  <Badge tone={settings?.hasPassword ? "lime" : "paper"}>
+                    {settings?.hasPassword ? "Password On" : "Open Door"}
+                  </Badge>
+                </div>
+                {settings?.hasPassword ? (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-ink/70">
+                      Players need the secret word — stored hashed, never plain text.
+                    </p>
+                    <Button
+                      variant="paper"
+                      size="sm"
+                      onClick={handleClearPassword}
+                      disabled={!connected}
+                    >
+                      Clear Password
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex flex-wrap items-stretch gap-2">
+                    <input
+                      id="host-room-password"
+                      type="password"
+                      value={passwordDraft}
+                      onChange={(e) => setPasswordDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleSetPassword();
+                      }}
+                      maxLength={64}
+                      autoComplete="new-password"
+                      placeholder="Set a secret word…"
+                      className="min-h-11 min-w-40 flex-1 rounded-xl border-[3px] border-ink bg-white px-3 py-2 text-base font-bold text-ink placeholder:text-ink/40 focus:outline-3 focus:outline-offset-2 focus:outline-violet"
+                    />
+                    <Button
+                      variant="sun"
+                      size="sm"
+                      onClick={handleSetPassword}
+                      disabled={!connected || passwordDraft.trim().length === 0}
+                    >
+                      Set Password
+                    </Button>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -276,17 +361,32 @@ export function HostLobby({ code }: { code: string }) {
           </div>
 
           <section className="rounded-3xl border-4 border-ink bg-ink/40 p-4 md:p-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 font-display text-2xl">
                 <Users className="h-6 w-6" strokeWidth={2.75} />
                 In the lobby
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-sun px-3.5 py-1 font-mono text-lg font-bold text-ink">
-                <NumberFlow value={players.length} />
-                <span className="font-sans text-xs font-extrabold tracking-wider uppercase">
-                  players
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  aria-label={`${players.length} ${players.length === 1 ? "player" : "players"} in lobby`}
+                  className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-sun px-3.5 py-1 font-mono text-lg font-bold text-ink"
+                >
+                  <NumberFlow value={players.length} />
+                  <span className="font-sans text-xs font-extrabold tracking-wider uppercase">
+                    players
+                  </span>
                 </span>
-              </span>
+                <span
+                  aria-label={`${spectatorCount} ${spectatorCount === 1 ? "spectator" : "spectators"} watching`}
+                  className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-paper px-3 py-1 font-mono text-sm font-bold text-ink"
+                >
+                  <Eye className="h-4 w-4" strokeWidth={2.75} />
+                  <NumberFlow value={spectatorCount} />
+                  <span className="font-sans text-[10px] font-extrabold tracking-wider uppercase">
+                    watching
+                  </span>
+                </span>
+              </div>
             </div>
 
             {players.length === 0 ? (
