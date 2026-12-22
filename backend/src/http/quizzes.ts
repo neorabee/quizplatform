@@ -45,8 +45,8 @@ function publicQuizListing(quiz: Quiz, liked: boolean): PublicQuizListing {
     genre: quiz.genre,
     questionCount: quiz.questions.length,
     previewQuestion: quiz.questions[0]?.text ?? "",
-    viewCount: quiz.viewCount,
-    likeCount: quiz.likeCount,
+    viewCount: quiz.viewCount ?? 0,
+    likeCount: quiz.likeCount ?? 0,
     liked,
     createdAt: quiz.createdAt,
   };

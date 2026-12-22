@@ -206,8 +206,9 @@ export const QuizSchema = z.object({
   quizType: QuizTypeSchema,
   genre: QuizGenreSchema,
   isPublic: z.boolean(),
-  viewCount: z.number().int().min(0),
-  likeCount: z.number().int().min(0),
+  // Defaults keep the client compatible with older backends that pre-date view/like counters.
+  viewCount: z.number().int().min(0).default(0),
+  likeCount: z.number().int().min(0).default(0),
   createdAt: z.string(),
   questions: z.array(QuizQuestionSchema),
 });
@@ -221,9 +222,9 @@ export const PublicQuizListingSchema = z.object({
   genre: QuizGenreSchema,
   questionCount: z.number().int().min(0),
   previewQuestion: z.string(),
-  viewCount: z.number().int().min(0),
-  likeCount: z.number().int().min(0),
-  liked: z.boolean(),
+  viewCount: z.number().int().min(0).default(0),
+  likeCount: z.number().int().min(0).default(0),
+  liked: z.boolean().default(false),
   createdAt: z.string(),
 });
 

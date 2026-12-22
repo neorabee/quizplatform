@@ -192,7 +192,15 @@ export async function listPublicQuizzes(
     method: "GET",
     cache: "no-store",
   });
-  return PublicQuizListResponseSchema.parse(data).quizzes;
+  const parsed = PublicQuizListResponseSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new ApiError(
+      "invalid_response",
+      "The public quiz catalog response was incomplete. Refresh and try again.",
+      502,
+    );
+  }
+  return parsed.data.quizzes;
 }
 
 export async function getPublicQuiz(id: string, ownerKey?: string): Promise<PublicQuizDetail> {
@@ -201,7 +209,15 @@ export async function getPublicQuiz(id: string, ownerKey?: string): Promise<Publ
     method: "GET",
     cache: "no-store",
   });
-  return PublicQuizDetailSchema.parse(data);
+  const parsed = PublicQuizDetailSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new ApiError(
+      "invalid_response",
+      "That quiz preview response was incomplete. Refresh and try again.",
+      502,
+    );
+  }
+  return parsed.data;
 }
 
 export async function recordQuizView(id: string): Promise<number> {
