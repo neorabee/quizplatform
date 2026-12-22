@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Quiz } from "@quizblast/shared";
+import { ANSWER_GRACE_MS, type Quiz } from "@quizblast/shared";
 import { Room } from "../game/Room.js";
 import { FakeClockAndTimers } from "../game/timers.js";
 import { RedisStore } from "./RedisStore.js";
@@ -81,6 +81,8 @@ function makeQuiz(): Quiz {
     quizType: "trivia",
     genre: "general",
     isPublic: false,
+    viewCount: 0,
+    likeCount: 0,
     createdAt: "2026-01-01T00:00:00.000Z",
     questions: [
       {
@@ -228,5 +230,66 @@ describe("RedisStore (§7.9)", () => {
 
     await redis.set("quizblast:room:999998", "not-json");
     expect(await store.get("999998")).toBeUndefined();
+  });
+
+  it("reschedules countdown, question, auto-advance and host-disconnect timers when rehydrating", async () => {
+    const timers = new FakeClockAndTimers(1_700_000_000_000);
+    const redis = new FakeRedis();
+    const storeA = new RedisStore(redis, { timers });
+    const quiz = makeQuiz();
+
+    const room = new Room({
+      code: "777777",
+      quiz,
+      hostToken: "host_secret",
+      timers,
+      settings: { autoAdvance: true, showLeaderboardEachRound: true },
+    });
+    const player = room.addParticipant({ name: "Nova", avatarSeed: "bottts:Nova" });
+    if (!player.ok) throw new Error("join failed");
+    room.handleHostConnect("host_sock");
+    room.start();
+    timers.advanceBy(1000); // countdown has 2s left
+    await storeA.set("777777", room);
+
+    // Restart: a fresh store hydrates and must resume the countdown timer.
+    const storeB = new RedisStore(redis, { timers });
+    const hydrated = await storeB.get("777777");
+    expect(hydrated).toBeDefined();
+    expect(hydrated?.phase).toBe("COUNTDOWN");
+    hydrated?.rejoinHost("host_reconnected");
+    timers.advanceBy(2000);
+    expect(hydrated?.phase).toBe("QUESTION_ACTIVE");
+
+    // Timer must also auto-finalize the active question at its deadline.
+    timers.advanceBy(20_000 + ANSWER_GRACE_MS);
+    expect(hydrated?.phase).toBe("QUESTION_RESULT");
+
+    // Auto-advance timers must be restored from persisted autoAdvanceAt.
+    timers.advanceBy(3999);
+    expect(hydrated?.phase).toBe("QUESTION_RESULT");
+    timers.advanceBy(1);
+    expect(hydrated?.phase).toBe("LEADERBOARD");
+    timers.advanceBy(5000);
+    expect(hydrated?.phase).toBe("PODIUM");
+
+    // If the host was disconnected, auto-pause and abandon timers are restored too.
+    const hostless = new Room({
+      code: "888888",
+      quiz,
+      hostToken: "host_secret2",
+      timers,
+    });
+    hostless.start();
+    timers.advanceBy(3000);
+    hostless.handleHostDisconnect("host_sock");
+    await storeA.set("888888", hostless);
+    const hydratedHostless = await new RedisStore(redis, { timers }).get("888888");
+    expect(hydratedHostless?.phase).toBe("QUESTION_ACTIVE");
+    timers.advanceBy(10_000);
+    expect(hydratedHostless?.paused).toBe(true);
+    expect(hydratedHostless?.pauseReason).toBe("host_disconnected");
+    timers.advanceBy(5 * 60 * 1000);
+    expect(hydratedHostless?.phase).toBe("ENDED");
   });
 });

@@ -130,6 +130,7 @@ describe("Phase 10 - password hashing, public rooms, host settings", () => {
 
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_phase10",
       settings: { isPublic: true, password: "pickle", autoAdvance: false },
     });
     if (!createAck.ok) throw new Error("create failed");
@@ -256,6 +257,7 @@ describe("Phase 10 - spectator mode", () => {
 
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_phase10",
       settings: { isPublic: true, autoAdvance: false, showLeaderboardEachRound: true },
     });
     if (!createAck.ok) throw new Error("create failed");

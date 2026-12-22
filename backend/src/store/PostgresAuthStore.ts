@@ -1,10 +1,15 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, lt } from "drizzle-orm";
 import type { AuthUser } from "@quizblast/shared";
 import type { DrizzleDb } from "../db/client.js";
 import { sessions, users } from "../db/schema.js";
-import { InvalidCredentialsError, type AuthSession, type AuthStore } from "./AuthStore.js";
+import {
+  InvalidCredentialsError,
+  SESSION_TTL_MS,
+  type AuthSession,
+  type AuthStore,
+} from "./AuthStore.js";
 
 function mapUserRow(row: typeof users.$inferSelect): AuthUser {
   return {
@@ -67,14 +72,25 @@ export class PostgresAuthStore implements AuthStore {
       throw new InvalidCredentialsError();
     }
 
+    const now = new Date();
     const token = `sess_${randomBytes(24).toString("base64url")}`;
     await this.db.insert(sessions).values({
       token,
       userId: userRow.id,
-      createdAt: new Date(),
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
     });
 
     return { token, user: mapUserRow(userRow) };
+  }
+
+  async getUserByUsername(username: string): Promise<AuthUser | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.usernameKey, username.trim().toLowerCase()))
+      .limit(1);
+    return row ? mapUserRow(row) : undefined;
   }
 
   async getUserByToken(token: string): Promise<AuthUser | undefined> {
@@ -82,12 +98,16 @@ export class PostgresAuthStore implements AuthStore {
       .select({ user: users })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
-      .where(eq(sessions.token, token))
+      .where(and(eq(sessions.token, token), gt(sessions.expiresAt, new Date())))
       .limit(1);
     return row ? mapUserRow(row.user) : undefined;
   }
 
   async logout(token: string): Promise<void> {
     await this.db.delete(sessions).where(eq(sessions.token, token));
+  }
+
+  async cleanupExpiredSessions(): Promise<void> {
+    await this.db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
   }
 }

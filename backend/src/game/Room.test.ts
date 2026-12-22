@@ -19,6 +19,8 @@ function makeQuiz(questionCount = 2, timeLimitS = 20): Quiz {
     quizType: "trivia",
     genre: "general",
     isPublic: false,
+    viewCount: 0,
+    likeCount: 0,
     createdAt: "2026-01-01T00:00:00.000Z",
     questions: Array.from({ length: questionCount }, (_, idx) => ({
       id: `q_${idx}`,
@@ -477,6 +479,58 @@ describe("Room state machine (§7.1)", () => {
     const endedPayload = endedCall?.[1] as GameEndedPayload | undefined;
     expect(endedPayload?.podium[0]?.name).toBe("Winner");
     expect(endedPayload?.stats.totalPlayers).toBe(1);
+  });
+
+  it("keeps scoring and countdown clocks aligned after pause and resume", () => {
+    const { room, timers } = makeRoom({ questionCount: 1, timeLimitS: 20 });
+    const p = room.addParticipant({ name: "P", avatarSeed: "p" });
+    if (!p.ok) throw new Error("join");
+
+    room.start();
+    timers.advanceBy(1000); // 2s left on countdown
+    expect(room.pause("host_paused")).toBe(true);
+    timers.advanceBy(5000);
+    expect(room.resume()).toBe(true);
+    expect(room.countdownEndsAt! - room.countdownStartedAt!).toBe(3000);
+    timers.advanceBy(1999);
+    expect(room.phase).toBe("COUNTDOWN");
+    timers.advanceBy(1);
+    expect(room.phase).toBe("QUESTION_ACTIVE");
+
+    // 5s active elapsed, pause for 10s, then answer with 14s more active elapsed.
+    // Without shifting questionStartedAt this would be measured as 29s and rejected.
+    timers.advanceBy(5000);
+    expect(room.pause("host_paused")).toBe(true);
+    timers.advanceBy(10_000);
+    expect(room.submitAnswer(p.participant.id, { questionIndex: 0, choice: [1] })).toEqual({
+      accepted: false,
+      reason: "invalid_phase",
+    });
+    expect(room.resume()).toBe(true);
+    timers.advanceBy(14_000);
+    expect(room.submitAnswer(p.participant.id, { questionIndex: 0, choice: [1] })).toEqual({
+      accepted: true,
+    });
+    // 19s elapsed of a 20s question: 1000 * (1 - 19/20/2) = 525
+    expect(room.getParticipant(p.participant.id)?.score).toBe(525);
+    expect(room.phase).toBe("QUESTION_RESULT");
+  });
+
+  it("rehydrates phase timers through fromSerializableState", () => {
+    const { room, timers } = makeRoom({ questionCount: 1, timeLimitS: 20 });
+    room.start();
+    timers.advanceBy(1000);
+    const state = room.exportSerializableState();
+    room.dispose();
+
+    const restored = Room.fromSerializableState(state, timers);
+    restored.rejoinHost("host_reconnected");
+    timers.advanceBy(1999);
+    expect(restored.phase).toBe("COUNTDOWN");
+    timers.advanceBy(1);
+    expect(restored.phase).toBe("QUESTION_ACTIVE");
+    timers.advanceBy(20_000 + ANSWER_GRACE_MS);
+    expect(restored.phase).toBe("QUESTION_RESULT");
   });
 
   it("room constants & event names align with project spec", () => {

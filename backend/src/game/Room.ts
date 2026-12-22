@@ -73,7 +73,10 @@ export interface SerializedRoomState {
   hostConnected: boolean;
   paused: boolean;
   pauseReason?: "host_paused" | "host_disconnected";
+  pausedAt?: number | null;
   remainingMsWhenPaused?: number;
+  hostDisconnectedAt?: number | null;
+  autoAdvanceAt?: number | null;
   currentQuestionIndex: number;
   countdownStartedAt: number | null;
   countdownEndsAt: number | null;
@@ -186,7 +189,10 @@ export class Room {
 
   public paused = false;
   public pauseReason: "host_paused" | "host_disconnected" | undefined;
+  public pausedAt: number | null = null;
   public remainingMsWhenPaused: number | undefined;
+  public hostDisconnectedAt: number | null = null;
+  public autoAdvanceAt: number | null = null;
 
   public currentQuestionIndex = -1;
   public countdownStartedAt: number | null = null;
@@ -411,17 +417,10 @@ export class Room {
 
   public rejoinHost(socketId: string): void {
     this.touch();
-    if (this.hostAutoPauseTimer !== undefined) {
-      this.timers.clearTimeout(this.hostAutoPauseTimer);
-      this.hostAutoPauseTimer = undefined;
-    }
-    if (this.hostAbandonTimer !== undefined) {
-      this.timers.clearTimeout(this.hostAbandonTimer);
-      this.hostAbandonTimer = undefined;
-    }
-
+    this.clearHostTimers();
     this.hostSocketId = socketId;
     this.hostConnected = true;
+    this.hostDisconnectedAt = null;
 
     if (this.paused && this.pauseReason === "host_disconnected") {
       this.resume();
@@ -431,6 +430,7 @@ export class Room {
   public handleHostConnect(socketId: string): void {
     this.hostSocketId = socketId;
     this.hostConnected = true;
+    this.hostDisconnectedAt = null;
     this.touch();
   }
 
@@ -444,10 +444,9 @@ export class Room {
     this.touch();
     this.hostSocketId = null;
     this.hostConnected = false;
+    this.hostDisconnectedAt = this.timers.now();
+    this.clearHostTimers();
 
-    if (this.hostAutoPauseTimer !== undefined) {
-      this.timers.clearTimeout(this.hostAutoPauseTimer);
-    }
     this.hostAutoPauseTimer = this.timers.setTimeout(() => {
       this.hostAutoPauseTimer = undefined;
       if (
@@ -460,9 +459,6 @@ export class Room {
       }
     }, HOST_AUTO_PAUSE_MS);
 
-    if (this.hostAbandonTimer !== undefined) {
-      this.timers.clearTimeout(this.hostAbandonTimer);
-    }
     this.hostAbandonTimer = this.timers.setTimeout(() => {
       this.hostAbandonTimer = undefined;
       if (!this.hostConnected && this.phase !== "ENDED") {
@@ -557,6 +553,7 @@ export class Room {
     this.currentQuestionIndex = questionIndex;
     this.paused = false;
     this.pauseReason = undefined;
+    this.pausedAt = null;
     this.remainingMsWhenPaused = undefined;
     this.lastResult = undefined;
     this.lastPerPlayerResult.clear();
@@ -752,12 +749,15 @@ export class Room {
     });
 
     if (this.settings.autoAdvance) {
+      const delay = AUTO_ADVANCE_RESULT_MS;
+      this.autoAdvanceAt = this.timers.now() + delay;
       this.autoAdvanceTimer = this.timers.setTimeout(() => {
         this.autoAdvanceTimer = undefined;
+        this.autoAdvanceAt = null;
         if (this.phase === "QUESTION_RESULT" && !this.paused) {
           this.next();
         }
-      }, AUTO_ADVANCE_RESULT_MS);
+      }, delay);
     }
   }
 
@@ -769,12 +769,15 @@ export class Room {
     });
 
     if (this.settings.autoAdvance) {
+      const delay = AUTO_ADVANCE_LEADERBOARD_MS;
+      this.autoAdvanceAt = this.timers.now() + delay;
       this.autoAdvanceTimer = this.timers.setTimeout(() => {
         this.autoAdvanceTimer = undefined;
+        this.autoAdvanceAt = null;
         if (this.phase === "LEADERBOARD" && !this.paused) {
           this.next();
         }
-      }, AUTO_ADVANCE_LEADERBOARD_MS);
+      }, delay);
     }
   }
 
@@ -799,8 +802,12 @@ export class Room {
     if (this.phase === "ENDED") return;
     this.clearPhaseTimer();
     this.clearAutoAdvanceTimer();
+    this.clearHostTimers();
     this.paused = false;
     this.pauseReason = undefined;
+    this.pausedAt = null;
+    this.remainingMsWhenPaused = undefined;
+    this.hostDisconnectedAt = null;
     this.phase = "ENDED";
     this.endedAt = this.timers.now();
     this.emit("game:ended", this.buildGameEndedPayload());
@@ -830,6 +837,7 @@ export class Room {
     this.clearAutoAdvanceTimer();
     this.paused = true;
     this.pauseReason = reason;
+    this.pausedAt = now;
     this.remainingMsWhenPaused = remaining;
 
     this.emit("game:paused", {
@@ -844,13 +852,27 @@ export class Room {
     if (this.phase === "ENDED") return false;
     if (!this.paused) return false;
 
-    this.touch();
     const now = this.timers.now();
     const remaining = this.remainingMsWhenPaused ?? 0;
-    const pausedDuration = 0; // endsAt shifts forward from now
+    const grace = ANSWER_GRACE_MS;
+
+    let pausedAt = this.pausedAt;
+    if (pausedAt === null) {
+      // Backward compatibility for rooms serialized before pausedAt existed.
+      if (this.phase === "COUNTDOWN" && this.countdownEndsAt !== null) {
+        pausedAt = this.countdownEndsAt - remaining;
+      } else if (this.phase === "QUESTION_ACTIVE" && this.questionEndsAt !== null) {
+        pausedAt = this.questionEndsAt + grace - remaining;
+      } else {
+        pausedAt = now;
+      }
+    }
+    const pausedDuration = Math.max(0, now - pausedAt);
+
+    this.touch();
 
     if (this.phase === "COUNTDOWN" && this.countdownEndsAt !== null) {
-      this.countdownStartedAt = (this.countdownStartedAt ?? now) + 0;
+      this.countdownStartedAt = (this.countdownStartedAt ?? now) + pausedDuration;
       this.countdownEndsAt = now + remaining;
       this.phaseTimer = this.timers.setTimeout(() => {
         this.phaseTimer = undefined;
@@ -859,8 +881,8 @@ export class Room {
         }
       }, remaining);
     } else if (this.phase === "QUESTION_ACTIVE" && this.questionEndsAt !== null) {
-      // remaining included the grace period; shift endsAt relative to now
-      const grace = ANSWER_GRACE_MS;
+      // Shift both the scoring start and the displayed end by the paused duration.
+      this.questionStartedAt = (this.questionStartedAt ?? now) + pausedDuration;
       const remainingLimit = Math.max(0, remaining - grace);
       this.questionEndsAt = now + remainingLimit;
       this.phaseTimer = this.timers.setTimeout(() => {
@@ -873,8 +895,8 @@ export class Room {
 
     this.paused = false;
     this.pauseReason = undefined;
+    this.pausedAt = null;
     this.remainingMsWhenPaused = undefined;
-    void pausedDuration;
 
     const resumedEndsAt =
       this.phase === "COUNTDOWN" ? (this.countdownEndsAt ?? now) : (this.questionEndsAt ?? now);
@@ -1170,7 +1192,10 @@ export class Room {
       hostConnected: this.hostConnected,
       paused: this.paused,
       pauseReason: this.pauseReason,
+      pausedAt: this.pausedAt,
       remainingMsWhenPaused: this.remainingMsWhenPaused,
+      hostDisconnectedAt: this.hostDisconnectedAt,
+      autoAdvanceAt: this.autoAdvanceAt,
       currentQuestionIndex: this.currentQuestionIndex,
       countdownStartedAt: this.countdownStartedAt,
       countdownEndsAt: this.countdownEndsAt,
@@ -1196,6 +1221,7 @@ export class Room {
     state: SerializedRoomState,
     timers: ClockAndTimers,
     onEvent?: RoomEventListener,
+    options: { restoreTimers?: boolean } = {},
   ): Room {
     const room = new Room({
       code: state.code,
@@ -1212,18 +1238,36 @@ export class Room {
     room.gameStartedAt = state.gameStartedAt;
     room.phase = state.phase;
     room.locked = state.locked;
-    room.hostConnected = state.hostConnected;
-    room.hostSocketId = null;
     room.paused = state.paused;
     room.pauseReason = state.pauseReason;
+    room.pausedAt = state.pausedAt ?? null;
     room.remainingMsWhenPaused = state.remainingMsWhenPaused;
+    room.autoAdvanceAt = state.autoAdvanceAt ?? null;
     room.currentQuestionIndex = state.currentQuestionIndex;
     room.countdownStartedAt = state.countdownStartedAt;
     room.countdownEndsAt = state.countdownEndsAt;
     room.questionStartedAt = state.questionStartedAt;
     room.questionEndsAt = state.questionEndsAt;
     room.settings = { ...state.settings };
-    room.participants = new Map(state.participants.map((p) => [p.id, { ...p, socketId: null }]));
+
+    const restoring = options.restoreTimers !== false;
+    if (restoring) {
+      // A hydrated instance has no live sockets until clients rejoin. Mark
+      // everyone disconnected so host-abandon and auto-pause timers can recover
+      // after a restart instead of keeping ghost connections alive.
+      room.hostConnected = false;
+      room.hostSocketId = null;
+      room.hostDisconnectedAt = state.hostDisconnectedAt ?? state.lastActivityAt;
+      room.participants = new Map(
+        state.participants.map((p) => [p.id, { ...p, socketId: null, connected: false }]),
+      );
+    } else {
+      room.hostConnected = state.hostConnected;
+      room.hostSocketId = null;
+      room.hostDisconnectedAt = state.hostDisconnectedAt ?? null;
+      room.participants = new Map(state.participants.map((p) => [p.id, { ...p, socketId: null }]));
+    }
+
     room.socketToParticipantId = new Map();
     room.answers = new Map(
       state.answers.map(({ questionIndex, records }) => [
@@ -1237,7 +1281,100 @@ export class Room {
     room.lastPerPlayerResult = new Map(
       state.lastPerPlayerResults.map(({ playerId, result }) => [playerId, result]),
     );
+
+    if (restoring) {
+      room.scheduleRestoredTimers();
+    }
     return room;
+  }
+
+  private scheduleRestoredTimers(): void {
+    if (this.disposed || this.phase === "ENDED") return;
+    const now = this.timers.now();
+
+    if (!this.hostConnected) {
+      const disconnectedAt = this.hostDisconnectedAt ?? now;
+      if (!this.paused && isPausablePhase(this.phase)) {
+        const pauseDelay = Math.max(0, disconnectedAt + HOST_AUTO_PAUSE_MS - now);
+        this.hostAutoPauseTimer = this.timers.setTimeout(() => {
+          this.hostAutoPauseTimer = undefined;
+          if (
+            !this.disposed &&
+            !this.hostConnected &&
+            this.phase !== "ENDED" &&
+            !this.paused &&
+            isPausablePhase(this.phase)
+          ) {
+            this.pause("host_disconnected");
+          }
+        }, pauseDelay);
+      }
+
+      const abandonDelay = Math.max(0, disconnectedAt + HOST_ABANDON_END_MS - now);
+      this.hostAbandonTimer = this.timers.setTimeout(() => {
+        this.hostAbandonTimer = undefined;
+        if (!this.disposed && !this.hostConnected && this.phase !== "ENDED") {
+          this.end();
+          this.emit("room:ended_disposed", { reason: "host_abandoned" });
+        }
+      }, abandonDelay);
+    }
+
+    if (this.paused) return;
+
+    switch (this.phase) {
+      case "COUNTDOWN": {
+        const delay = Math.max(0, (this.countdownEndsAt ?? now) - now);
+        this.phaseTimer = this.timers.setTimeout(() => {
+          this.phaseTimer = undefined;
+          if (!this.disposed && this.phase === "COUNTDOWN" && !this.paused) {
+            this.enterQuestionActive();
+          }
+        }, delay);
+        break;
+      }
+      case "QUESTION_ACTIVE": {
+        const delay = Math.max(0, (this.questionEndsAt ?? now) + ANSWER_GRACE_MS - now);
+        this.phaseTimer = this.timers.setTimeout(() => {
+          this.phaseTimer = undefined;
+          if (!this.disposed && this.phase === "QUESTION_ACTIVE" && !this.paused) {
+            this.finalizeCurrentQuestion();
+          }
+        }, delay);
+        break;
+      }
+      case "QUESTION_RESULT": {
+        if (this.settings.autoAdvance) {
+          const delay = Math.max(0, (this.autoAdvanceAt ?? now + AUTO_ADVANCE_RESULT_MS) - now);
+          this.autoAdvanceTimer = this.timers.setTimeout(() => {
+            this.autoAdvanceTimer = undefined;
+            this.autoAdvanceAt = null;
+            if (!this.disposed && this.phase === "QUESTION_RESULT" && !this.paused) {
+              this.next();
+            }
+          }, delay);
+        }
+        break;
+      }
+      case "LEADERBOARD": {
+        if (this.settings.autoAdvance) {
+          const delay = Math.max(
+            0,
+            (this.autoAdvanceAt ?? now + AUTO_ADVANCE_LEADERBOARD_MS) - now,
+          );
+          this.autoAdvanceTimer = this.timers.setTimeout(() => {
+            this.autoAdvanceTimer = undefined;
+            this.autoAdvanceAt = null;
+            if (!this.disposed && this.phase === "LEADERBOARD" && !this.paused) {
+              this.next();
+            }
+          }, delay);
+        }
+        break;
+      }
+      default:
+        break;
+    }
   }
 
   public buildPersistableGame(): SaveGameInput {
@@ -1421,13 +1558,10 @@ export class Room {
       this.timers.clearTimeout(this.autoAdvanceTimer);
       this.autoAdvanceTimer = undefined;
     }
+    this.autoAdvanceAt = null;
   }
 
-  public dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.clearPhaseTimer();
-    this.clearAutoAdvanceTimer();
+  private clearHostTimers(): void {
     if (this.hostAutoPauseTimer !== undefined) {
       this.timers.clearTimeout(this.hostAutoPauseTimer);
       this.hostAutoPauseTimer = undefined;
@@ -1436,5 +1570,13 @@ export class Room {
       this.timers.clearTimeout(this.hostAbandonTimer);
       this.hostAbandonTimer = undefined;
     }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.clearPhaseTimer();
+    this.clearAutoAdvanceTimer();
+    this.clearHostTimers();
   }
 }

@@ -284,6 +284,216 @@ describe("REST API: /health and /quizzes", () => {
     expect(privateCopyRes.statusCode).toBe(404);
   });
 
+  it("tracks total public views and deduplicated likes for signed-in and guest viewers", async () => {
+    const publicRes = await app.inject({
+      method: "POST",
+      url: "/quizzes",
+      payload: {
+        ...makeQuizPayload("owner_engagement"),
+        title: "Engagement Quiz",
+        genre: "politics",
+        isPublic: true,
+      },
+    });
+    expect(publicRes.statusCode).toBe(201);
+    const publicQuiz = publicRes.json() as Quiz;
+    expect(publicQuiz.viewCount).toBe(0);
+    expect(publicQuiz.likeCount).toBe(0);
+
+    const privateRes = await app.inject({
+      method: "POST",
+      url: "/quizzes",
+      payload: {
+        ...makeQuizPayload("owner_engagement"),
+        title: "Private Engagement Quiz",
+        isPublic: false,
+      },
+    });
+    expect(privateRes.statusCode).toBe(201);
+    const privateQuiz = privateRes.json() as Quiz;
+
+    const detailRes = await app.inject({
+      method: "GET",
+      url: `/quizzes/public/${publicQuiz.id}?ownerKey=viewer_guest`,
+    });
+    expect(detailRes.statusCode).toBe(200);
+    const detail = detailRes.json();
+    expect(detail).toMatchObject({
+      id: publicQuiz.id,
+      viewCount: 0,
+      likeCount: 0,
+      liked: false,
+    });
+    expect(detail.questions).toHaveLength(2);
+    expect(detail.questions[0]).not.toHaveProperty("correct");
+
+    const firstView = await app.inject({
+      method: "POST",
+      url: `/quizzes/${publicQuiz.id}/view`,
+    });
+    expect(firstView.statusCode).toBe(200);
+    expect(firstView.json()).toEqual({ viewCount: 1 });
+
+    const secondView = await app.inject({
+      method: "POST",
+      url: `/quizzes/${publicQuiz.id}/view`,
+    });
+    expect(secondView.json()).toEqual({ viewCount: 2 });
+
+    const privateView = await app.inject({
+      method: "POST",
+      url: `/quizzes/${privateQuiz.id}/view`,
+    });
+    expect(privateView.statusCode).toBe(404);
+
+    const likeRes = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${publicQuiz.id}/like`,
+      payload: { liked: true, ownerKey: "viewer_guest" },
+    });
+    expect(likeRes.statusCode).toBe(200);
+    expect(likeRes.json()).toEqual({ liked: true, likeCount: 1 });
+
+    const likeAgain = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${publicQuiz.id}/like`,
+      payload: { liked: true, ownerKey: "viewer_guest" },
+    });
+    expect(likeAgain.json()).toEqual({ liked: true, likeCount: 1 });
+
+    const otherLike = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${publicQuiz.id}/like`,
+      payload: { liked: true, ownerKey: "viewer_other" },
+    });
+    expect(otherLike.json()).toEqual({ liked: true, likeCount: 2 });
+
+    const listForLiker = await app.inject({
+      method: "GET",
+      url: "/quizzes/public?ownerKey=viewer_guest",
+    });
+    const listedForLiker = listForLiker
+      .json()
+      .quizzes.find((quiz: { id: string }) => quiz.id === publicQuiz.id);
+    expect(listedForLiker).toMatchObject({
+      viewCount: 2,
+      likeCount: 2,
+      liked: true,
+    });
+
+    const listForOther = await app.inject({
+      method: "GET",
+      url: "/quizzes/public?ownerKey=viewer_other_two",
+    });
+    const listedForOther = listForOther
+      .json()
+      .quizzes.find((quiz: { id: string }) => quiz.id === publicQuiz.id);
+    expect(listedForOther).toMatchObject({
+      viewCount: 2,
+      likeCount: 2,
+      liked: false,
+    });
+
+    const unlikeRes = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${publicQuiz.id}/like`,
+      payload: { liked: false, ownerKey: "viewer_guest" },
+    });
+    expect(unlikeRes.json()).toEqual({ liked: false, likeCount: 1 });
+
+    const privateLike = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${privateQuiz.id}/like`,
+      payload: { liked: true, ownerKey: "viewer_guest" },
+    });
+    expect(privateLike.statusCode).toBe(404);
+
+    const loginRes = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: "Engagement Liker", password: "quizpass123" },
+    });
+    expect(loginRes.statusCode).toBe(200);
+    const token = loginRes.json().token as string;
+
+    const signedInLike = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${publicQuiz.id}/like`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { liked: true },
+    });
+    expect(signedInLike.statusCode).toBe(200);
+    expect(signedInLike.json()).toEqual({ liked: true, likeCount: 2 });
+
+    const signedInList = await app.inject({
+      method: "GET",
+      url: "/quizzes/public",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    const signedInListing = signedInList
+      .json()
+      .quizzes.find((quiz: { id: string }) => quiz.id === publicQuiz.id);
+    expect(signedInListing).toMatchObject({ liked: true, likeCount: 2 });
+  });
+
+  it("rate-limits public view and like spam", async () => {
+    const publicRes = await app.inject({
+      method: "POST",
+      url: "/quizzes",
+      payload: {
+        ...makeQuizPayload("owner_rate_limit"),
+        title: "Rate Limited Engagement",
+        isPublic: true,
+      },
+    });
+    expect(publicRes.statusCode).toBe(201);
+    const quiz = publicRes.json() as Quiz;
+
+    const viewStatuses: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      const res = await app.inject({
+        method: "POST",
+        url: `/quizzes/${quiz.id}/view`,
+        remoteAddress: "203.0.113.30",
+      });
+      viewStatuses.push(res.statusCode);
+    }
+    expect(viewStatuses).toContain(429);
+    expect(viewStatuses[0]).toBe(200);
+
+    const likeStatuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const res = await app.inject({
+        method: "PUT",
+        url: `/quizzes/${quiz.id}/like`,
+        remoteAddress: "203.0.113.31",
+        payload: { liked: i % 2 === 0, ownerKey: `spam_liker_${i}` },
+      });
+      likeStatuses.push(res.statusCode);
+    }
+    expect(likeStatuses).toContain(429);
+    expect(likeStatuses[0]).toBe(200);
+  });
+
+  it("rate-limits room code checks per IP", async () => {
+    const ip = "203.0.113.40";
+    let saw429 = false;
+    for (let i = 0; i < 65; i++) {
+      const res = await app.inject({
+        method: "GET",
+        url: `/rooms/${String(100000 + i)}/check`,
+        remoteAddress: ip,
+      });
+      if (res.statusCode === 429) {
+        expect(res.headers["retry-after"]).toBeDefined();
+        saw429 = true;
+        break;
+      }
+      expect(res.statusCode).toBe(200);
+    }
+    expect(saw429).toBe(true);
+  });
+
   it("GET /rooms/:code/check returns not-found shape for unknown codes and rejects malformed codes", async () => {
     const bad = await app.inject({ method: "GET", url: "/rooms/abc/check" });
     expect(bad.statusCode).toBe(400);

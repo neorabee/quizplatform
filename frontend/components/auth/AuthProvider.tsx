@@ -20,6 +20,7 @@ import {
   updateStoredUser,
 } from "@/lib/auth";
 import { getOwnerKey } from "@/lib/owner";
+import { resetSocketClient } from "@/lib/socket";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -73,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (username: string, password: string) => {
     const session = await apiLogin(username, password, getOwnerKey());
     saveStoredAuth(session);
+    resetSocketClient();
     setUser(session.user);
     return session.user;
   }, []);
@@ -84,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Local sign-out should still happen even if the network request fails.
     }
     clearStoredAuth();
+    resetSocketClient();
     setUser(null);
   }, []);
 

@@ -31,12 +31,11 @@ services:
       context: ..
       dockerfile: backend/Dockerfile
     restart: unless-stopped
-    deploy:
-      replicas: 2
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 4000
+      TRUST_PROXY: "1"
       DATABASE_URL: postgres://${POSTGRES_USER:-quizblast}:${POSTGRES_PASSWORD:-quizblast}@postgres:5432/${POSTGRES_DB:-quizblast}
       REDIS_URL: redis://redis:6379
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}

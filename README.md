@@ -68,14 +68,14 @@ What comes up:
 | Service                | Compose file                  | Port (host)     | Description                                                     |
 | ---------------------- | ----------------------------- | --------------- | --------------------------------------------------------------- |
 | `web`                  | `frontend/docker-compose.yml` | `3000`          | Next.js standalone production build (UI)                        |
-| `proxy`                | `backend/docker-compose.yml`  | `4000`          | Nginx sticky reverse proxy in front of 2 `server` replicas      |
-| `server` (×2 replicas) | `backend/docker-compose.yml`  | internal `4000` | Fastify + Socket.IO API, Redis adapter + room-owner locks       |
+| `proxy`                | `backend/docker-compose.yml`  | `4000`          | Nginx reverse proxy in front of the `server` instance           |
+| `server`               | `backend/docker-compose.yml`  | internal `4000` | Fastify + Socket.IO API (single authoritative instance)         |
 | `postgres`             | `backend/docker-compose.yml`  | internal `5432` | PostgreSQL 16 - quizzes, questions, game history                |
-| `redis`                | `backend/docker-compose.yml`  | internal `6379` | Room snapshots with TTL, Socket.IO adapter pub/sub, owner locks |
+| `redis`                | `backend/docker-compose.yml`  | internal `6379` | Room snapshots with TTL + owner lock keys                       |
 
 The browser talks to the game server at `NEXT_PUBLIC_SERVER_URL` (default `http://localhost:4000`; loopback hosts are auto-rewritten to the page hostname when opened from a LAN IP).
 
-> **Notes:** `uploads` is a shared named volume so image questions uploaded on one server replica work on the other. The sticky proxy pins Socket.IO sessions, while `@socket.io/redis-adapter` broadcasts events across both server replicas and `RedisStore` serializes live rooms to `quizblast:room:<code>` with a 24h TTL. Each room's timer ownership is held via `SET quizblast:room:<code>:owner <instanceId> NX PX 5000` with a 2s heartbeat.
+> **Notes:** `uploads` is a named volume so uploaded question images persist across backend restarts. Run a single backend instance: live rooms, timers, and Socket.IO connections are authoritative in that process. Redis persists live room snapshots (`quizblast:room:<code>` with a 24h TTL) for restart recovery and stores room-owner lock keys.
 
 ---
 
@@ -181,7 +181,8 @@ The backend auto-loads the repo-root `.env` when present. The Next.js dev server
 | `PORT`                                                | server           | `4000`                                     | HTTP + Socket.IO port.                                                                                              |
 | `HOST`                                                | server           | `0.0.0.0`                                  | Bind host.                                                                                                          |
 | `CORS_ORIGIN`                                         | server           | `http://localhost:3000`                    | Comma-separated extra allowed browser origins. Loopback and private LAN origins are always allowed for phone joins. |
-| `UPLOADS_DIR`                                         | server           | `backend/uploads` (Docker: `/app/uploads`) | Where uploaded question images are stored and served from `/uploads/<file>`.                                        |
+| `TRUST_PROXY`                                         | server           | _unset_                                    | Set to `1` when running behind a trusted reverse proxy so rate limits key on `X-Forwarded-For` instead of the proxy IP. |
+| `UPLOADS_DIR`                                         | server           | `backend/uploads` (Docker: `/app/uploads`) | Where uploaded question images are stored and served from `/uploads/<file>`. Relative paths resolve from the process cwd. |
 | `INSTANCE_ID`                                         | server           | auto-generated from PID                    | Identity used in Redis room-owner lock keys.                                                                        |
 | `NEXT_PUBLIC_SERVER_URL`                              | web (build-time) | `http://localhost:4000`                    | Game server origin for browser fetches and Socket.IO. Loopback hosts auto-swap to the page hostname on LAN access.  |
 | `NEXT_PUBLIC_PUBLIC_URL`                              | web (build-time) | _unset_                                    | Optional fixed public web origin printed in host-lobby QR/link (useful behind a tunnel/domain).                     |
@@ -212,30 +213,27 @@ flowchart LR
     UI[App Router UI + Zustand store + useServerClock]
   end
 
-  subgraph Edge["Nginx sticky proxy (port 4000)"]
-    N[ip_hash upstream]
+  subgraph Edge["Nginx reverse proxy (port 4000)"]
+    N[HTTP + WebSocket proxy]
   end
 
-  subgraph Server["Fastify + Socket.IO replicas"]
-    A1[Server replica A]
-    A2[Server replica B]
+  subgraph Server["Fastify + Socket.IO server (single instance)"]
+    A1[API + realtime server]
     R[Room state machine<br/>pure TS + injected timers]
-    AD[Socket.IO Redis adapter]
   end
 
   PG[(PostgreSQL<br/>quizzes · games · game_players · game_answers)]
-  RD[(Redis<br/>room:{code} JSON TTL · pub/sub · owner lock)]
-  FS[(Shared uploads volume<br/>/uploads)]
+  RD[(Redis<br/>room:{code} JSON TTL · owner lock)]
+  FS[(Uploads volume<br/>/uploads)]
 
   H & P & S & B --> UI
   UI -->|REST /quizzes /rooms /history /uploads| N
   UI <-->|Socket.IO| N
-  N --> A1 & A2
-  A1 & A2 --> R
-  A1 & A2 --> AD
-  AD <--> RD
-  A1 & A2 <--> PG
-  A1 & A2 <--> FS
+  N --> A1
+  A1 --> R
+  A1 <--> RD
+  A1 <--> PG
+  A1 <--> FS
 ```
 
 Key mechanics:
@@ -247,7 +245,7 @@ Key mechanics:
 - **Scoring:** `base = round(1000 * (1 - (responseMs / timeLimitMs) / 2))` for a correct single-choice answer (1000 at 0ms → 500 at the limit), plus `min(streak, 5) * 100` bonus; wrong = 0 and streak resets. Multiple-select scores `base * (correctPicked - wrongPicked) / totalCorrect`, floored at 0, with streak bonus only on an exact match. Answers within `timeLimitMs + 300ms` grace are accepted.
 - **Reconnection:** player/host credentials (`reconnectToken` / `hostToken`) live in `localStorage`; Socket.IO auto-reconnects and re-emits `room:rejoin` for a full `room:state` snapshot. Host absence auto-pauses after 10s and ends the room after 5 min.
 - **Accounts:** `/login` signs a user in with a username and password (passwords are stored bcrypt-hashed; new usernames create an account) and stores a bearer session token in `localStorage`. Signed-in requests to `/quizzes` and `/history` are scoped to that account; guests continue to use a browser-generated `ownerKey`, which is claimed by the account on sign-in. Users/sessions live in Postgres when `DATABASE_URL` is set, otherwise in memory.
-- **Public quiz catalog:** quizzes carry a quiz type, genre and public flag. Public quizzes appear on `/browse` with type/genre filters, can be hosted directly or copied into a crate for editing, and can be published from the Quiz Builder, toggled from the Quiz Crate, or uploaded as a JSON file from `/browse`.
+- **Public quiz catalog:** quizzes carry a quiz type, genre and public flag. Public quizzes appear on `/browse` with type/genre filters, can be hosted directly or copied into a crate for editing, and can be published from the Quiz Builder, toggled from the Quiz Crate, or uploaded as a JSON file from `/browse`. Public quizzes track total preview views and deduplicated likes from signed-in accounts or guest devices, shown on catalog cards and in the preview modal.
 - **History:** when a game ends, the room's full player × question answer matrix is persisted once; `/history` computes per-player accuracy/avg response and hardest-question rankings.
 
 ---
@@ -278,10 +276,11 @@ All payloads are defined once in [`packages/shared/src/schemas.ts`](./packages/s
 
 | Event                                                                                | Payload                                                                           | Ack (callback)                                                                           |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `room:create`                                                                        | `{ quizId, settings? }`                                                           | `{ ok:true, code, hostToken, role:'host' }` or `{ ok:false, error }`                     |
+| `room:create`                                                                        | `{ quizId, ownerKey?, settings? }` (signed-in socket handshake `auth.token` identifies the account) | `{ ok:true, code, hostToken, role:'host' }` or `{ ok:false, error }`                     |
 | `room:check`                                                                         | `{ code }`                                                                        | `{ exists, locked?, phase?, quizTitle?, requiresPassword?, isPublic?, playerCount? }`    |
 | `room:join`                                                                          | `{ code, name, avatarSeed, role:'player'\|'spectator', password? }`               | `{ ok:true, playerId, reconnectToken, role, name, avatarSeed }` or `{ ok:false, error }` |
 | `room:rejoin`                                                                        | `{ code, playerId, reconnectToken }` or `{ code, hostToken }`                     | `{ ok:true, role }` or `{ ok:false, error }`                                             |
+| `room:leave`                                                                         | -                                                                                 | - (leaves Socket.IO rooms and marks participant disconnected)                           |
 | `host:start` / `host:next` / `host:skip` / `host:pause` / `host:resume` / `host:end` | `{ code? }`                                                                       | -                                                                                        |
 | `host:kick`                                                                          | `{ playerId }`                                                                    | -                                                                                        |
 | `host:lock`                                                                          | `{ locked }`                                                                      | -                                                                                        |
@@ -316,9 +315,10 @@ All payloads are defined once in [`packages/shared/src/schemas.ts`](./packages/s
 | `GET /health`                                                                                                                                               | Health probe                                                                                                                                     |
 | `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                     | Username and password login (optional `guestOwnerKey` claims guest quizzes/history), session lookup (`Authorization: Bearer <token>`), logout    |
 | `POST /quizzes`, `GET /quizzes?ownerKey=`, `GET /quizzes/:id?ownerKey=`, `PUT /quizzes/:id`, `DELETE /quizzes/:id?ownerKey=`, `POST /quizzes/:id/duplicate` | Quiz CRUD (Zod validated; scoped to the signed-in bearer account when present, otherwise guest `ownerKey`); duplicate also copies public quizzes |
-| `GET /quizzes/public?quizType=&genre=`                                                                                                                      | Public quiz catalog filtered by quiz type and genre (answers stripped; newest first)                                                             |
+| `GET /quizzes/public?quizType=&genre=&ownerKey=`, `GET /quizzes/public/:id?ownerKey=`                                                                       | Public quiz catalog and preview detail (answers stripped; includes view/like counts and viewer liked state)                                      |
+| `POST /quizzes/:id/view`, `PUT /quizzes/:id/like`                                                                                                           | Increment total views for a public quiz; add or remove a deduplicated like (`{ liked: boolean, ownerKey? }`)                                     |
 | `GET /rooms/public`, `GET /rooms/:code/check`                                                                                                               | Public room listing + landing PIN validation                                                                                                     |
-| `POST /uploads`                                                                                                                                             | Multipart image upload (PNG/JPG/WEBP/GIF ≤ 4MB) → `{ url: "/uploads/<file>" }`; served statically at `/uploads/`                                 |
+| `POST /uploads`                                                                                                                                             | Multipart image upload (PNG/JPG/WEBP/GIF ≤ 1MB, magic-byte validated) → `{ url: "/uploads/<file>" }`; served statically at `/uploads/`                 |
 | `GET /history?ownerKey=`, `GET /history/:gameId?ownerKey=`, `GET /history/player/:playerId`                                                                 | Hosted game summaries and analytics (scoped to bearer account or guest `ownerKey`), player history                                               |
 
 ---
@@ -357,7 +357,7 @@ quizblast/
 │  ├─ src/http/ (health, auth, quizzes, rooms, uploads, history, origin/CORS)
 │  ├─ src/history/analytics.ts
 │  ├─ src/db/ (schema, client, migrations)
-│  ├─ nginx.conf                         # sticky proxy → server replicas
+│  ├─ nginx.conf                         # reverse proxy → single server instance
 │  ├─ Dockerfile                         # API image
 │  └─ docker-compose.yml                 # backend Compose environment (postgres, redis, server, proxy)
 ├─ packages/shared/                      # Zod contracts, socket event names, scoring fn, room code utils

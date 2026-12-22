@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { Server as HttpServer } from "node:http";
 import bcrypt from "bcryptjs";
-import { Server as SocketIOServer } from "socket.io";
+import { Server as SocketIOServer, type Socket } from "socket.io";
 import {
   AnswerSubmitPayloadSchema,
   HostKickPayloadSchema,
@@ -24,22 +24,32 @@ import {
 } from "@quizblast/shared";
 import { Room } from "./game/Room.js";
 import { systemClockAndTimers } from "./game/timers.js";
+import type { AuthStore } from "./store/AuthStore.js";
 import type { QuizStore } from "./store/QuizStore.js";
 import type { RoomStore } from "./store/RoomStore.js";
 import type { HistoryStore } from "./store/HistoryStore.js";
 import type { RoomOwnerLock } from "./store/RoomOwnerLock.js";
+import { OwnerKeySchema, userOwnerKey } from "./http/auth.js";
+import { TokenBucketLimiter } from "./rateLimit.js";
 
 export interface SocketServerDeps {
   quizStore: QuizStore;
   roomStore: RoomStore;
   historyStore: HistoryStore;
+  authStore: AuthStore;
   ownerLock?: RoomOwnerLock;
+  logger?: { error: (obj: unknown, msg?: string) => void };
 }
 
 interface SocketSessionData {
   roomCode?: string;
   role?: "host" | "player" | "spectator";
   playerId?: string;
+}
+
+interface SocketAuthPayload {
+  token?: unknown;
+  ownerKey?: unknown;
 }
 
 class SocketRateLimiter {
@@ -72,12 +82,65 @@ const spectatorsRoom = (code: string) => `${code}:spectators`;
 const playersRoom = (code: string) => `${code}:players`;
 const playerRoom = (code: string, playerId: string) => `${code}:player:${playerId}`;
 
+function getSocketIp(socket: Socket): string {
+  if (process.env.TRUST_PROXY === "1") {
+    const forwarded = socket.handshake.headers["x-forwarded-for"];
+    const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+    if (typeof raw === "string" && raw.trim().length > 0) {
+      return raw.split(",")[0]!.trim();
+    }
+    const realIp = socket.handshake.headers["x-real-ip"];
+    if (typeof realIp === "string" && realIp.trim().length > 0) {
+      return realIp.trim();
+    }
+  }
+  return socket.handshake.address || "unknown";
+}
+
+function leaveSocketRooms(socket: Socket, session: SocketSessionData): void {
+  if (!session.roomCode) return;
+  const code = session.roomCode;
+  const rooms = [code];
+  if (session.role === "host") {
+    rooms.push(hostRoom(code));
+  } else if (session.role === "spectator") {
+    rooms.push(spectatorsRoom(code));
+  } else {
+    rooms.push(playersRoom(code));
+    if (session.playerId) rooms.push(playerRoom(code, session.playerId));
+  }
+  for (const roomName of rooms) {
+    socket.leave(roomName);
+  }
+}
+
+function clearKickedSockets(
+  io: SocketIOServer,
+  code: string,
+  playerId: string,
+  socketId?: string | null,
+): void {
+  for (const client of io.sockets.sockets.values()) {
+    const session = client.data as SocketSessionData | undefined;
+    const matchesSocket = Boolean(socketId) && client.id === socketId;
+    const matchesPlayer =
+      session?.roomCode === code &&
+      session.role === "player" &&
+      session.playerId === playerId;
+    if (!matchesSocket && !matchesPlayer) continue;
+    leaveSocketRooms(client, session ?? { roomCode: code, role: "player", playerId });
+    client.data = {} satisfies SocketSessionData;
+  }
+}
+
 function attachRoomBroadcaster(
   io: SocketIOServer,
   room: Room,
   historyStore: HistoryStore,
   persistedRooms: WeakSet<Room>,
   roomStore: RoomStore,
+  onEnded: (code: string) => void,
+  logger?: { error: (obj: unknown, msg?: string) => void },
 ): void {
   const code = room.code;
   const persistRoom = () => {
@@ -85,7 +148,8 @@ function attachRoomBroadcaster(
   };
 
   room.setEventListener((event) => {
-    switch (event.type) {
+    try {
+      switch (event.type) {
       case "lobby:update": {
         io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, event.payload);
         break;
@@ -150,6 +214,7 @@ function attachRoomBroadcaster(
       }
       case "game:ended": {
         io.to(code).emit(SOCKET_EVENTS.GAME_ENDED, event.payload);
+        onEnded(code);
         if (room.gameStartedAt !== null && !persistedRooms.has(room)) {
           persistedRooms.add(room);
           void historyStore.saveGame(room.buildPersistableGame()).catch(() => undefined);
@@ -164,12 +229,16 @@ function attachRoomBroadcaster(
         if (targets.length > 0) {
           io.to(targets).emit(SOCKET_EVENTS.PLAYER_KICKED, { reason: "kicked_by_host" });
         }
+        clearKickedSockets(io, code, payload.playerId, payload.socketId);
         break;
       }
       case "room:ended_disposed": {
-        // game:ended was emitted before disposal
+        onEnded(code);
         break;
       }
+      }
+    } catch (err) {
+      logger?.error({ err, code, event: event.type }, "Room event handler failed");
     }
     persistRoom();
   });
@@ -195,7 +264,7 @@ export function attachSocketServer(
   checkOrigin: (origin: string | undefined) => boolean,
   deps: SocketServerDeps,
 ): SocketIOServer {
-  const { quizStore, roomStore, historyStore } = deps;
+  const { quizStore, roomStore, historyStore, authStore, ownerLock, logger } = deps;
   const persistedRooms = new WeakSet<Room>();
 
   const io = new SocketIOServer(httpServer, {
@@ -207,18 +276,59 @@ export function attachSocketServer(
     },
   });
 
+  const ipCheckLimiter = new TokenBucketLimiter({ capacity: 60, refillPerSecond: 1 });
+  const ipJoinLimiter = new TokenBucketLimiter({ capacity: 300, refillPerSecond: 5 });
+  const ipCreateLimiter = new TokenBucketLimiter({ capacity: 30, refillPerSecond: 0.5 });
+  const passwordLimiter = new TokenBucketLimiter({ capacity: 5, refillPerSecond: 5 / 60 });
+  const roomPasswordLimiter = new TokenBucketLimiter({ capacity: 60, refillPerSecond: 1 });
+
   const broadcastRooms = new WeakSet<Room>();
-  const heartbeatStops = new Map<string, () => void>();
+  const ownedCodes = new Set<string>();
+
+  const releaseRoomOwnership = (code: string): void => {
+    ownedCodes.delete(code);
+    if (ownerLock) {
+      void ownerLock.releaseAndStop(code).catch(() => undefined);
+    }
+  };
 
   const ensureBroadcaster = (room: Room): void => {
     if (broadcastRooms.has(room)) return;
     broadcastRooms.add(room);
-    attachRoomBroadcaster(io, room, historyStore, persistedRooms, roomStore);
+    attachRoomBroadcaster(
+      io,
+      room,
+      historyStore,
+      persistedRooms,
+      roomStore,
+      releaseRoomOwnership,
+      logger,
+    );
   };
 
-  const loadRoom = async (code: string): Promise<Room | undefined> => {
+  const claimRoomOwnership = async (code: string): Promise<void> => {
+    if (!ownerLock || ownedCodes.has(code)) return;
+    const alreadyOwned = await ownerLock.isOwner(code);
+    const acquired = alreadyOwned || (await ownerLock.acquire(code));
+    if (!acquired) return;
+    ownedCodes.add(code);
+    ownerLock.startHeartbeat(code, () => {
+      ownedCodes.delete(code);
+      logger?.error({ code }, "Lost room timer ownership lock");
+    });
+  };
+
+  const loadRoom = async (
+    code: string,
+    options: { claimOwnership?: boolean } = {},
+  ): Promise<Room | undefined> => {
     const room = await roomStore.get(code);
-    if (room) ensureBroadcaster(room);
+    if (room) {
+      ensureBroadcaster(room);
+      if (options.claimOwnership !== false) {
+        await claimRoomOwnership(code);
+      }
+    }
     return room;
   };
 
@@ -235,9 +345,22 @@ export function attachSocketServer(
     throw new Error("Unable to allocate unique room code");
   }
 
+  async function allocateOwnedCode(): Promise<string> {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const code = await allocateUniqueCode();
+      if (!ownerLock) return code;
+      if (await ownerLock.acquire(code)) {
+        ownedCodes.add(code);
+        return code;
+      }
+    }
+    throw new Error("Unable to allocate an owned room code");
+  }
+
   io.on("connection", (socket) => {
     socket.data = {} satisfies SocketSessionData;
     const limiter = new SocketRateLimiter();
+    const clientIp = getSocketIp(socket);
 
     const ensureRateLimit = (): boolean => {
       if (!limiter.allow()) {
@@ -257,6 +380,69 @@ export function attachSocketServer(
     };
 
     const getSession = (): SocketSessionData => socket.data as SocketSessionData;
+
+    const runHandler = <Args extends unknown[]>(
+      event: string,
+      handler: (...args: Args) => Promise<void> | void,
+    ) => {
+      return (...args: Args) => {
+        void Promise.resolve()
+          .then(() => handler(...args))
+          .catch((err: unknown) => {
+            logger?.error({ err, event, socketId: socket.id }, "Socket handler failed");
+            if (event === "disconnect") return;
+            const maybeAck = args[args.length - 1];
+            if (typeof maybeAck === "function") {
+              const ack = maybeAck as (response: unknown) => void;
+              if (
+                event === SOCKET_EVENTS.ROOM_CREATE ||
+                event === SOCKET_EVENTS.ROOM_JOIN ||
+                event === SOCKET_EVENTS.ROOM_REJOIN
+              ) {
+                ack({
+                  ok: false,
+                  error: {
+                    code: "internal_error",
+                    message: "Something went wrong on our side. Try again?",
+                  },
+                });
+              } else if (event === SOCKET_EVENTS.ROOM_CHECK) {
+                ack({ exists: false });
+              } else if (event === SOCKET_EVENTS.ROOM_LEAVE) {
+                ack({ ok: false });
+              }
+            }
+            if (event === SOCKET_EVENTS.ANSWER_SUBMIT) {
+              const payload: AnswerAckPayload = { accepted: false, reason: "server_error" };
+              socket.emit(SOCKET_EVENTS.ANSWER_ACK, payload);
+            }
+            sendError("internal_error", "Something went wrong on our side. Try again?");
+          });
+      };
+    };
+
+    const detachFromCurrentRoom = async (target: Socket): Promise<void> => {
+      const session = (target.data as SocketSessionData | undefined) ?? {};
+      if (!session.roomCode) {
+        target.data = {} satisfies SocketSessionData;
+        return;
+      }
+      const { roomCode, role } = session;
+      target.data = {} satisfies SocketSessionData;
+      leaveSocketRooms(target, session);
+
+      const room = await loadRoom(roomCode, { claimOwnership: false });
+      if (!room) return;
+      if (role === "host") {
+        room.handleHostDisconnect(target.id);
+      } else {
+        const left = room.handleSocketDisconnect(target.id);
+        if (left && room.phase === "LOBBY") {
+          io.to(room.code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
+        }
+      }
+      await roomStore.set(room.code, room);
+    };
 
     const resolveHostRoom = async (
       rawPayload: unknown,
@@ -282,265 +468,418 @@ export function attachSocketServer(
     // -----------------------------------------------------------------------
     // Clock sync (§7.3)
     // -----------------------------------------------------------------------
-    socket.on(SOCKET_EVENTS.TIME_PING, (raw: unknown) => {
-      const parsed = TimePingPayloadSchema.safeParse(raw);
-      if (!parsed.success) return;
-      socket.emit(SOCKET_EVENTS.TIME_PONG, {
-        t0: parsed.data.t0,
-        serverNow: Date.now(),
-      });
-    });
+    socket.on(
+      SOCKET_EVENTS.TIME_PING,
+      runHandler(SOCKET_EVENTS.TIME_PING, (raw: unknown) => {
+        const parsed = TimePingPayloadSchema.safeParse(raw);
+        if (!parsed.success) return;
+        socket.emit(SOCKET_EVENTS.TIME_PONG, {
+          t0: parsed.data.t0,
+          serverNow: Date.now(),
+        });
+      }),
+    );
 
     // -----------------------------------------------------------------------
-    // Room create / check / join / rejoin
+    // Room create / check / join / leave / rejoin
     // -----------------------------------------------------------------------
     socket.on(
       SOCKET_EVENTS.ROOM_CREATE,
-      async (raw: unknown, ack?: (res: RoomCreateAck) => void) => {
-        if (!ensureRateLimit()) return;
-        const parsed = RoomCreatePayloadSchema.safeParse(raw);
-        if (!parsed.success) {
-          const res: RoomCreateAck = {
-            ok: false,
-            error: { code: "invalid_payload", message: "Invalid room settings." },
-          };
-          sendError(res.error.code, res.error.message);
-          ack?.(res);
-          return;
-        }
-
-        const quiz = await quizStore.get(parsed.data.quizId);
-        if (!quiz) {
-          const error = { code: "quiz_not_found", message: "That quiz doesn't exist." };
-          sendError(error.code, error.message);
-          ack?.({ ok: false, error });
-          return;
-        }
-
-        const code = await allocateUniqueCode();
-        const hostToken = `host_${randomUUID()}`;
-        const { password: plainPassword, ...safeSettings } = parsed.data.settings ?? {};
-        let passwordHash: string | undefined;
-        if (typeof plainPassword === "string" && plainPassword.trim().length > 0) {
-          passwordHash = await bcrypt.hash(plainPassword.trim(), 10);
-        }
-        const room = new Room({
-          code,
-          quiz,
-          hostToken,
-          timers: systemClockAndTimers,
-          settings: safeSettings,
-          passwordHash,
-        });
-        room.handleHostConnect(socket.id);
-        await roomStore.set(code, room);
-        ensureBroadcaster(room);
-
-        if (deps.ownerLock) {
-          const acquired = await deps.ownerLock.acquire(code);
-          if (acquired) {
-            const stop = deps.ownerLock.startHeartbeat(code, () => {
-              heartbeatStops.delete(code);
-            });
-            heartbeatStops.set(code, stop);
-          }
-        }
-
-        await socket.join([code, hostRoom(code)]);
-        socket.data = {
-          roomCode: code,
-          role: "host",
-        } satisfies SocketSessionData;
-
-        const res: RoomCreateAck = { ok: true, code, hostToken, role: "host" };
-        ack?.(res);
-        socket.emit(SOCKET_EVENTS.ROOM_STATE, room.getSnapshotForHost());
-        socket.emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
-      },
-    );
-
-    socket.on(
-      SOCKET_EVENTS.ROOM_CHECK,
-      async (raw: unknown, ack?: (res: RoomCheckResult) => void) => {
-        if (!ensureRateLimit()) return;
-        const parsed = RoomCheckPayloadSchema.safeParse(raw);
-        if (!parsed.success) {
-          ack?.({ exists: false });
-          return;
-        }
-        const room = await loadRoom(parsed.data.code);
-        if (!room) {
-          ack?.({ exists: false });
-          return;
-        }
-        const publicSettings = room.getPublicSettings();
-        ack?.({
-          exists: true,
-          locked: room.locked,
-          phase: room.phase,
-          quizTitle: room.quiz.title,
-          requiresPassword: publicSettings.hasPassword,
-          isPublic: publicSettings.isPublic,
-          playerCount: room.getPlayerCount(),
-        });
-      },
-    );
-
-    socket.on(SOCKET_EVENTS.ROOM_JOIN, async (raw: unknown, ack?: (res: RoomJoinAck) => void) => {
-      if (!ensureRateLimit()) return;
-      const parsed = RoomJoinPayloadSchema.safeParse(raw);
-      if (!parsed.success) {
-        const error = {
-          code: "invalid_payload",
-          message: parsed.error.issues[0]?.message ?? "Check your name and code.",
-        };
-        sendError(error.code, error.message);
-        ack?.({ ok: false, error });
-        return;
-      }
-
-      const { code, name, avatarSeed, role, password } = parsed.data;
-      const room = await loadRoom(code);
-      if (!room) {
-        const error = { code: "room_not_found", message: "That code's not live. Double-check it?" };
-        sendError(error.code, error.message);
-        ack?.({ ok: false, error });
-        return;
-      }
-
-      if (room.hasPassword()) {
-        const ok = await room.verifyPassword(password);
-        if (!ok) {
-          const error = password
-            ? { code: "invalid_password", message: "Wrong room password. Give it another crack." }
-            : { code: "password_required", message: "This room needs a password to enter." };
-          sendError(error.code, error.message);
-          ack?.({ ok: false, error });
-          return;
-        }
-      }
-
-      const added = room.addParticipant({
-        name,
-        avatarSeed,
-        role,
-        socketId: socket.id,
-      });
-      if (!added.ok) {
-        const error = { code: added.code, message: added.message };
-        sendError(error.code, error.message);
-        ack?.({ ok: false, error });
-        return;
-      }
-
-      if (added.participant.role === "spectator") {
-        await socket.join([code, spectatorsRoom(code)]);
-      } else {
-        await socket.join([code, playersRoom(code), playerRoom(code, added.participant.id)]);
-      }
-      socket.data = {
-        roomCode: code,
-        role: added.participant.role,
-        playerId: added.participant.id,
-      } satisfies SocketSessionData;
-
-      await roomStore.set(code, room);
-
-      const res: RoomJoinAck = {
-        ok: true,
-        playerId: added.participant.id,
-        reconnectToken: added.reconnectToken,
-        role: added.participant.role,
-        name: added.participant.name,
-        avatarSeed: added.participant.avatarSeed,
-      };
-      ack?.(res);
-
-      const snapshot =
-        added.participant.role === "spectator"
-          ? room.getSnapshotForSpectator()
-          : room.getSnapshotForPlayer(added.participant.id);
-      socket.emit(SOCKET_EVENTS.ROOM_STATE, snapshot);
-      io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
-    });
-
-    socket.on(
-      SOCKET_EVENTS.ROOM_REJOIN,
-      async (raw: unknown, ack?: (res: RoomRejoinAck) => void) => {
-        if (!ensureRateLimit()) return;
-        const parsed = RoomRejoinPayloadSchema.safeParse(raw);
-        if (!parsed.success) {
-          const error = { code: "invalid_payload", message: "Invalid rejoin credentials." };
-          sendError(error.code, error.message);
-          ack?.({ ok: false, error });
-          return;
-        }
-
-        const { code, playerId, reconnectToken, hostToken } = parsed.data;
-        const room = await loadRoom(code);
-        if (!room) {
-          const error = { code: "room_not_found", message: "That room's no longer live." };
-          sendError(error.code, error.message);
-          ack?.({ ok: false, error });
-          return;
-        }
-
-        if (hostToken) {
-          if (hostToken !== room.hostToken) {
-            const error = { code: "invalid_token", message: "Host session expired." };
+      runHandler(
+        SOCKET_EVENTS.ROOM_CREATE,
+        async (raw: unknown, ack?: (res: RoomCreateAck) => void) => {
+          if (!ensureRateLimit()) return;
+          const createDecision = ipCreateLimiter.consume(`create:${clientIp}`);
+          if (!createDecision.allowed) {
+            const error = {
+              code: "rate_limited",
+              message: "Too many rooms are being opened right now. Wait a moment.",
+            };
             sendError(error.code, error.message);
             ack?.({ ok: false, error });
             return;
           }
-          room.rejoinHost(socket.id);
+          const parsed = RoomCreatePayloadSchema.safeParse(raw);
+          if (!parsed.success) {
+            const res: RoomCreateAck = {
+              ok: false,
+              error: { code: "invalid_payload", message: "Invalid room settings." },
+            };
+            sendError(res.error.code, res.error.message);
+            ack?.(res);
+            return;
+          }
+
+          const auth = (socket.handshake.auth ?? {}) as SocketAuthPayload;
+          const rawToken = typeof auth.token === "string" ? auth.token.trim() : "";
+          let actorOwnerKey: string | undefined;
+          if (rawToken) {
+            const user = await authStore.getUserByToken(rawToken);
+            if (!user) {
+              const error = {
+                code: "invalid_session",
+                message: "Your session expired. Sign in again to host that quiz.",
+              };
+              sendError(error.code, error.message);
+              ack?.({ ok: false, error });
+              return;
+            }
+            actorOwnerKey = userOwnerKey(user.id);
+          } else {
+            const candidateOwner =
+              parsed.data.ownerKey ?? (typeof auth.ownerKey === "string" ? auth.ownerKey : undefined);
+            const ownerParsed = OwnerKeySchema.safeParse(candidateOwner);
+            if (ownerParsed.success) actorOwnerKey = ownerParsed.data;
+          }
+
+          const quiz = await quizStore.get(parsed.data.quizId);
+          if (!quiz) {
+            const error = { code: "quiz_not_found", message: "That quiz doesn't exist." };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+          if (!quiz.isPublic && (!actorOwnerKey || quiz.ownerKey !== actorOwnerKey)) {
+            const error = {
+              code: "forbidden",
+              message: "You can only host your own quizzes or public ones.",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          const hostToken = `host_${randomUUID()}`;
+          const { password: plainPassword, ...safeSettings } = parsed.data.settings ?? {};
+          let passwordHash: string | undefined;
+          if (typeof plainPassword === "string" && plainPassword.trim().length > 0) {
+            passwordHash = await bcrypt.hash(plainPassword.trim(), 10);
+          }
+
+          await detachFromCurrentRoom(socket);
+          const code = await allocateOwnedCode();
+          let room: Room | undefined;
+          try {
+            room = new Room({
+              code,
+              quiz,
+              hostToken,
+              timers: systemClockAndTimers,
+              settings: safeSettings,
+              passwordHash,
+            });
+            room.handleHostConnect(socket.id);
+            await roomStore.set(code, room);
+            ensureBroadcaster(room);
+            if (ownerLock) {
+              ownerLock.startHeartbeat(code, () => {
+                ownedCodes.delete(code);
+                logger?.error({ code }, "Lost room timer ownership lock");
+              });
+            }
+          } catch (err) {
+            ownedCodes.delete(code);
+            if (ownerLock) {
+              await ownerLock.releaseAndStop(code).catch(() => undefined);
+            }
+            throw err;
+          }
+
           await socket.join([code, hostRoom(code)]);
-          socket.data = { roomCode: code, role: "host" } satisfies SocketSessionData;
-          await roomStore.set(code, room);
-          ack?.({ ok: true, role: "host" });
+          socket.data = {
+            roomCode: code,
+            role: "host",
+          } satisfies SocketSessionData;
+
+          const res: RoomCreateAck = { ok: true, code, hostToken, role: "host" };
+          ack?.(res);
           socket.emit(SOCKET_EVENTS.ROOM_STATE, room.getSnapshotForHost());
+          socket.emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
+        },
+      ),
+    );
+
+    socket.on(
+      SOCKET_EVENTS.ROOM_CHECK,
+      runHandler(
+        SOCKET_EVENTS.ROOM_CHECK,
+        async (raw: unknown, ack?: (res: RoomCheckResult) => void) => {
+          if (!ensureRateLimit()) return;
+          const checkDecision = ipCheckLimiter.consume(`room-check:${clientIp}`);
+          if (!checkDecision.allowed) {
+            sendError("rate_limited", "Too many room checks. Wait a moment and try again.");
+            ack?.({ exists: false });
+            return;
+          }
+          const parsed = RoomCheckPayloadSchema.safeParse(raw);
+          if (!parsed.success) {
+            ack?.({ exists: false });
+            return;
+          }
+          const room = await loadRoom(parsed.data.code);
+          if (!room) {
+            ack?.({ exists: false });
+            return;
+          }
+          const publicSettings = room.getPublicSettings();
+          if (!publicSettings.isPublic) {
+            ack?.({
+              exists: true,
+              locked: room.locked,
+              requiresPassword: publicSettings.hasPassword,
+              isPublic: false,
+            });
+            return;
+          }
+          ack?.({
+            exists: true,
+            locked: room.locked,
+            phase: room.phase,
+            quizTitle: room.quiz.title,
+            requiresPassword: publicSettings.hasPassword,
+            isPublic: true,
+            playerCount: room.getPlayerCount(),
+          });
+        },
+      ),
+    );
+
+    socket.on(
+      SOCKET_EVENTS.ROOM_JOIN,
+      runHandler(
+        SOCKET_EVENTS.ROOM_JOIN,
+        async (raw: unknown, ack?: (res: RoomJoinAck) => void) => {
+          if (!ensureRateLimit()) return;
+          const joinDecision = ipJoinLimiter.consume(`join:${clientIp}`);
+          if (!joinDecision.allowed) {
+            const error = {
+              code: "rate_limited",
+              message: "Too many join attempts from this connection. Wait a moment.",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+          const parsed = RoomJoinPayloadSchema.safeParse(raw);
+          if (!parsed.success) {
+            const error = {
+              code: "invalid_payload",
+              message: parsed.error.issues[0]?.message ?? "Check your name and code.",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          const { code, name, avatarSeed, role, password } = parsed.data;
+          const room = await loadRoom(code);
+          if (!room) {
+            const error = {
+              code: "room_not_found",
+              message: "That code's not live. Double-check it?",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          if (room.hasPassword()) {
+            if (typeof password !== "string" || password.length === 0) {
+              const error = {
+                code: "password_required",
+                message: "This room needs a password to enter.",
+              };
+              sendError(error.code, error.message);
+              ack?.({ ok: false, error });
+              return;
+            }
+            const perClient = passwordLimiter.consume(`pw:${clientIp}:${code}`);
+            const perRoom = roomPasswordLimiter.consume(`pw-room:${code}`);
+            if (!perClient.allowed || !perRoom.allowed) {
+              const error = {
+                code: "rate_limited",
+                message: "Too many password attempts. Wait a moment and try again.",
+              };
+              sendError(error.code, error.message);
+              ack?.({ ok: false, error });
+              return;
+            }
+            const ok = await room.verifyPassword(password);
+            if (!ok) {
+              const error = {
+                code: "invalid_password",
+                message: "Wrong room password. Give it another crack.",
+              };
+              sendError(error.code, error.message);
+              ack?.({ ok: false, error });
+              return;
+            }
+          }
+
+          await detachFromCurrentRoom(socket);
+          const added = room.addParticipant({
+            name,
+            avatarSeed,
+            role,
+            socketId: socket.id,
+          });
+          if (!added.ok) {
+            const error = { code: added.code, message: added.message };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          if (added.participant.role === "spectator") {
+            await socket.join([code, spectatorsRoom(code)]);
+          } else {
+            await socket.join([code, playersRoom(code), playerRoom(code, added.participant.id)]);
+          }
+          socket.data = {
+            roomCode: code,
+            role: added.participant.role,
+            playerId: added.participant.id,
+          } satisfies SocketSessionData;
+
+          await roomStore.set(code, room);
+
+          const res: RoomJoinAck = {
+            ok: true,
+            playerId: added.participant.id,
+            reconnectToken: added.reconnectToken,
+            role: added.participant.role,
+            name: added.participant.name,
+            avatarSeed: added.participant.avatarSeed,
+          };
+          ack?.(res);
+
+          const snapshot =
+            added.participant.role === "spectator"
+              ? room.getSnapshotForSpectator()
+              : room.getSnapshotForPlayer(added.participant.id);
+          socket.emit(SOCKET_EVENTS.ROOM_STATE, snapshot);
+          io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
+        },
+      ),
+    );
+
+    socket.on(
+      SOCKET_EVENTS.ROOM_LEAVE,
+      runHandler(SOCKET_EVENTS.ROOM_LEAVE, async () => {
+        await detachFromCurrentRoom(socket);
+      }),
+    );
+
+    socket.on(
+      SOCKET_EVENTS.ROOM_REJOIN,
+      runHandler(
+        SOCKET_EVENTS.ROOM_REJOIN,
+        async (raw: unknown, ack?: (res: RoomRejoinAck) => void) => {
+          if (!ensureRateLimit()) return;
+          const joinDecision = ipJoinLimiter.consume(`join:${clientIp}`);
+          if (!joinDecision.allowed) {
+            const error = {
+              code: "rate_limited",
+              message: "Too many reconnect attempts. Wait a moment.",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+          const parsed = RoomRejoinPayloadSchema.safeParse(raw);
+          if (!parsed.success) {
+            const error = { code: "invalid_payload", message: "Invalid rejoin credentials." };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          const { code, playerId, reconnectToken, hostToken } = parsed.data;
+          const room = await loadRoom(code);
+          if (!room) {
+            const error = { code: "room_not_found", message: "That room's no longer live." };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          if (hostToken) {
+            if (hostToken !== room.hostToken) {
+              const error = { code: "invalid_token", message: "Host session expired." };
+              sendError(error.code, error.message);
+              ack?.({ ok: false, error });
+              return;
+            }
+            await detachFromCurrentRoom(socket);
+            room.rejoinHost(socket.id);
+            await socket.join([code, hostRoom(code)]);
+            socket.data = { roomCode: code, role: "host" } satisfies SocketSessionData;
+            await roomStore.set(code, room);
+            ack?.({ ok: true, role: "host" });
+            socket.emit(SOCKET_EVENTS.ROOM_STATE, room.getSnapshotForHost());
+            if (room.phase === "LOBBY") {
+              io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
+            }
+            return;
+          }
+
+          if (!playerId || !reconnectToken) {
+            const error = {
+              code: "invalid_payload",
+              message: "Missing reconnect credentials.",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          const existingParticipant = room.getParticipant(playerId);
+          if (!existingParticipant || existingParticipant.reconnectToken !== reconnectToken) {
+            const error = {
+              code: "invalid_token",
+              message: "That session is no longer valid. Rejoin from the lobby.",
+            };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          await detachFromCurrentRoom(socket);
+          const rejoined = room.rejoinParticipant(playerId, reconnectToken, socket.id);
+          if (!rejoined.ok) {
+            const error = { code: "invalid_token", message: rejoined.message };
+            sendError(error.code, error.message);
+            ack?.({ ok: false, error });
+            return;
+          }
+
+          if (rejoined.participant.role === "spectator") {
+            await socket.join([code, spectatorsRoom(code)]);
+          } else {
+            await socket.join([
+              code,
+              playersRoom(code),
+              playerRoom(code, rejoined.participant.id),
+            ]);
+          }
+          socket.data = {
+            roomCode: code,
+            role: rejoined.participant.role,
+            playerId: rejoined.participant.id,
+          } satisfies SocketSessionData;
+
+          await roomStore.set(code, room);
+          ack?.({ ok: true, role: rejoined.participant.role });
+          const snapshot =
+            rejoined.participant.role === "spectator"
+              ? room.getSnapshotForSpectator()
+              : room.getSnapshotForPlayer(rejoined.participant.id);
+          socket.emit(SOCKET_EVENTS.ROOM_STATE, snapshot);
           if (room.phase === "LOBBY") {
             io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
           }
-          return;
-        }
-
-        if (!playerId || !reconnectToken) {
-          const error = { code: "invalid_payload", message: "Missing reconnect credentials." };
-          sendError(error.code, error.message);
-          ack?.({ ok: false, error });
-          return;
-        }
-
-        const rejoined = room.rejoinParticipant(playerId, reconnectToken, socket.id);
-        if (!rejoined.ok) {
-          const error = { code: "invalid_token", message: rejoined.message };
-          sendError(error.code, error.message);
-          ack?.({ ok: false, error });
-          return;
-        }
-
-        if (rejoined.participant.role === "spectator") {
-          await socket.join([code, spectatorsRoom(code)]);
-        } else {
-          await socket.join([code, playersRoom(code), playerRoom(code, rejoined.participant.id)]);
-        }
-        socket.data = {
-          roomCode: code,
-          role: rejoined.participant.role,
-          playerId: rejoined.participant.id,
-        } satisfies SocketSessionData;
-
-        await roomStore.set(code, room);
-        ack?.({ ok: true, role: rejoined.participant.role });
-        const snapshot =
-          rejoined.participant.role === "spectator"
-            ? room.getSnapshotForSpectator()
-            : room.getSnapshotForPlayer(rejoined.participant.id);
-        socket.emit(SOCKET_EVENTS.ROOM_STATE, snapshot);
-        if (room.phase === "LOBBY") {
-          io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
-        }
-      },
+        },
+      ),
     );
 
     // -----------------------------------------------------------------------
@@ -556,19 +895,22 @@ export function attachSocketServer(
         | typeof SOCKET_EVENTS.HOST_END,
       handler: (room: Room) => boolean,
     ) => {
-      socket.on(event, async (raw: unknown) => {
-        if (!ensureRateLimit()) return;
-        const resolved = await resolveHostRoom(raw);
-        if ("error" in resolved) {
-          sendError(resolved.error, resolved.message);
-          return;
-        }
-        const ok = handler(resolved.room);
-        await roomStore.set(resolved.room.code, resolved.room);
-        if (!ok) {
-          sendError("invalid_action", "That move isn't allowed right now.");
-        }
-      });
+      socket.on(
+        event,
+        runHandler(event, async (raw: unknown) => {
+          if (!ensureRateLimit()) return;
+          const resolved = await resolveHostRoom(raw);
+          if ("error" in resolved) {
+            sendError(resolved.error, resolved.message);
+            return;
+          }
+          const ok = handler(resolved.room);
+          await roomStore.set(resolved.room.code, resolved.room);
+          if (!ok) {
+            sendError("invalid_action", "That move isn't allowed right now.");
+          }
+        }),
+      );
     };
 
     registerHostAction(SOCKET_EVENTS.HOST_START, (room) => room.start());
@@ -581,142 +923,143 @@ export function attachSocketServer(
       return true;
     });
 
-    socket.on(SOCKET_EVENTS.HOST_KICK, async (raw: unknown) => {
-      if (!ensureRateLimit()) return;
-      const session = getSession();
-      if (session.role !== "host" || !session.roomCode) {
-        sendError("unauthorized", "Only the room host can do that.");
-        return;
-      }
-      const parsed = HostKickPayloadSchema.safeParse(raw);
-      if (!parsed.success) {
-        sendError("invalid_payload", "Invalid kick payload.");
-        return;
-      }
-      const room = await loadRoom(session.roomCode);
-      if (!room) return;
-      const kicked = room.kick(parsed.data.playerId);
-      await roomStore.set(room.code, room);
-      if (!kicked) {
-        sendError("player_not_found", "That player isn't in this room.");
-      }
-    });
-
-    socket.on(SOCKET_EVENTS.HOST_LOCK, async (raw: unknown) => {
-      if (!ensureRateLimit()) return;
-      const session = getSession();
-      if (session.role !== "host" || !session.roomCode) {
-        sendError("unauthorized", "Only the room host can do that.");
-        return;
-      }
-      const parsed = HostLockPayloadSchema.safeParse(raw);
-      if (!parsed.success) {
-        sendError("invalid_payload", "Invalid lock payload.");
-        return;
-      }
-      const room = await loadRoom(session.roomCode);
-      if (!room) return;
-      room.setLocked(parsed.data.locked);
-      await roomStore.set(room.code, room);
-    });
-
-    socket.on(SOCKET_EVENTS.HOST_SETTINGS, async (raw: unknown) => {
-      if (!ensureRateLimit()) return;
-      const session = getSession();
-      if (session.role !== "host" || !session.roomCode) {
-        sendError("unauthorized", "Only the room host can do that.");
-        return;
-      }
-      const parsed = HostSettingsUpdatePayloadSchema.safeParse(raw);
-      if (!parsed.success) {
-        sendError("invalid_payload", "Invalid settings payload.");
-        return;
-      }
-      const room = await loadRoom(session.roomCode);
-      if (!room) return;
-
-      const { password, ...rest } = parsed.data;
-      if (password !== undefined) {
-        if (password === null || password.trim().length === 0) {
-          room.setPasswordHash(undefined);
-        } else {
-          const hash = await bcrypt.hash(password.trim(), 10);
-          room.setPasswordHash(hash);
+    socket.on(
+      SOCKET_EVENTS.HOST_KICK,
+      runHandler(SOCKET_EVENTS.HOST_KICK, async (raw: unknown) => {
+        if (!ensureRateLimit()) return;
+        const session = getSession();
+        if (session.role !== "host" || !session.roomCode) {
+          sendError("unauthorized", "Only the room host can do that.");
+          return;
         }
-      }
-      const patch: {
-        autoAdvance?: boolean;
-        showLeaderboardEachRound?: boolean;
-        isPublic?: boolean;
-      } = {};
-      if (typeof rest.autoAdvance === "boolean") patch.autoAdvance = rest.autoAdvance;
-      if (typeof rest.showLeaderboardEachRound === "boolean") {
-        patch.showLeaderboardEachRound = rest.showLeaderboardEachRound;
-      }
-      if (typeof rest.isPublic === "boolean") patch.isPublic = rest.isPublic;
-      if (Object.keys(patch).length > 0) {
-        room.updateSettings(patch);
-      }
-      await roomStore.set(room.code, room);
-    });
+        const parsed = HostKickPayloadSchema.safeParse(raw);
+        if (!parsed.success) {
+          sendError("invalid_payload", "Invalid kick payload.");
+          return;
+        }
+        const room = await loadRoom(session.roomCode);
+        if (!room) return;
+        const kicked = room.kick(parsed.data.playerId);
+        await roomStore.set(room.code, room);
+        if (!kicked) {
+          sendError("player_not_found", "That player isn't in this room.");
+        }
+      }),
+    );
+
+    socket.on(
+      SOCKET_EVENTS.HOST_LOCK,
+      runHandler(SOCKET_EVENTS.HOST_LOCK, async (raw: unknown) => {
+        if (!ensureRateLimit()) return;
+        const session = getSession();
+        if (session.role !== "host" || !session.roomCode) {
+          sendError("unauthorized", "Only the room host can do that.");
+          return;
+        }
+        const parsed = HostLockPayloadSchema.safeParse(raw);
+        if (!parsed.success) {
+          sendError("invalid_payload", "Invalid lock payload.");
+          return;
+        }
+        const room = await loadRoom(session.roomCode);
+        if (!room) return;
+        room.setLocked(parsed.data.locked);
+        await roomStore.set(room.code, room);
+      }),
+    );
+
+    socket.on(
+      SOCKET_EVENTS.HOST_SETTINGS,
+      runHandler(SOCKET_EVENTS.HOST_SETTINGS, async (raw: unknown) => {
+        if (!ensureRateLimit()) return;
+        const session = getSession();
+        if (session.role !== "host" || !session.roomCode) {
+          sendError("unauthorized", "Only the room host can do that.");
+          return;
+        }
+        const parsed = HostSettingsUpdatePayloadSchema.safeParse(raw);
+        if (!parsed.success) {
+          sendError("invalid_payload", "Invalid settings payload.");
+          return;
+        }
+        const room = await loadRoom(session.roomCode);
+        if (!room) return;
+
+        const { password, ...rest } = parsed.data;
+        if (password !== undefined) {
+          if (password === null || password.trim().length === 0) {
+            room.setPasswordHash(undefined);
+          } else {
+            const hash = await bcrypt.hash(password.trim(), 10);
+            room.setPasswordHash(hash);
+          }
+        }
+        const patch: {
+          autoAdvance?: boolean;
+          showLeaderboardEachRound?: boolean;
+          isPublic?: boolean;
+        } = {};
+        if (typeof rest.autoAdvance === "boolean") patch.autoAdvance = rest.autoAdvance;
+        if (typeof rest.showLeaderboardEachRound === "boolean") {
+          patch.showLeaderboardEachRound = rest.showLeaderboardEachRound;
+        }
+        if (typeof rest.isPublic === "boolean") patch.isPublic = rest.isPublic;
+        if (Object.keys(patch).length > 0) {
+          room.updateSettings(patch);
+        }
+        await roomStore.set(room.code, room);
+      }),
+    );
 
     // -----------------------------------------------------------------------
     // Answer submission
     // -----------------------------------------------------------------------
-    socket.on(SOCKET_EVENTS.ANSWER_SUBMIT, async (raw: unknown) => {
-      if (!ensureRateLimit()) return;
-      const session = getSession();
-      const reject = (reason: AnswerAckPayload["reason"]) => {
-        const payload: AnswerAckPayload = { accepted: false, reason };
-        socket.emit(SOCKET_EVENTS.ANSWER_ACK, payload);
-      };
+    socket.on(
+      SOCKET_EVENTS.ANSWER_SUBMIT,
+      runHandler(SOCKET_EVENTS.ANSWER_SUBMIT, async (raw: unknown) => {
+        if (!ensureRateLimit()) return;
+        const session = getSession();
+        const reject = (reason: AnswerAckPayload["reason"]) => {
+          const payload: AnswerAckPayload = { accepted: false, reason };
+          socket.emit(SOCKET_EVENTS.ANSWER_ACK, payload);
+        };
 
-      if (!session.roomCode || !session.playerId) {
-        reject("not_in_room");
-        return;
-      }
-      if (session.role === "spectator") {
-        reject("spectator");
-        return;
-      }
+        if (!session.roomCode || !session.playerId) {
+          reject("not_in_room");
+          return;
+        }
+        if (session.role === "spectator") {
+          reject("spectator");
+          return;
+        }
 
-      const parsed = AnswerSubmitPayloadSchema.safeParse(raw);
-      if (!parsed.success) {
-        reject("invalid_choice");
-        return;
-      }
+        const parsed = AnswerSubmitPayloadSchema.safeParse(raw);
+        if (!parsed.success) {
+          reject("invalid_choice");
+          return;
+        }
 
-      const room = await loadRoom(session.roomCode);
-      if (!room) {
-        reject("not_in_room");
-        return;
-      }
+        const room = await loadRoom(session.roomCode);
+        if (!room) {
+          reject("not_in_room");
+          return;
+        }
 
-      const ack = room.submitAnswer(session.playerId, parsed.data);
-      await roomStore.set(room.code, room);
-      socket.emit(SOCKET_EVENTS.ANSWER_ACK, ack);
-    });
+        const ack = room.submitAnswer(session.playerId, parsed.data);
+        await roomStore.set(room.code, room);
+        socket.emit(SOCKET_EVENTS.ANSWER_ACK, ack);
+      }),
+    );
 
     // -----------------------------------------------------------------------
     // Disconnect handling (§7.6)
     // -----------------------------------------------------------------------
-    socket.on("disconnect", async () => {
-      const session = getSession();
-      if (!session.roomCode) return;
-
-      const room = await loadRoom(session.roomCode);
-      if (!room) return;
-
-      if (session.role === "host") {
-        room.handleHostDisconnect(socket.id);
-      } else {
-        const left = room.handleSocketDisconnect(socket.id);
-        if (left && room.phase === "LOBBY") {
-          io.to(room.code).emit(SOCKET_EVENTS.LOBBY_UPDATE, room.getLobbyUpdate());
-        }
-      }
-      await roomStore.set(room.code, room);
-    });
+    socket.on(
+      "disconnect",
+      runHandler("disconnect", async () => {
+        await detachFromCurrentRoom(socket);
+      }),
+    );
   });
 
   return io;

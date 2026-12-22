@@ -7,11 +7,12 @@ import Redis from "ioredis";
 import type { Pool } from "pg";
 
 // Load a local .env file when present (repo root or backend cwd); real env vars win.
+// Unit tests run against explicit in-memory stores and must not inherit a developer's .env.
 try {
   const processWithEnvFile = process as NodeJS.Process & {
     loadEnvFile?: (envPath?: string) => void;
   };
-  if (typeof processWithEnvFile.loadEnvFile === "function") {
+  if (typeof processWithEnvFile.loadEnvFile === "function" && !process.env.VITEST && process.env.NODE_ENV !== "test") {
     const candidates = [
       fileURLToPath(new URL("../../.env", import.meta.url)),
       path.resolve(process.cwd(), "../.env"),
@@ -70,6 +71,14 @@ export interface BuildServerOptions {
 export async function buildServer(options: BuildServerOptions = {}) {
   const app = Fastify({
     logger: options.logger ?? process.env.NODE_ENV !== "test",
+    trustProxy: process.env.TRUST_PROXY === "1",
+  });
+
+  app.addHook("onSend", async (_request, reply, payload) => {
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("X-Frame-Options", "DENY");
+    reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    return payload;
   });
 
   const configuredOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN);
@@ -89,7 +98,8 @@ export async function buildServer(options: BuildServerOptions = {}) {
 
   let pool: Pool | undefined;
   let db: DrizzleDb | undefined;
-  if (process.env.DATABASE_URL) {
+  const needsDatabase = !options.quizStore || !options.historyStore || !options.authStore;
+  if (needsDatabase && process.env.DATABASE_URL) {
     pool = createPostgresPool(process.env.DATABASE_URL);
     await ensurePostgresSchema(pool);
     db = createDrizzleDb(pool);
@@ -115,7 +125,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
     options.authStore ?? (db ? new PostgresAuthStore(db) : new MemoryAuthStore());
 
   // Optional Redis-backed room store, Socket.IO adapter and room-owner lock (§7.9)
-  const redisUrl = process.env.REDIS_URL;
+  const redisUrl = !options.roomStore ? process.env.REDIS_URL : undefined;
   let storeRedis: Redis | undefined;
   let pubRedis: Redis | undefined;
   let subRedis: Redis | undefined;
@@ -141,7 +151,14 @@ export async function buildServer(options: BuildServerOptions = {}) {
 
   const roomStore: RoomStore =
     options.roomStore ??
-    (storeRedis ? new RedisStore(storeRedis as unknown as RedisLike) : new MemoryStore());
+    (storeRedis
+      ? new RedisStore(storeRedis as unknown as RedisLike, {
+          onRoomRemoved: (code) => {
+            ownerLock?.stopHeartbeat(code);
+            void ownerLock?.release(code).catch(() => undefined);
+          },
+        })
+      : new MemoryStore());
 
   await registerHealthRoutes(app);
   await registerUploadRoutes(app, options.uploadsDir);
@@ -155,7 +172,9 @@ export async function buildServer(options: BuildServerOptions = {}) {
     quizStore,
     roomStore,
     historyStore,
+    authStore,
     ownerLock,
+    logger: app.log,
   });
   if (pubRedis && subRedis) {
     io.adapter(createAdapter(pubRedis, subRedis));
@@ -165,7 +184,12 @@ export async function buildServer(options: BuildServerOptions = {}) {
   const gcTimer =
     gcIntervalMs > 0
       ? setInterval(() => {
-          void roomStore.gc();
+          void roomStore.gc().catch((err: unknown) => {
+            app.log.error({ err }, "Room GC failed");
+          });
+          void authStore.cleanupExpiredSessions?.().catch((err: unknown) => {
+            app.log.error({ err }, "Session cleanup failed");
+          });
         }, gcIntervalMs)
       : undefined;
   gcTimer?.unref?.();
@@ -174,6 +198,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
     if (gcTimer) {
       clearInterval(gcTimer);
     }
+    await ownerLock?.stopAll().catch(() => undefined);
     await io.close();
     await Promise.allSettled([storeRedis?.quit(), pubRedis?.quit(), subRedis?.quit()]);
     if (pool) {

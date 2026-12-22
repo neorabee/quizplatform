@@ -73,6 +73,8 @@ function PlayerQuestionBody({
         setAckMessage("Spectators can't answer this one.");
       } else if (ack.reason === "not_in_room") {
         setAckMessage("Your seat slipped - hold tight while we reconnect.");
+      } else if (ack.reason === "server_error") {
+        setAckMessage("That answer didn't reach the server. Try again.");
       } else {
         setAckMessage("That tap didn't lock in. Hang tight!");
       }

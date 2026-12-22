@@ -3,6 +3,7 @@ import type {
   PublicQuizFilter,
   Quiz,
   QuizCreateInput,
+  QuizLikeResponse,
   QuizQuestion,
   QuizQuestionInput,
   QuizUpdateInput,
@@ -24,6 +25,7 @@ function normalizeQuestions(inputs: QuizQuestionInput[]): QuizQuestion[] {
 
 export class MemoryQuizStore implements QuizStore {
   private quizzes = new Map<string, Quiz>();
+  private likes = new Map<string, Set<string>>();
 
   async create(input: QuizCreateInput): Promise<Quiz> {
     const id = `quiz_${randomUUID()}`;
@@ -34,6 +36,8 @@ export class MemoryQuizStore implements QuizStore {
       quizType: input.quizType,
       genre: input.genre,
       isPublic: input.isPublic,
+      viewCount: 0,
+      likeCount: 0,
       createdAt: new Date().toISOString(),
       questions: normalizeQuestions(input.questions),
     };
@@ -71,6 +75,51 @@ export class MemoryQuizStore implements QuizStore {
       .map((q) => structuredClone(q));
   }
 
+  async incrementView(id: string): Promise<number | undefined> {
+    const existing = this.quizzes.get(id);
+    if (!existing || !existing.isPublic) return undefined;
+    const viewCount = existing.viewCount + 1;
+    this.quizzes.set(id, { ...existing, viewCount });
+    return viewCount;
+  }
+
+  async setLike(
+    id: string,
+    likerKey: string,
+    liked: boolean,
+  ): Promise<QuizLikeResponse | undefined> {
+    const existing = this.quizzes.get(id);
+    if (!existing || !existing.isPublic) return undefined;
+
+    const set = this.likes.get(id) ?? new Set<string>();
+    let changed = false;
+    if (liked) {
+      if (!set.has(likerKey)) {
+        set.add(likerKey);
+        changed = true;
+      }
+    } else if (set.delete(likerKey)) {
+      changed = true;
+    }
+    this.likes.set(id, set);
+
+    const likeCount = changed
+      ? Math.max(0, existing.likeCount + (liked ? 1 : -1))
+      : existing.likeCount;
+    if (changed) {
+      this.quizzes.set(id, { ...existing, likeCount });
+    }
+    return { liked, likeCount };
+  }
+
+  async getLikedQuizIds(likerKey: string, quizIds: string[]): Promise<Set<string>> {
+    const result = new Set<string>();
+    for (const id of quizIds) {
+      if (this.likes.get(id)?.has(likerKey)) result.add(id);
+    }
+    return result;
+  }
+
   async update(id: string, ownerKey: string, input: QuizUpdateInput): Promise<Quiz | undefined> {
     const existing = this.quizzes.get(id);
     if (!existing || existing.ownerKey !== ownerKey) return undefined;
@@ -92,6 +141,7 @@ export class MemoryQuizStore implements QuizStore {
   async delete(id: string, ownerKey: string): Promise<boolean> {
     const existing = this.quizzes.get(id);
     if (!existing || existing.ownerKey !== ownerKey) return false;
+    this.likes.delete(id);
     return this.quizzes.delete(id);
   }
 
@@ -113,6 +163,8 @@ export class MemoryQuizStore implements QuizStore {
       ownerKey,
       title: `${existing.title} (Copy)`.slice(0, 120),
       isPublic: false,
+      viewCount: 0,
+      likeCount: 0,
       createdAt: new Date().toISOString(),
       questions: existing.questions.map((q) => ({
         ...q,

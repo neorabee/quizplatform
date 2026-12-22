@@ -63,6 +63,8 @@ describe("Uploads API (/uploads + static serving)", () => {
     const served = await app.inject({ method: "GET", url: body.url });
     expect(served.statusCode).toBe(200);
     expect(served.headers["content-type"]).toContain("image/png");
+    expect(served.headers["x-content-type-options"]).toBe("nosniff");
+    expect(served.headers["content-security-policy"]).toContain("default-src 'none'");
     expect(served.rawPayload.equals(TINY_PNG)).toBe(true);
 
     const badForm = buildMultipart("notes.txt", "text/plain", Buffer.from("hello"));
@@ -76,8 +78,8 @@ describe("Uploads API (/uploads + static serving)", () => {
     expect(bad.json().code).toBe("unsupported_type");
   });
 
-  it("rejects images over the 4MB limit", async () => {
-    const huge = Buffer.alloc(4 * 1024 * 1024 + 1024, 1);
+  it("rejects images over the 1MB limit", async () => {
+    const huge = Buffer.alloc(1024 * 1024 + 1024, 1);
     const form = buildMultipart("huge.png", "image/png", huge);
     const res = await app.inject({
       method: "POST",
@@ -87,5 +89,36 @@ describe("Uploads API (/uploads + static serving)", () => {
     });
     expect(res.statusCode).toBe(413);
     expect(res.json().code).toBe("file_too_large");
+  });
+
+  it("rejects spoofed MIME uploads and rate-limits upload spam", async () => {
+    const spoofed = buildMultipart("evil.png", "image/png", Buffer.from("<html>nope</html>"));
+    const spoofRes = await app.inject({
+      method: "POST",
+      url: "/uploads",
+      headers: spoofed.headers,
+      payload: spoofed.payload,
+    });
+    expect(spoofRes.statusCode).toBe(415);
+    expect(spoofRes.json().code).toBe("unsupported_type");
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      const form = buildMultipart("tiny.png", "image/png", TINY_PNG);
+      const res = await app.inject({
+        method: "POST",
+        url: "/uploads",
+        headers: form.headers,
+        payload: form.payload,
+        remoteAddress: "203.0.113.50",
+      });
+      statuses.push(res.statusCode);
+      if (res.statusCode === 429) {
+        expect(res.headers["retry-after"]).toBeDefined();
+        break;
+      }
+    }
+    expect(statuses).toContain(429);
+    expect(statuses[0]).toBe(201);
   });
 });

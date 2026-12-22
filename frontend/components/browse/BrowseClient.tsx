@@ -11,6 +11,7 @@ import {
   Copy,
   Eye,
   Globe,
+  Heart,
   Lock,
   RefreshCw,
   Rocket,
@@ -22,6 +23,7 @@ import {
   QuizCreateSchema,
   SOCKET_EVENTS,
   formatRoomCode,
+  type PublicQuizDetail,
   type PublicQuizFilter,
   type PublicQuizListing,
   type PublicRoomListing,
@@ -30,7 +32,15 @@ import {
   type RoomCreateAck,
   type RoomPhase,
 } from "@quizblast/shared";
-import { createQuiz, duplicateQuiz, listPublicQuizzes, listPublicRooms } from "@/lib/api";
+import {
+  createQuiz,
+  duplicateQuiz,
+  getPublicQuiz,
+  listPublicQuizzes,
+  listPublicRooms,
+  recordQuizView,
+  setQuizLike,
+} from "@/lib/api";
 import { getOwnerKey, setHostToken } from "@/lib/owner";
 import { emitWithAck, ensureSocketConnected, getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
@@ -46,6 +56,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { LottieSlot } from "@/components/fx/LottieSlot";
+import { PublicQuizPreview } from "./PublicQuizPreview";
 
 const CARD_TONES = ["sun", "sky", "lime", "tangerine"] as const;
 
@@ -88,8 +99,14 @@ export function BrowseClient() {
   const [genreFilter, setGenreFilter] = useState<GenreFilter>(ALL);
   const [hostingQuizId, setHostingQuizId] = useState<string | null>(null);
   const [copyingQuizId, setCopyingQuizId] = useState<string | null>(null);
+  const [likingQuizId, setLikingQuizId] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewDetail, setPreviewDetail] = useState<PublicQuizDetail | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const viewRecordedRef = useRef<string | null>(null);
 
   const loadRooms = useCallback(async (initial: boolean) => {
     if (initial) setLoading(true);
@@ -110,7 +127,7 @@ export function BrowseClient() {
     if (initial) setCatalogLoading(true);
     setCatalogRefreshing(true);
     try {
-      const items = await listPublicQuizzes(filter);
+      const items = await listPublicQuizzes(filter, getOwnerKey());
       setPublicQuizzes(items);
       setCatalogError(null);
     } catch (err) {
@@ -138,6 +155,101 @@ export function BrowseClient() {
     };
     void loadPublicQuizzes(filter, true);
   }, [typeFilter, genreFilter, loadPublicQuizzes]);
+
+  useEffect(() => {
+    if (!previewId) {
+      setPreviewDetail(null);
+      setPreviewError(null);
+      setPreviewLoading(false);
+      viewRecordedRef.current = null;
+      return;
+    }
+
+    let active = true;
+    setPreviewDetail(null);
+    setPreviewError(null);
+    setPreviewLoading(true);
+
+    void getPublicQuiz(previewId, getOwnerKey())
+      .then(async (detail) => {
+        if (!active) return;
+        setPreviewDetail(detail);
+        if (viewRecordedRef.current !== previewId) {
+          viewRecordedRef.current = previewId;
+          try {
+            const viewCount = await recordQuizView(previewId);
+            if (!active) return;
+            setPreviewDetail((prev) => (prev ? { ...prev, viewCount } : prev));
+            setPublicQuizzes((prev) =>
+              prev.map((quiz) => (quiz.id === previewId ? { ...quiz, viewCount } : quiz)),
+            );
+          } catch {
+            // The preview is still useful if the view counter update fails.
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setPreviewError(err instanceof Error ? err.message : "Couldn't load that quiz preview.");
+      })
+      .finally(() => {
+        if (active) setPreviewLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [previewId]);
+
+  const closePreview = useCallback(() => {
+    setPreviewId(null);
+  }, []);
+
+  const handleToggleLike = async (quizId: string, nextLiked: boolean) => {
+    if (likingQuizId) return;
+    const previousQuiz = publicQuizzes.find((quiz) => quiz.id === quizId);
+    const previousDetail = previewDetail?.id === quizId ? previewDetail : null;
+    if (!previousQuiz && !previousDetail) return;
+
+    const currentCount = previousDetail?.likeCount ?? previousQuiz?.likeCount ?? 0;
+    const optimisticCount = Math.max(0, currentCount + (nextLiked ? 1 : -1));
+
+    setCatalogError(null);
+    setLikingQuizId(quizId);
+    setPublicQuizzes((prev) =>
+      prev.map((quiz) =>
+        quiz.id === quizId ? { ...quiz, liked: nextLiked, likeCount: optimisticCount } : quiz,
+      ),
+    );
+    if (previousDetail) {
+      setPreviewDetail({ ...previousDetail, liked: nextLiked, likeCount: optimisticCount });
+    }
+
+    try {
+      const result = await setQuizLike(quizId, getOwnerKey(), nextLiked);
+      setPublicQuizzes((prev) =>
+        prev.map((quiz) =>
+          quiz.id === quizId ? { ...quiz, liked: result.liked, likeCount: result.likeCount } : quiz,
+        ),
+      );
+      setPreviewDetail((prev) =>
+        prev && prev.id === quizId
+          ? { ...prev, liked: result.liked, likeCount: result.likeCount }
+          : prev,
+      );
+      sound.play("join-pop", 0.35);
+    } catch (err) {
+      if (previousQuiz) {
+        setPublicQuizzes((prev) => prev.map((quiz) => (quiz.id === quizId ? previousQuiz : quiz)));
+      }
+      if (previousDetail) {
+        setPreviewDetail(previousDetail);
+      }
+      setCatalogError(err instanceof Error ? err.message : "Couldn't update that like.");
+    } finally {
+      setLikingQuizId(null);
+    }
+  };
 
   const refreshAll = () => {
     const filter: PublicQuizFilter = {
@@ -464,6 +576,7 @@ export function BrowseClient() {
                     const tone = CARD_TONES[idx % CARD_TONES.length] ?? "sun";
                     const isHosting = hostingQuizId === quiz.id;
                     const isCopying = copyingQuizId === quiz.id;
+                    const isLiking = likingQuizId === quiz.id;
                     return (
                       <motion.div
                         key={quiz.id}
@@ -502,11 +615,23 @@ export function BrowseClient() {
                           <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#fff4dc]/85">
                             Preview: {quiz.previewQuestion || "No questions yet."}
                           </p>
-                          <div className="mt-3 flex items-center gap-2">
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
                               <Globe className="h-4 w-4" strokeWidth={2.9} />
                               {quiz.questionCount}{" "}
                               {quiz.questionCount === 1 ? "question" : "questions"}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                              <Eye className="h-4 w-4" strokeWidth={2.9} />
+                              {quiz.viewCount} {quiz.viewCount === 1 ? "view" : "views"}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                              <Heart
+                                className="h-4 w-4"
+                                strokeWidth={2.9}
+                                fill={quiz.liked ? "currentColor" : "none"}
+                              />
+                              {quiz.likeCount} {quiz.likeCount === 1 ? "like" : "likes"}
                             </span>
                           </div>
 
@@ -521,6 +646,34 @@ export function BrowseClient() {
                               <Rocket className="h-5 w-5" strokeWidth={2.75} />
                               {isHosting ? "Opening Room…" : "Host This Quiz"}
                             </Button>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="paper"
+                                size="sm"
+                                onClick={() => setPreviewId(quiz.id)}
+                                className="flex-1"
+                              >
+                                <Eye className="h-4 w-4" strokeWidth={2.75} />
+                                Preview
+                              </Button>
+                              <Button
+                                variant={quiz.liked ? "primary" : "paper"}
+                                size="sm"
+                                onClick={() => void handleToggleLike(quiz.id, !quiz.liked)}
+                                disabled={isLiking}
+                                aria-pressed={quiz.liked}
+                                aria-label={
+                                  quiz.liked ? `Unlike ${quiz.title}` : `Like ${quiz.title}`
+                                }
+                              >
+                                <Heart
+                                  className="h-4 w-4"
+                                  strokeWidth={2.75}
+                                  fill={quiz.liked ? "currentColor" : "none"}
+                                />
+                                {isLiking ? "…" : quiz.likeCount}
+                              </Button>
+                            </div>
                             <Button
                               variant="paper"
                               size="sm"
@@ -715,6 +868,27 @@ export function BrowseClient() {
           </p>
         </section>
       </main>
+
+      {previewId ? (
+        <PublicQuizPreview
+          detail={previewDetail}
+          loading={previewLoading}
+          error={previewError}
+          liking={likingQuizId === previewId}
+          hosting={hostingQuizId === previewId}
+          copying={copyingQuizId === previewId}
+          onClose={closePreview}
+          onToggleLike={() => {
+            if (previewDetail) void handleToggleLike(previewDetail.id, !previewDetail.liked);
+          }}
+          onHost={() => {
+            if (previewDetail) void handleHostQuiz(previewDetail);
+          }}
+          onCopy={() => {
+            if (previewDetail) void handleCopyQuiz(previewDetail);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

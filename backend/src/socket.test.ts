@@ -45,12 +45,13 @@ async function startTestServer() {
   };
 }
 
-function connectClient(url: string): Promise<Socket> {
+function connectClient(url: string, auth?: Record<string, unknown>): Promise<Socket> {
   return new Promise((resolve, reject) => {
     const socket = io(url, {
       transports: ["websocket"],
       reconnection: false,
       timeout: 5000,
+      ...(auth ? { auth } : {}),
     });
     const timer = setTimeout(() => reject(new Error("connect timeout")), 5000);
     socket.once("connect", () => {
@@ -133,6 +134,7 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     const hostStatePromise = waitForEvent<RoomStateSnapshot>(host, SOCKET_EVENTS.ROOM_STATE);
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_test",
       settings: { autoAdvance: false, showLeaderboardEachRound: false },
     });
     expect(createAck.ok).toBe(true);
@@ -145,9 +147,13 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     expect(checkRes.statusCode).toBe(200);
     expect(checkRes.json()).toMatchObject({
       exists: true,
-      phase: "LOBBY",
-      playerCount: 0,
+      locked: false,
+      requiresPassword: false,
+      isPublic: false,
     });
+    expect(checkRes.json()).not.toHaveProperty("quizTitle");
+    expect(checkRes.json()).not.toHaveProperty("playerCount");
+    expect(checkRes.json()).not.toHaveProperty("phase");
 
     const hostState = await hostStatePromise;
     expect(hostState.role).toBe("host");
@@ -243,6 +249,7 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     const host = await newClient();
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_test",
       settings: { autoAdvance: false, showLeaderboardEachRound: false },
     });
     if (!createAck.ok) throw new Error("create failed");
@@ -347,6 +354,7 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     const host = await newClient();
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_test",
       settings: { autoAdvance: false, showLeaderboardEachRound: true },
     });
     if (!createAck.ok) throw new Error("create failed");
@@ -465,6 +473,7 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
 
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_test",
     });
     if (!createAck.ok) throw new Error("create failed");
     const code = createAck.code;
@@ -501,5 +510,260 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     expect(pong.t0).toBe(t0);
     expect(pong.serverNow).toBeGreaterThanOrEqual(before);
     expect(pong.serverNow).toBeLessThanOrEqual(Date.now() + 10);
+  });
+
+  it("only lets the quiz owner (or a signed-in account owner) host a private quiz", async () => {
+    const privateQuiz = await server.quizStore.create({
+      ownerKey: "owner_alice",
+      title: "Alice Private Quiz",
+      quizType: "trivia",
+      genre: "general",
+      isPublic: false,
+      questions: [
+        {
+          type: "mcq",
+          text: "Secret?",
+          timeLimitS: 20,
+          options: ["Yes", "No"],
+          correct: [0],
+        },
+      ],
+    });
+    const publicQuiz = await server.quizStore.create({
+      ownerKey: "owner_alice",
+      title: "Alice Public Quiz",
+      quizType: "trivia",
+      genre: "general",
+      isPublic: true,
+      questions: [
+        {
+          type: "mcq",
+          text: "Public?",
+          timeLimitS: 20,
+          options: ["Yes", "No"],
+          correct: [0],
+        },
+      ],
+    });
+
+    const attacker = await newClient();
+    const forbiddenAck = await emitAck<RoomCreateAck>(attacker, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: privateQuiz.id,
+      ownerKey: "owner_mallory",
+    });
+    expect(forbiddenAck.ok).toBe(false);
+    if (!forbiddenAck.ok) expect(forbiddenAck.error.code).toBe("forbidden");
+
+    const attackerNoKey = await newClient();
+    const forbiddenNoKey = await emitAck<RoomCreateAck>(
+      attackerNoKey,
+      SOCKET_EVENTS.ROOM_CREATE,
+      { quizId: privateQuiz.id },
+    );
+    expect(forbiddenNoKey.ok).toBe(false);
+    if (!forbiddenNoKey.ok) expect(forbiddenNoKey.error.code).toBe("forbidden");
+
+    const publicAck = await emitAck<RoomCreateAck>(attacker, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: publicQuiz.id,
+      ownerKey: "owner_mallory",
+    });
+    expect(publicAck.ok).toBe(true);
+
+    const owner = await newClient();
+    const ownerAck = await emitAck<RoomCreateAck>(owner, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: privateQuiz.id,
+      ownerKey: "owner_alice",
+    });
+    expect(ownerAck.ok).toBe(true);
+
+    // Signed-in owner is authenticated by bearer token in the socket handshake.
+    const loginRes = await server.app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: "Socket Owner", password: "quizpass123" },
+    });
+    expect(loginRes.statusCode).toBe(200);
+    const token = loginRes.json().token as string;
+    const createRes = await server.app.inject({
+      method: "POST",
+      url: "/quizzes",
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        title: "Account Private Quiz",
+        questions: [
+          {
+            type: "mcq",
+            text: "Mine?",
+            timeLimitS: 20,
+            options: ["Yes", "No"],
+            correct: [0],
+          },
+        ],
+      },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const accountQuiz = createRes.json() as Quiz;
+
+    const signedIn = await connectClient(server.url, { token });
+    socketsToClose.push(signedIn);
+    const signedInAck = await emitAck<RoomCreateAck>(signedIn, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: accountQuiz.id,
+      ownerKey: "owner_someone_else",
+    });
+    expect(signedInAck.ok).toBe(true);
+
+    const guest = await newClient();
+    const guestAck = await emitAck<RoomCreateAck>(guest, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: accountQuiz.id,
+      ownerKey: "owner_someone_else",
+    });
+    expect(guestAck.ok).toBe(false);
+  });
+
+  it("clears the kicked player's socket rooms and stops room broadcasts", async () => {
+    const quiz = await createDemoQuiz(server.quizStore, 1, 10);
+    const host = await newClient();
+    const player = await newClient();
+    const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: quiz.id,
+      ownerKey: "owner_test",
+    });
+    if (!createAck.ok) throw new Error("create failed");
+    const code = createAck.code;
+    const joinAck = await emitAck<RoomJoinAck>(player, SOCKET_EVENTS.ROOM_JOIN, {
+      code,
+      name: "Kick Target",
+      avatarSeed: "fun-emoji:Kick",
+      role: "player",
+    });
+    if (!joinAck.ok) throw new Error("join failed");
+
+    const kickedPromise = waitForEvent<{ reason: string }>(player, SOCKET_EVENTS.PLAYER_KICKED);
+    host.emit(SOCKET_EVENTS.HOST_KICK, { playerId: joinAck.playerId });
+    expect((await kickedPromise).reason).toBe("kicked_by_host");
+
+    let sawRoomEvent = false;
+    player.on(SOCKET_EVENTS.GAME_COUNTDOWN, () => {
+      sawRoomEvent = true;
+    });
+    const countdownPromise = waitForEvent(host, SOCKET_EVENTS.GAME_COUNTDOWN);
+    host.emit(SOCKET_EVENTS.HOST_START);
+    await countdownPromise;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(sawRoomEvent).toBe(false);
+
+    const room = await server.roomStore.get(code);
+    expect(room?.getParticipant(joinAck.playerId)).toBeUndefined();
+
+    // Kicked socket cannot answer anymore either.
+    const ackPromise = waitForEvent<AnswerAckPayload>(player, SOCKET_EVENTS.ANSWER_ACK);
+    player.emit(SOCKET_EVENTS.ANSWER_SUBMIT, { questionIndex: 0, choice: [1] });
+    expect(await ackPromise).toEqual({ accepted: false, reason: "not_in_room" });
+  });
+
+  it("detaches a socket from its old room when it joins another room", async () => {
+    const quizA = await createDemoQuiz(server.quizStore, 1, 10);
+    const quizB = await createDemoQuiz(server.quizStore, 1, 10);
+    const hostA = await newClient();
+    const hostB = await newClient();
+    const player = await newClient();
+
+    const roomAAck = await emitAck<RoomCreateAck>(hostA, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: quizA.id,
+      ownerKey: "owner_test",
+    });
+    const roomBAck = await emitAck<RoomCreateAck>(hostB, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: quizB.id,
+      ownerKey: "owner_test",
+    });
+    if (!roomAAck.ok || !roomBAck.ok) throw new Error("create failed");
+
+    const joinA = await emitAck<RoomJoinAck>(player, SOCKET_EVENTS.ROOM_JOIN, {
+      code: roomAAck.code,
+      name: "Switcher",
+      avatarSeed: "fun-emoji:Switch",
+      role: "player",
+    });
+    if (!joinA.ok) throw new Error("join A failed");
+    const joinB = await emitAck<RoomJoinAck>(player, SOCKET_EVENTS.ROOM_JOIN, {
+      code: roomBAck.code,
+      name: "Switcher",
+      avatarSeed: "fun-emoji:Switch",
+      role: "player",
+    });
+    if (!joinB.ok) throw new Error("join B failed");
+
+    const roomA = await server.roomStore.get(roomAAck.code);
+    expect(roomA?.getParticipant(joinA.playerId)?.connected).toBe(false);
+    const roomB = await server.roomStore.get(roomBAck.code);
+    expect(roomB?.getParticipant(joinB.playerId)?.connected).toBe(true);
+  });
+
+  it("returns an error instead of crashing when a room store call rejects", async () => {
+    const originalGet = server.roomStore.get.bind(server.roomStore);
+    server.roomStore.get = async () => {
+      throw new Error("redis-down");
+    };
+    try {
+      const client = await newClient();
+      const errorPromise = waitForEvent<{ code: string }>(client, SOCKET_EVENTS.ERROR);
+      const ack = await emitAck<RoomJoinAck>(client, SOCKET_EVENTS.ROOM_JOIN, {
+        code: "123456",
+        name: "Oops",
+        avatarSeed: "fun-emoji:Oops",
+        role: "player",
+      });
+      expect(ack.ok).toBe(false);
+      if (!ack.ok) expect(ack.error.code).toBe("internal_error");
+      expect((await errorPromise).code).toBe("internal_error");
+    } finally {
+      server.roomStore.get = originalGet;
+    }
+
+    // Server and socket handler remain healthy afterward.
+    const quiz = await createDemoQuiz(server.quizStore, 1, 10);
+    const host = await newClient();
+    const ack = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: quiz.id,
+      ownerKey: "owner_test",
+    });
+    expect(ack.ok).toBe(true);
+  });
+
+  it("limits password guesses and hides private room metadata in room checks", async () => {
+    const quiz = await createDemoQuiz(server.quizStore, 1, 10);
+    const host = await newClient();
+    const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: quiz.id,
+      ownerKey: "owner_test",
+      settings: { password: "pickle", isPublic: false },
+    });
+    if (!createAck.ok) throw new Error("create failed");
+    const code = createAck.code;
+
+    const checkRes = await server.app.inject({ method: "GET", url: `/rooms/${code}/check` });
+    expect(checkRes.json()).toMatchObject({
+      exists: true,
+      requiresPassword: true,
+      isPublic: false,
+    });
+    expect(checkRes.json()).not.toHaveProperty("quizTitle");
+    expect(checkRes.json()).not.toHaveProperty("phase");
+    expect(checkRes.json()).not.toHaveProperty("playerCount");
+
+    const guesser = await newClient();
+    let lastAck: RoomJoinAck | undefined;
+    for (let attempt = 0; attempt < 7; attempt++) {
+      lastAck = await emitAck<RoomJoinAck>(guesser, SOCKET_EVENTS.ROOM_JOIN, {
+        code,
+        name: `Guesser ${attempt}`,
+        avatarSeed: "fun-emoji:Guess",
+        role: "player",
+        password: "wrong",
+      });
+      if (!lastAck.ok && lastAck.error.code === "rate_limited") break;
+    }
+    expect(lastAck?.ok).toBe(false);
+    if (lastAck && !lastAck.ok) expect(lastAck.error.code).toBe("rate_limited");
   });
 });

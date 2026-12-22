@@ -1,7 +1,9 @@
 "use client";
 
 import { io, type Socket } from "socket.io-client";
+import { getAuthToken } from "./auth";
 import { getServerUrl } from "./config";
+import { getOwnerKey } from "./owner";
 
 let sharedSocket: Socket | null = null;
 
@@ -11,9 +13,25 @@ export function getSocketClient(): Socket {
       autoConnect: true,
       reconnection: true,
       transports: ["websocket", "polling"],
+      // Re-read auth on every (re)connect so sign-in/out and owner changes take effect.
+      auth: (cb) => {
+        const token = getAuthToken();
+        cb({
+          ...(token ? { token } : {}),
+          ownerKey: getOwnerKey(),
+        });
+      },
     });
   }
   return sharedSocket;
+}
+
+/** Drop the shared socket after auth changes so the next connection authenticates fresh. */
+export function resetSocketClient(): void {
+  if (sharedSocket) {
+    sharedSocket.disconnect();
+    sharedSocket = null;
+  }
 }
 
 export function ensureSocketConnected(socket: Socket, timeoutMs = 7000): Promise<void> {

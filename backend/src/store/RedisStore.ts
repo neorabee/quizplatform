@@ -14,6 +14,8 @@ export interface RedisStoreOptions {
   listenerFactory?: (room: Room) => RoomEventListener | undefined;
   endedTtlMs?: number;
   idleEmptyTtlMs?: number;
+  /** Called when a room is deleted or collected so owner locks/heartbeats can stop. */
+  onRoomRemoved?: (code: string) => void;
 }
 
 interface StoredRoomEnvelope {
@@ -23,6 +25,7 @@ interface StoredRoomEnvelope {
 }
 
 const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
+const SCAN_COUNT = 100;
 
 export class RedisStore implements RoomStore {
   private readonly redis: RedisLike;
@@ -32,6 +35,7 @@ export class RedisStore implements RoomStore {
   private readonly listenerFactory: ((room: Room) => RoomEventListener | undefined) | undefined;
   private readonly endedTtlMs: number;
   private readonly idleEmptyTtlMs: number;
+  private readonly onRoomRemoved: ((code: string) => void) | undefined;
   /** Local authoritative instances for rooms owned/handled by this process */
   private readonly cache = new Map<string, Room>();
   /** Raw JSON last written/loaded per cached room, for freshness checks */
@@ -45,6 +49,7 @@ export class RedisStore implements RoomStore {
     this.listenerFactory = options.listenerFactory;
     this.endedTtlMs = options.endedTtlMs ?? 15 * 60 * 1000;
     this.idleEmptyTtlMs = options.idleEmptyTtlMs ?? 30 * 60 * 1000;
+    this.onRoomRemoved = options.onRoomRemoved;
   }
 
   roomKey(code: string): string {
@@ -77,19 +82,56 @@ export class RedisStore implements RoomStore {
     }
   }
 
-  private hydrate(state: SerializedRoomState): Room {
-    const room = Room.fromSerializableState(state, this.timers);
-    if (this.listenerFactory) {
+  private hydrate(state: SerializedRoomState, restoreTimers: boolean): Room {
+    const room = Room.fromSerializableState(state, this.timers, undefined, { restoreTimers });
+    if (restoreTimers && this.listenerFactory) {
       room.setEventListener(this.listenerFactory(room));
     }
     return room;
   }
 
+  private disposeCached(code: string): void {
+    const cached = this.cache.get(code);
+    if (cached) cached.dispose();
+    this.cache.delete(code);
+    this.cacheRaw.delete(code);
+  }
+
+  private async listRoomKeys(): Promise<string[]> {
+    const pattern = `${this.prefix}room:*`;
+    let keys: string[];
+    if (this.redis.scan) {
+      keys = [];
+      let cursor = "0";
+      do {
+        const [nextCursor, batch] = await this.redis.scan(
+          cursor,
+          "MATCH",
+          pattern,
+          "COUNT",
+          SCAN_COUNT,
+        );
+        keys.push(...batch);
+        cursor = nextCursor;
+      } while (cursor !== "0");
+    } else {
+      keys = await this.redis.keys(pattern);
+    }
+    return keys.filter((key) => !key.endsWith(":owner"));
+  }
+
+  private async getMany(keys: string[]): Promise<Array<string | null>> {
+    if (keys.length === 0) return [];
+    if (this.redis.mget) {
+      return this.redis.mget(...keys);
+    }
+    return Promise.all(keys.map((key) => this.redis.get(key)));
+  }
+
   async get(code: string): Promise<Room | undefined> {
     const raw = await this.redis.get(this.roomKey(code));
     if (!raw) {
-      this.cache.delete(code);
-      this.cacheRaw.delete(code);
+      this.disposeCached(code);
       return undefined;
     }
     const cached = this.cache.get(code);
@@ -98,11 +140,15 @@ export class RedisStore implements RoomStore {
     }
     const envelope = this.parseEnvelope(raw);
     if (!envelope) {
-      this.cache.delete(code);
-      this.cacheRaw.delete(code);
+      this.disposeCached(code);
       return undefined;
     }
-    const room = this.hydrate(envelope.state);
+    if (cached) {
+      // Another writer replaced this room; stop the old room's timers before
+      // swapping in the fresh instance.
+      this.disposeCached(code);
+    }
+    const room = this.hydrate(envelope.state, true);
     this.cache.set(code, room);
     this.cacheRaw.set(code, raw);
     return room;
@@ -115,32 +161,37 @@ export class RedisStore implements RoomStore {
 
   async set(code: string, room: Room): Promise<void> {
     const raw = this.serialize(room);
+    const previous = this.cache.get(code);
+    if (previous && previous !== room) {
+      previous.dispose();
+    }
     this.cache.set(code, room);
     this.cacheRaw.set(code, raw);
     await this.redis.set(this.roomKey(code), raw, "EX", this.ttlSeconds);
   }
 
   async delete(code: string): Promise<boolean> {
-    const hadCached = this.cache.delete(code);
-    this.cacheRaw.delete(code);
+    const hadCached = this.cache.has(code);
+    this.disposeCached(code);
     const removed = await this.redis.del(this.roomKey(code), this.ownerKey(code));
+    this.onRoomRemoved?.(code);
     return hadCached || removed > 0;
   }
 
   /**
    * Reads every room key straight from Redis so listings/GC reflect changes
    * made by other instances even if this process holds an older cached copy.
+   * These restores are passive: they never schedule timers or listeners.
    */
   private async readRoomsFromRedis(): Promise<Room[]> {
-    const keys = await this.redis.keys(`${this.prefix}room:*`);
-    const roomKeys = keys.filter((key) => !key.endsWith(":owner"));
+    const roomKeys = await this.listRoomKeys();
+    const raws = await this.getMany(roomKeys);
     const rooms: Room[] = [];
 
-    for (const key of roomKeys) {
-      const raw = await this.redis.get(key);
+    for (const raw of raws) {
       const envelope = this.parseEnvelope(raw);
       if (!envelope) continue;
-      rooms.push(this.hydrate(envelope.state));
+      rooms.push(this.hydrate(envelope.state, false));
     }
 
     return rooms;
@@ -172,13 +223,14 @@ export class RedisStore implements RoomStore {
   }
 
   async gc(nowMs = this.timers.now()): Promise<string[]> {
-    const keys = await this.redis.keys(`${this.prefix}room:*`);
-    const roomKeys = keys.filter((key) => !key.endsWith(":owner"));
+    const roomKeys = await this.listRoomKeys();
+    const raws = await this.getMany(roomKeys);
     const removed: string[] = [];
 
-    for (const key of roomKeys) {
+    for (let idx = 0; idx < roomKeys.length; idx++) {
+      const key = roomKeys[idx]!;
       const code = key.slice(`${this.prefix}room:`.length);
-      const envelope = this.parseEnvelope(await this.redis.get(key));
+      const envelope = this.parseEnvelope(raws[idx] ?? null);
       const state = envelope?.state;
       if (!state) continue;
 
@@ -194,11 +246,9 @@ export class RedisStore implements RoomStore {
         nowMs - state.lastActivityAt >= this.idleEmptyTtlMs;
 
       if (isEndedExpired || isEmptyIdleExpired) {
-        const cached = this.cache.get(code);
-        if (cached) cached.dispose();
-        this.cache.delete(code);
-        this.cacheRaw.delete(code);
+        this.disposeCached(code);
         await this.redis.del(key, this.ownerKey(code));
+        this.onRoomRemoved?.(code);
         removed.push(code);
       }
     }

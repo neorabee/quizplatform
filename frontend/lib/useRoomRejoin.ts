@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SOCKET_EVENTS, type RoomRejoinAck, type RoomRejoinPayload } from "@quizblast/shared";
 import { wireRoomEvents } from "./roomEvents";
 import { emitWithAck, ensureSocketConnected, getSocketClient } from "./socket";
+import { useRoomStore } from "./store";
 
 export interface UseRoomRejoinParams {
   code: string;
@@ -74,6 +75,9 @@ export function useRoomRejoin({
     return () => {
       cancelled = true;
       socket.off("connect", onConnect);
+      socket.emit(SOCKET_EVENTS.ROOM_LEAVE);
+      socket.disconnect();
+      useRoomStore.getState().reset();
     };
   }, [code, hostToken, playerId, reconnectToken, enabled]);
 

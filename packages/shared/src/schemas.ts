@@ -206,6 +206,8 @@ export const QuizSchema = z.object({
   quizType: QuizTypeSchema,
   genre: QuizGenreSchema,
   isPublic: z.boolean(),
+  viewCount: z.number().int().min(0),
+  likeCount: z.number().int().min(0),
   createdAt: z.string(),
   questions: z.array(QuizQuestionSchema),
 });
@@ -219,10 +221,29 @@ export const PublicQuizListingSchema = z.object({
   genre: QuizGenreSchema,
   questionCount: z.number().int().min(0),
   previewQuestion: z.string(),
+  viewCount: z.number().int().min(0),
+  likeCount: z.number().int().min(0),
+  liked: z.boolean(),
   createdAt: z.string(),
 });
 
 export type PublicQuizListing = z.infer<typeof PublicQuizListingSchema>;
+
+export const PublicQuizQuestionSchema = z.object({
+  id: z.string(),
+  position: z.number().int().min(0),
+  type: QuestionTypeSchema,
+  text: z.string(),
+  imageUrl: z.string().nullable().optional(),
+  timeLimitS: z.number().int().min(5).max(120),
+  options: z.array(z.string()).min(2).max(4),
+});
+
+export const PublicQuizDetailSchema = PublicQuizListingSchema.extend({
+  questions: z.array(PublicQuizQuestionSchema),
+});
+
+export type PublicQuizDetail = z.infer<typeof PublicQuizDetailSchema>;
 
 export const PublicQuizListResponseSchema = z.object({
   quizzes: z.array(PublicQuizListingSchema),
@@ -234,6 +255,26 @@ export const PublicQuizFilterSchema = z.object({
 });
 
 export type PublicQuizFilter = z.infer<typeof PublicQuizFilterSchema>;
+
+export const QuizViewResponseSchema = z.object({
+  viewCount: z.number().int().min(0),
+});
+
+export type QuizViewResponse = z.infer<typeof QuizViewResponseSchema>;
+
+export const QuizLikeRequestSchema = z.object({
+  liked: z.boolean(),
+  ownerKey: z.string().trim().min(4).max(128).optional(),
+});
+
+export type QuizLikeRequest = z.infer<typeof QuizLikeRequestSchema>;
+
+export const QuizLikeResponseSchema = z.object({
+  liked: z.boolean(),
+  likeCount: z.number().int().min(0),
+});
+
+export type QuizLikeResponse = z.infer<typeof QuizLikeResponseSchema>;
 
 export const PublicRoomListingSchema = z.object({
   code: RoomCodeSchema,
@@ -436,6 +477,7 @@ export const AnswerRejectReasonSchema = z.enum([
   "invalid_choice",
   "spectator",
   "not_in_room",
+  "server_error",
 ]);
 export type AnswerRejectReason = z.infer<typeof AnswerRejectReasonSchema>;
 

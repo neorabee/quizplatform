@@ -189,6 +189,7 @@ async function startDemoRoom(url: string): Promise<{ code: string; quizTitle: st
   const host = await createHostSocket(url);
   const ack = await emitWithAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
     quizId: quiz.id,
+    ownerKey: "bot_demo_owner",
     settings: { autoAdvance: false, showLeaderboardEachRound: true },
   });
   if (!ack.ok) {

@@ -26,7 +26,7 @@ You need a public HTTPS URL for the backend before deploying the frontend. Rende
 2. Create a **Redis** instance (or use Upstash Redis).
 3. Copy their connection URLs:
    - `DATABASE_URL` - e.g. `postgres://user:pass@host:5432/db?sslmode=require` for external/managed Postgres. (`sslmode=require` is supported.)
-   - `REDIS_URL` - e.g. `rediss://default:pass@host:6379` for TLS Redis. Redis is optional for a single backend instance, but recommended so rooms survive restarts; it is required if you run more than one replica.
+   - `REDIS_URL` - e.g. `rediss://default:pass@host:6379` for TLS Redis. Redis is optional for a single backend instance, but recommended so rooms survive restarts. Run one backend instance per deployment; live room timers are not coordinated across replicas.
 
 ### 1.2 Create the backend web service
 
@@ -46,6 +46,7 @@ You need a public HTTPS URL for the backend before deploying the frontend. Rende
 ```env
 NODE_ENV=production
 HOST=0.0.0.0
+TRUST_PROXY=1
 DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DB?sslmode=require
 REDIS_URL=rediss://USER:PASSWORD@HOST:6379
 CORS_ORIGIN=https://your-app.vercel.app
@@ -55,10 +56,11 @@ UPLOADS_DIR=/app/uploads
 Notes:
 
 - Do **not** set `PORT` manually unless your provider requires it; `backend/src/index.ts` uses `process.env.PORT ?? 4000`. Render injects `PORT` automatically and the Docker healthcheck follows `$PORT`.
+- `TRUST_PROXY=1` makes per-IP rate limits read the provider/proxy `X-Forwarded-For` header. Only enable it when the backend is behind a trusted proxy; unset it for direct public connections.
 - `CORS_ORIGIN` is comma-separated. Add every public frontend origin that should call the API (Vercel production domain and custom domain). The private-LAN auto-allow rule does not cover public domains.
 - Cookies are not used; authentication uses Socket.IO tokens/localStorage.
-- Postgres tables are created automatically at boot (`ensurePostgresSchema`).
-- If your provider does not support persistent disks, uploaded images will disappear on redeploys; everything else still works. For multi-replica deployments, uploads need object storage (S3/R2) or a shared volume, and you should use the sticky nginx proxy + Redis adapter from `backend/docker-compose.yml` or equivalent sticky routing.
+- Postgres tables are created automatically at boot (`ensurePostgresSchema`); expired sessions are cleaned up periodically.
+- If your provider does not support persistent disks, uploaded images will disappear on redeploys; everything else still works. Uploads are validated and capped at 1MB; use a persistent disk or object storage in production.
 
 5. Deploy and confirm:
 
@@ -69,7 +71,7 @@ curl https://<your-backend>.onrender.com/health
 
 If you use a custom API domain (`api.example.com`), add it in Render → Settings → Custom Domains and note the final HTTPS URL for the frontend variables below.
 
-> Single instance vs multiple replicas: one instance is enough for parties and keeps in-memory timers simple. If you scale to multiple instances, keep `REDIS_URL` set, use `RoomOwnerLock` + Redis adapter (already implemented), and put the sticky `backend/nginx.conf` proxy in front of replicas - or simply stay on one instance.
+> Single-instance deployment: run exactly one always-on backend instance (or one per environment). Redis is used for room snapshots and restart recovery; live game timers and Socket.IO rooms are authoritative in that single process. Do not scale the backend to multiple replicas without redesigning room ownership/routing.
 
 ---
 

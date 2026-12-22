@@ -27,6 +27,8 @@ function makeSimpleQuiz(): Quiz {
     quizType: "trivia",
     genre: "general",
     isPublic: false,
+    viewCount: 0,
+    likeCount: 0,
     createdAt: "2026-01-01T00:00:00.000Z",
     questions: [
       {
@@ -294,6 +296,7 @@ describe("Socket hardening: validation fuzz, rate limits, late join & edge error
 
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_hardening",
       settings: { autoAdvance: false, showLeaderboardEachRound: false },
     });
     if (!createAck.ok) throw new Error("create failed");

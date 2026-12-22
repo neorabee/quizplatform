@@ -3,6 +3,7 @@ export const SOCKET_EVENTS = {
   ROOM_CREATE: "room:create",
   ROOM_JOIN: "room:join",
   ROOM_REJOIN: "room:rejoin",
+  ROOM_LEAVE: "room:leave",
   ROOM_CHECK: "room:check",
   HOST_START: "host:start",
   HOST_NEXT: "host:next",

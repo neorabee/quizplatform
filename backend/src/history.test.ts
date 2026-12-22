@@ -118,6 +118,7 @@ describe("Phase 11 - game history persistence & analytics", () => {
 
     const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
       quizId: quiz.id,
+      ownerKey: "owner_hist",
       settings: { autoAdvance: false, showLeaderboardEachRound: false },
     });
     if (!createAck.ok) throw new Error("create failed");

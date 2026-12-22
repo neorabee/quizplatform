@@ -212,8 +212,8 @@ export function QuestionEditorCard({
       setUploadError("Pick an image file (PNG, JPG, WEBP, or GIF).");
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setUploadError("That picture's over 4MB - shrink it a bit?");
+    if (file.size > 1024 * 1024) {
+      setUploadError("That picture's over 1MB - shrink it a bit?");
       return;
     }
     setUploading(true);
@@ -415,7 +415,7 @@ export function QuestionEditorCard({
                     ? uploadError
                     : highlightEmpty && !question.imageUrl
                       ? "Upload an image for this question."
-                      : "PNG, JPG, WEBP, or GIF up to 4MB."}
+                      : "PNG, JPG, WEBP, or GIF up to 1MB."}
               </p>
             )}
             {uploadError && question.imageUrl && !imageBroken ? (

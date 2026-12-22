@@ -5,14 +5,18 @@ import {
   LogoutResponseSchema,
   MeResponseSchema,
   PlayerHistoryResponseSchema,
+  PublicQuizDetailSchema,
   PublicQuizListResponseSchema,
   PublicRoomListResponseSchema,
   RoomCheckResultSchema,
+  QuizLikeResponseSchema,
   QuizSchema,
+  QuizViewResponseSchema,
   type AuthUser,
   type HistoryGameAnalytics,
   type HistoryGameSummary,
   type PlayerHistoryResponse,
+  type PublicQuizDetail,
   type PublicQuizFilter,
   type PublicQuizListing,
   type PublicRoomListing,
@@ -177,16 +181,46 @@ export async function duplicateQuiz(id: string, ownerKey: string): Promise<Quiz>
 
 export async function listPublicQuizzes(
   filter: PublicQuizFilter = {},
+  ownerKey?: string,
 ): Promise<PublicQuizListing[]> {
   const params = new URLSearchParams();
   if (filter.quizType) params.set("quizType", filter.quizType);
   if (filter.genre) params.set("genre", filter.genre);
+  if (ownerKey) params.set("ownerKey", ownerKey);
   const query = params.toString();
   const data = await apiFetch<unknown>(`/quizzes/public${query ? `?${query}` : ""}`, {
     method: "GET",
     cache: "no-store",
   });
   return PublicQuizListResponseSchema.parse(data).quizzes;
+}
+
+export async function getPublicQuiz(id: string, ownerKey?: string): Promise<PublicQuizDetail> {
+  const query = ownerKey ? `?ownerKey=${encodeURIComponent(ownerKey)}` : "";
+  const data = await apiFetch<unknown>(`/quizzes/public/${encodeURIComponent(id)}${query}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  return PublicQuizDetailSchema.parse(data);
+}
+
+export async function recordQuizView(id: string): Promise<number> {
+  const data = await apiFetch<unknown>(`/quizzes/${encodeURIComponent(id)}/view`, {
+    method: "POST",
+  });
+  return QuizViewResponseSchema.parse(data).viewCount;
+}
+
+export async function setQuizLike(
+  id: string,
+  ownerKey: string,
+  liked: boolean,
+): Promise<{ liked: boolean; likeCount: number }> {
+  const data = await apiFetch<unknown>(`/quizzes/${encodeURIComponent(id)}/like`, {
+    method: "PUT",
+    body: JSON.stringify({ liked, ownerKey }),
+  });
+  return QuizLikeResponseSchema.parse(data);
 }
 
 export async function checkRoomCode(code: string): Promise<RoomCheckResult> {

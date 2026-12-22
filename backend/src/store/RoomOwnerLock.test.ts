@@ -112,4 +112,24 @@ describe("RoomOwnerLock (§7.9)", () => {
     expect(onLost).toHaveBeenCalledTimes(1);
     stopA();
   });
+
+  it("replaces and stops heartbeats cleanly and releases all locks on shutdown", async () => {
+    vi.useFakeTimers();
+    const redis = new FakeLockRedis();
+    const lock = new RoomOwnerLock(redis, "instance-A", { ttlMs: 50, heartbeatMs: 20 });
+    expect(await lock.acquire("123456")).toBe(true);
+    expect(await lock.acquire("654321")).toBe(true);
+    const stopFirst = lock.startHeartbeat("123456");
+    lock.startHeartbeat("123456"); // must replace, not leak, the first interval
+    lock.startHeartbeat("654321");
+    await vi.advanceTimersByTimeAsync(40);
+    stopFirst();
+    expect(await lock.isOwner("123456")).toBe(true);
+
+    await lock.stopAll();
+    expect(await lock.isOwner("123456")).toBe(false);
+    expect(await lock.isOwner("654321")).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await lock.isOwner("123456")).toBe(false);
+  });
 });

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { LoginResponse, Quiz } from "@quizblast/shared";
 import { buildServer } from "../index.js";
+import { MemoryAuthStore } from "../store/MemoryAuthStore.js";
 import { MemoryHistoryStore } from "../store/MemoryHistoryStore.js";
 import { MemoryQuizStore } from "../store/MemoryQuizStore.js";
 import { MemoryStore } from "../store/MemoryStore.js";
@@ -43,10 +44,17 @@ describe("REST API: /auth", () => {
     await app.close();
   });
 
+  let nextClientIp = 1;
+  function nextTestIp(): string {
+    const n = nextClientIp++;
+    return `10.${Math.floor(n / 65000) % 250}.${Math.floor(n / 250) % 250}.${(n % 250) + 1}`;
+  }
+
   async function login(username: string, guestOwnerKey?: string, password = "quizpass123") {
     const res = await app.inject({
       method: "POST",
       url: "/auth/login",
+      remoteAddress: nextTestIp(),
       payload: {
         username,
         password,
@@ -285,5 +293,60 @@ describe("REST API: /auth", () => {
       headers: { authorization: `Bearer ${session.token}` },
     });
     expect(me.statusCode).toBe(401);
+  });
+
+  it("rate-limits login attempts per IP, new accounts per IP, and repeated password failures", async () => {
+    const signupIp = "203.0.113.10";
+    for (let i = 0; i < 5; i++) {
+      const res = await app.inject({
+        method: "POST",
+        url: "/auth/login",
+        remoteAddress: signupIp,
+        payload: { username: `Signup Spam ${i}`, password: "quizpass123" },
+      });
+      expect(res.statusCode).toBe(200);
+    }
+    const sixth = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      remoteAddress: signupIp,
+      payload: { username: "Signup Spam 6", password: "quizpass123" },
+    });
+    expect(sixth.statusCode).toBe(429);
+    expect(sixth.json().code).toBe("rate_limited");
+    expect(sixth.headers["retry-after"]).toBeDefined();
+
+    await login("Failure Lockout");
+    for (let i = 0; i < 5; i++) {
+      const wrong = await app.inject({
+        method: "POST",
+        url: "/auth/login",
+        remoteAddress: `198.51.100.${i + 1}`,
+        payload: { username: "Failure Lockout", password: "wrong-password" },
+      });
+      expect(wrong.statusCode).toBe(401);
+    }
+    const locked = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      remoteAddress: "198.51.100.99",
+      payload: { username: "Failure Lockout", password: "quizpass123" },
+    });
+    expect(locked.statusCode).toBe(429);
+    expect(locked.json().code).toBe("rate_limited");
+  });
+
+  it("expires and cleans up old sessions", async () => {
+    let now = 1_700_000_000_000;
+    const store = new MemoryAuthStore({
+      sessionTtlMs: 1000,
+      now: () => now,
+    });
+    const session = await store.signIn("Expiring User", "quizpass123");
+    expect(await store.getUserByToken(session.token)).toBeDefined();
+
+    now += 1001;
+    expect(await store.getUserByToken(session.token)).toBeUndefined();
+    await store.cleanupExpiredSessions();
   });
 });

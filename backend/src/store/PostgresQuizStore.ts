@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type {
   PublicQuizFilter,
   Quiz,
   QuizCreateInput,
+  QuizLikeResponse,
   QuizQuestion,
   QuizQuestionInput,
   QuizUpdateInput,
 } from "@quizblast/shared";
 import type { DrizzleDb } from "../db/client.js";
-import { questions, quizzes } from "../db/schema.js";
+import { questions, quizLikes, quizzes } from "../db/schema.js";
 import type { DuplicateQuizOptions, QuizStore } from "./QuizStore.js";
 
 function toQuestionRows(
@@ -55,6 +56,8 @@ function mapRowsToQuiz(
     quizType: quizRow.quizType as Quiz["quizType"],
     genre: quizRow.genre as Quiz["genre"],
     isPublic: quizRow.isPublic,
+    viewCount: quizRow.viewCount,
+    likeCount: quizRow.likeCount,
     createdAt: quizRow.createdAt.toISOString(),
     questions: mappedQuestions,
   };
@@ -85,6 +88,8 @@ export class PostgresQuizStore implements QuizStore {
           quizType: input.quizType,
           genre: input.genre,
           isPublic: input.isPublic,
+          viewCount: 0,
+          likeCount: 0,
           createdAt: now,
         })
         .returning();
@@ -171,6 +176,75 @@ export class PostgresQuizStore implements QuizStore {
     }
 
     return quizRows.map((quizRow) => mapRowsToQuiz(quizRow, byQuiz.get(quizRow.id) ?? []));
+  }
+
+  async incrementView(id: string): Promise<number | undefined> {
+    const rows = await this.db
+      .update(quizzes)
+      .set({ viewCount: sql`${quizzes.viewCount} + 1` })
+      .where(and(eq(quizzes.id, id), eq(quizzes.isPublic, true)))
+      .returning({ viewCount: quizzes.viewCount });
+    return rows[0]?.viewCount;
+  }
+
+  async setLike(
+    id: string,
+    likerKey: string,
+    liked: boolean,
+  ): Promise<QuizLikeResponse | undefined> {
+    return this.db.transaction(async (tx) => {
+      const [quiz] = await tx
+        .select({ id: quizzes.id, isPublic: quizzes.isPublic })
+        .from(quizzes)
+        .where(eq(quizzes.id, id))
+        .limit(1);
+      if (!quiz || !quiz.isPublic) return undefined;
+
+      if (liked) {
+        const inserted = await tx
+          .insert(quizLikes)
+          .values({ quizId: id, likerKey, createdAt: new Date() })
+          .onConflictDoNothing({ target: [quizLikes.quizId, quizLikes.likerKey] })
+          .returning({ quizId: quizLikes.quizId });
+        if (inserted.length > 0) {
+          const [updated] = await tx
+            .update(quizzes)
+            .set({ likeCount: sql`${quizzes.likeCount} + 1` })
+            .where(eq(quizzes.id, id))
+            .returning({ likeCount: quizzes.likeCount });
+          return { liked: true, likeCount: updated?.likeCount ?? 0 };
+        }
+      } else {
+        const removed = await tx
+          .delete(quizLikes)
+          .where(and(eq(quizLikes.quizId, id), eq(quizLikes.likerKey, likerKey)))
+          .returning({ quizId: quizLikes.quizId });
+        if (removed.length > 0) {
+          const [updated] = await tx
+            .update(quizzes)
+            .set({ likeCount: sql`GREATEST(${quizzes.likeCount} - 1, 0)` })
+            .where(eq(quizzes.id, id))
+            .returning({ likeCount: quizzes.likeCount });
+          return { liked: false, likeCount: updated?.likeCount ?? 0 };
+        }
+      }
+
+      const [current] = await tx
+        .select({ likeCount: quizzes.likeCount })
+        .from(quizzes)
+        .where(eq(quizzes.id, id))
+        .limit(1);
+      return { liked, likeCount: current?.likeCount ?? 0 };
+    });
+  }
+
+  async getLikedQuizIds(likerKey: string, quizIds: string[]): Promise<Set<string>> {
+    if (quizIds.length === 0) return new Set();
+    const rows = await this.db
+      .select({ quizId: quizLikes.quizId })
+      .from(quizLikes)
+      .where(and(eq(quizLikes.likerKey, likerKey), inArray(quizLikes.quizId, quizIds)));
+    return new Set(rows.map((row) => row.quizId));
   }
 
   async update(id: string, ownerKey: string, input: QuizUpdateInput): Promise<Quiz | undefined> {

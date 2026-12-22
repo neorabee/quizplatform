@@ -1,5 +1,7 @@
 import type { AuthUser } from "@quizblast/shared";
 
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 export interface AuthSession {
   token: string;
   user: AuthUser;
@@ -16,6 +18,9 @@ export class InvalidCredentialsError extends Error {
 
 export interface AuthStore {
   signIn(username: string, password: string): Promise<AuthSession>;
+  getUserByUsername(username: string): Promise<AuthUser | undefined>;
   getUserByToken(token: string): Promise<AuthUser | undefined>;
   logout(token: string): Promise<void>;
+  /** Remove expired sessions from durable storage. */
+  cleanupExpiredSessions?(): Promise<void>;
 }

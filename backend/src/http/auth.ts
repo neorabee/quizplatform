@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   LoginRequestSchema,
@@ -10,6 +10,14 @@ import {
 import { InvalidCredentialsError, type AuthStore } from "../store/AuthStore.js";
 import type { HistoryStore } from "../store/HistoryStore.js";
 import type { QuizStore } from "../store/QuizStore.js";
+import { FailureLockout, TokenBucketLimiter, retryAfterSeconds } from "../rateLimit.js";
+
+const LOGIN_IP_CAPACITY = 20;
+const LOGIN_IP_REFILL_PER_SECOND = 20 / (5 * 60);
+const NEW_ACCOUNT_CAPACITY = 5;
+const NEW_ACCOUNT_REFILL_PER_SECOND = 5 / (60 * 60);
+const LOGIN_FAILURE_LIMIT = 5;
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 
 export const OwnerKeySchema = z.string().trim().min(4).max(128);
 
@@ -100,12 +108,51 @@ export async function resolveOwnerKey(
   return { ok: true, ownerKey: parsedOwner.data };
 }
 
+export type OptionalLikerResolution =
+  { ok: true; likerKey?: string } | { ok: false; status: 401; code: string; message: string };
+
+/** Resolve an optional viewer identity for public listing/detail `liked` flags. */
+export async function resolveOptionalLikerKey(
+  request: FastifyRequest,
+  authStore: AuthStore,
+  fallbackOwnerKey: unknown,
+): Promise<OptionalLikerResolution> {
+  const auth = await resolveRequestAuth(request, authStore);
+  if (!auth.ok) return auth;
+  if (auth.user) {
+    return { ok: true, likerKey: userOwnerKey(auth.user.id) };
+  }
+  const parsedOwner = OwnerKeySchema.safeParse(fallbackOwnerKey);
+  return parsedOwner.success ? { ok: true, likerKey: parsedOwner.data } : { ok: true };
+}
+
 export async function registerAuthRoutes(
   app: FastifyInstance,
   authStore: AuthStore,
   quizStore: QuizStore,
   historyStore: HistoryStore,
 ): Promise<void> {
+  const loginIpLimiter = new TokenBucketLimiter({
+    capacity: LOGIN_IP_CAPACITY,
+    refillPerSecond: LOGIN_IP_REFILL_PER_SECOND,
+  });
+  const newAccountLimiter = new TokenBucketLimiter({
+    capacity: NEW_ACCOUNT_CAPACITY,
+    refillPerSecond: NEW_ACCOUNT_REFILL_PER_SECOND,
+  });
+  const failureLockout = new FailureLockout({
+    maxFailures: LOGIN_FAILURE_LIMIT,
+    windowMs: LOGIN_FAILURE_WINDOW_MS,
+  });
+
+  const rejectRateLimited = (reply: FastifyReply, retryAfterMs: number, message: string) => {
+    const seconds = retryAfterSeconds(retryAfterMs);
+    return reply
+      .header("Retry-After", String(seconds))
+      .code(429)
+      .send({ code: "rate_limited", message });
+  };
+
   app.post("/auth/login", async (request, reply) => {
     const parsed = LoginRequestSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -115,8 +162,41 @@ export async function registerAuthRoutes(
       });
     }
 
+    const clientIp = request.ip || request.socket.remoteAddress || "unknown";
+    const ipDecision = loginIpLimiter.consume(`login:${clientIp}`);
+    if (!ipDecision.allowed) {
+      return rejectRateLimited(
+        reply,
+        ipDecision.retryAfterMs,
+        "Too many sign-in attempts. Take a breather and try again shortly.",
+      );
+    }
+
+    const usernameKey = parsed.data.username.trim().toLowerCase();
+    const failureDecision = failureLockout.check(usernameKey);
+    if (!failureDecision.allowed) {
+      return rejectRateLimited(
+        reply,
+        failureDecision.retryAfterMs,
+        "Too many failed sign-in attempts for that account. Try again later.",
+      );
+    }
+
     try {
+      const existingUser = await authStore.getUserByUsername(parsed.data.username);
+      if (!existingUser) {
+        const signupDecision = newAccountLimiter.consume(`signup:${clientIp}`);
+        if (!signupDecision.allowed) {
+          return rejectRateLimited(
+            reply,
+            signupDecision.retryAfterMs,
+            "Too many new accounts from this network. Sign in to an existing account or try again later.",
+          );
+        }
+      }
+
       const session = await authStore.signIn(parsed.data.username, parsed.data.password);
+      failureLockout.clear(usernameKey);
       const guestOwnerKey = parsed.data.guestOwnerKey;
       // Only migrate anonymous guest data; never let a client ask to absorb
       // another account's `user_*` namespace by guessing its owner key.
@@ -130,6 +210,7 @@ export async function registerAuthRoutes(
       return reply.send(LoginResponseSchema.parse({ token: session.token, user: session.user }));
     } catch (err) {
       if (err instanceof InvalidCredentialsError) {
+        failureLockout.recordFailure(usernameKey);
         return reply.code(401).send({ code: err.code, message: err.message });
       }
       request.log.error({ err }, "Failed to sign in");
