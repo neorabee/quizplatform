@@ -1,7 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import {
+  PublicQuizFilterSchema,
   QuizCreateSchema,
   QuizUpdateSchema,
+  type PublicQuizListing,
   type Quiz,
   type QuizQuestion,
 } from "@quizblast/shared";
@@ -22,6 +24,18 @@ function publicQuizView(quiz: Quiz) {
       timeLimitS: q.timeLimitS,
       options: q.options,
     })),
+  };
+}
+
+function publicQuizListing(quiz: Quiz): PublicQuizListing {
+  return {
+    id: quiz.id,
+    title: quiz.title,
+    quizType: quiz.quizType,
+    genre: quiz.genre,
+    questionCount: quiz.questions.length,
+    previewQuestion: quiz.questions[0]?.text ?? "",
+    createdAt: quiz.createdAt,
   };
 }
 
@@ -60,6 +74,22 @@ export async function registerQuizRoutes(
     }
     const quizzes = await quizStore.listByOwner(owner.ownerKey);
     return reply.send({ quizzes });
+  });
+
+  app.get("/quizzes/public", async (request, reply) => {
+    const query = asRecord(request.query);
+    const parsedFilter = PublicQuizFilterSchema.safeParse({
+      quizType: typeof query.quizType === "string" && query.quizType ? query.quizType : undefined,
+      genre: typeof query.genre === "string" && query.genre ? query.genre : undefined,
+    });
+    if (!parsedFilter.success) {
+      return reply.code(400).send({
+        code: "invalid_filter",
+        message: parsedFilter.error.issues[0]?.message ?? "Invalid quiz filter.",
+      });
+    }
+    const quizzes = await quizStore.listPublic(parsedFilter.data);
+    return reply.send({ quizzes: quizzes.map(publicQuizListing) });
   });
 
   app.get("/quizzes/:id", async (request, reply) => {
@@ -134,7 +164,7 @@ export async function registerQuizRoutes(
     if (!owner.ok) {
       return reply.code(owner.status).send({ code: owner.code, message: owner.message });
     }
-    const copy = await quizStore.duplicate(params.id, owner.ownerKey);
+    const copy = await quizStore.duplicate(params.id, owner.ownerKey, { allowPublic: true });
     if (!copy) {
       return reply.code(404).send({ code: "quiz_not_found", message: "Quiz not found" });
     }

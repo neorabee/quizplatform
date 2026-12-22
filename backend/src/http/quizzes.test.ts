@@ -85,6 +85,9 @@ describe("REST API: /health and /quizzes", () => {
     expect(createRes.statusCode).toBe(201);
     const created = createRes.json() as Quiz;
     expect(created.id).toMatch(/^quiz_/);
+    expect(created.quizType).toBe("trivia");
+    expect(created.genre).toBe("general");
+    expect(created.isPublic).toBe(false);
     expect(created.questions).toHaveLength(2);
     expect(created.questions[1]?.position).toBe(1);
     expect(created.questions[1]?.correct).toEqual([0, 1]);
@@ -167,6 +170,118 @@ describe("REST API: /health and /quizzes", () => {
       url: `/quizzes/${created.id}?ownerKey=owner_1234`,
     });
     expect(afterDel.statusCode).toBe(404);
+  });
+
+  it("supports the public quiz catalog with type and genre filters plus public copies", async () => {
+    const privateRes = await app.inject({
+      method: "POST",
+      url: "/quizzes",
+      payload: {
+        ...makeQuizPayload("owner_catalog"),
+        title: "Private Politics",
+        quizType: "exam",
+        genre: "politics",
+        isPublic: false,
+      },
+    });
+    expect(privateRes.statusCode).toBe(201);
+    const privateQuiz = privateRes.json() as Quiz;
+
+    const publicRes = await app.inject({
+      method: "POST",
+      url: "/quizzes",
+      payload: {
+        ...makeQuizPayload("owner_catalog"),
+        title: "Public Science",
+        quizType: "speedrun",
+        genre: "science",
+        isPublic: true,
+      },
+    });
+    expect(publicRes.statusCode).toBe(201);
+    const publicQuiz = publicRes.json() as Quiz;
+
+    const allPublic = await app.inject({ method: "GET", url: "/quizzes/public" });
+    expect(allPublic.statusCode).toBe(200);
+    const publicList = allPublic.json().quizzes as Array<Record<string, unknown>>;
+    expect(publicList).toHaveLength(1);
+    expect(publicList[0]).toMatchObject({
+      id: publicQuiz.id,
+      title: "Public Science",
+      quizType: "speedrun",
+      genre: "science",
+      questionCount: 2,
+      previewQuestion: "Which planet is closest to the Sun?",
+    });
+    expect(publicList[0]).not.toHaveProperty("ownerKey");
+    expect(publicList[0]).not.toHaveProperty("questions");
+
+    const filteredScience = await app.inject({
+      method: "GET",
+      url: "/quizzes/public?quizType=speedrun&genre=science",
+    });
+    expect(filteredScience.json().quizzes).toHaveLength(1);
+
+    const filteredPolitics = await app.inject({
+      method: "GET",
+      url: "/quizzes/public?genre=politics",
+    });
+    expect(filteredPolitics.json().quizzes).toHaveLength(0);
+
+    const invalidFilter = await app.inject({
+      method: "GET",
+      url: "/quizzes/public?genre=not-a-genre",
+    });
+    expect(invalidFilter.statusCode).toBe(400);
+    expect(invalidFilter.json().code).toBe("invalid_filter");
+
+    const publishRes = await app.inject({
+      method: "PUT",
+      url: `/quizzes/${privateQuiz.id}`,
+      payload: { ownerKey: "owner_catalog", isPublic: true },
+    });
+    expect(publishRes.statusCode).toBe(200);
+    const published = publishRes.json() as Quiz;
+    expect(published.isPublic).toBe(true);
+    expect(published.quizType).toBe("exam");
+    expect(published.genre).toBe("politics");
+
+    const filteredPoliticsAfter = await app.inject({
+      method: "GET",
+      url: "/quizzes/public?genre=politics&quizType=exam",
+    });
+    expect(filteredPoliticsAfter.json().quizzes).toHaveLength(1);
+
+    const copyRes = await app.inject({
+      method: "POST",
+      url: `/quizzes/${publicQuiz.id}/duplicate`,
+      payload: { ownerKey: "owner_copy" },
+    });
+    expect(copyRes.statusCode).toBe(201);
+    const copy = copyRes.json() as Quiz;
+    expect(copy.ownerKey).toBe("owner_copy");
+    expect(copy.isPublic).toBe(false);
+    expect(copy.quizType).toBe("speedrun");
+    expect(copy.genre).toBe("science");
+
+    const stillPrivateRes = await app.inject({
+      method: "POST",
+      url: "/quizzes",
+      payload: {
+        ...makeQuizPayload("owner_catalog"),
+        title: "Still Private",
+        isPublic: false,
+      },
+    });
+    expect(stillPrivateRes.statusCode).toBe(201);
+    const stillPrivate = stillPrivateRes.json() as Quiz;
+
+    const privateCopyRes = await app.inject({
+      method: "POST",
+      url: `/quizzes/${stillPrivate.id}/duplicate`,
+      payload: { ownerKey: "owner_other" },
+    });
+    expect(privateCopyRes.statusCode).toBe(404);
   });
 
   it("GET /rooms/:code/check returns not-found shape for unknown codes and rejects malformed codes", async () => {

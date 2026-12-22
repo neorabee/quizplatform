@@ -1,0 +1,244 @@
+{
+  "ownerKey": "owner_quizmeup_indian_politics",
+  "title": "Lesser-Known Indian Politics (1990-2026)",
+  "quizType": "trivia",
+  "genre": "politics",
+  "isPublic": true,
+  "questions": [
+    {
+      "type": "mcq",
+      "text": "Which commission's 1980 report led the V.P. Singh government to implement 27% reservation for Other Backward Classes in central government jobs in 1990?",
+      "timeLimitS": 20,
+      "options": [
+        "Kothari Commission",
+        "Mandal Commission",
+        "Sarkaria Commission",
+        "Sachar Committee"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "Who served as Chief Election Commissioner from 1990 to 1996 and became famous for aggressively enforcing the Model Code of Conduct?",
+      "timeLimitS": 20,
+      "options": ["T.N. Seshan", "M.S. Gill", "J.M. Lyngdoh", "B.B. Tandon"],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Which commission was appointed in December 1992 to investigate the demolition of the Babri Masjid?",
+      "timeLimitS": 20,
+      "options": [
+        "Justice M.C. Jain Commission",
+        "Justice M.S. Liberhan Commission",
+        "Nanavati-Shah Commission",
+        "Justice B.N. Srikrishna Commission"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "In which 1994 Supreme Court case did the court hold that President's rule under Article 356 is subject to judicial review?",
+      "timeLimitS": 20,
+      "options": [
+        "Kesavananda Bharati v. State of Kerala",
+        "S.R. Bommai v. Union of India",
+        "Minerva Mills v. Union of India",
+        "Maneka Gandhi v. Union of India"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "Who became Prime Minister in May 1996 and held office for only 13 days before resigning?",
+      "timeLimitS": 20,
+      "options": [
+        "H.D. Deve Gowda",
+        "I.K. Gujral",
+        "Atal Bihari Vajpayee",
+        "P.V. Narasimha Rao"
+      ],
+      "correct": [2]
+    },
+    {
+      "type": "mcq",
+      "text": "Which Prime Minister is associated with the Gujral Doctrine of non-reciprocal cooperation with smaller neighbours?",
+      "timeLimitS": 20,
+      "options": [
+        "I.K. Gujral",
+        "H.D. Deve Gowda",
+        "Chandra Shekhar",
+        "Atal Bihari Vajpayee"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Who became India's first Dalit President in 1997?",
+      "timeLimitS": 20,
+      "options": [
+        "R. Venkataraman",
+        "Shankar Dayal Sharma",
+        "K.R. Narayanan",
+        "A.P.J. Abdul Kalam"
+      ],
+      "correct": [2]
+    },
+    {
+      "type": "mcq",
+      "text": "What was the code name of India's May 1998 Pokhran-II nuclear tests?",
+      "timeLimitS": 20,
+      "options": [
+        "Operation Vijay",
+        "Operation Shakti",
+        "Operation Meghdoot",
+        "Operation Cactus"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "Which Union Defence Minister resigned in 2001 after the Tehelka sting operation exposed corruption in defence deals?",
+      "timeLimitS": 20,
+      "options": [
+        "Jaswant Singh",
+        "George Fernandes",
+        "Yashwant Sinha",
+        "Pranab Mukherjee"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "Which commission was appointed in 2002 to investigate the Godhra train burning and the subsequent Gujarat riots?",
+      "timeLimitS": 20,
+      "options": [
+        "Justice Nanavati-Shah Commission",
+        "Justice Liberhan Commission",
+        "Justice Jain Commission",
+        "Justice Srikrishna Commission"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Which committee, set up in 2005 and chaired by a former Chief Justice, examined the social, economic and educational status of the Muslim community in India?",
+      "timeLimitS": 20,
+      "options": [
+        "Sachar Committee",
+        "Rangarajan Committee",
+        "Kelkar Committee",
+        "Justice Verma Committee"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "In 2006, which Congress leader resigned from the Lok Sabha over the office-of-profit controversy and then won the Rae Bareli by-election?",
+      "timeLimitS": 20,
+      "options": [
+        "Sonia Gandhi",
+        "Priyanka Gandhi Vadra",
+        "Rahul Gandhi",
+        "Manmohan Singh"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Which allies withdrew support from the UPA government in July 2008 over the India-US civil nuclear deal?",
+      "timeLimitS": 20,
+      "options": [
+        "The Left parties",
+        "The BSP and SP",
+        "The RJD and LJP",
+        "The Shiv Sena"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Which Maharashtra Chief Minister resigned in 2010 over the Adarsh Housing Society scam?",
+      "timeLimitS": 20,
+      "options": [
+        "Vilasrao Deshmukh",
+        "Ashok Chavan",
+        "Prithviraj Chavan",
+        "Sushilkumar Shinde"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "Which Act, passed after the Anna Hazare anti-corruption movement, established the Lokpal and Lokayuktas in India?",
+      "timeLimitS": 20,
+      "options": [
+        "Right to Information Act, 2005",
+        "Lokpal and Lokayuktas Act, 2013",
+        "Prevention of Corruption Act, 1988",
+        "Whistle Blowers Protection Act, 2014"
+      ],
+      "correct": [1]
+    },
+    {
+      "type": "mcq",
+      "text": "Who was elected India's 15th Vice President in September 2025 after Jagdeep Dhankhar resigned from the office?",
+      "timeLimitS": 20,
+      "options": [
+        "C.P. Radhakrishnan",
+        "B. Sudershan Reddy",
+        "Margaret Alva",
+        "M. Venkaiah Naidu"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Which 2016 law gave statutory backing to Aadhaar as a targeted delivery mechanism for subsidies and benefits?",
+      "timeLimitS": 20,
+      "options": [
+        "Aadhaar (Targeted Delivery of Financial and Other Subsidies, Benefits and Services) Act, 2016",
+        "National Identification Authority Act, 2010",
+        "Direct Benefit Transfer Act, 2013",
+        "Digital India Act, 2016"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Besides revoking Article 370, which 2019 law reorganised Jammu and Kashmir into two Union Territories?",
+      "timeLimitS": 20,
+      "options": [
+        "Jammu and Kashmir Reorganisation Act, 2019",
+        "States Reorganisation Act, 1956",
+        "Jammu and Kashmir Autonomy Act, 2018",
+        "Union Territories (Amendment) Act, 2019"
+      ],
+      "correct": [0]
+    },
+    {
+      "type": "mcq",
+      "text": "Which constitutional amendment act, assented to in December 2026, enlarged the Lok Sabha and state assemblies by 50% to give immediate effect to one-third women's reservation?",
+      "timeLimitS": 20,
+      "options": [
+        "104th Amendment Act, 2020",
+        "105th Amendment Act, 2021",
+        "106th Amendment Act, 2023",
+        "107th Amendment Act, 2026"
+      ],
+      "correct": [3]
+    },
+    {
+      "type": "mcq",
+      "text": "In February 2024, the Supreme Court struck down which political funding scheme as unconstitutional?",
+      "timeLimitS": 20,
+      "options": [
+        "Electoral Trusts scheme",
+        "Electoral Bonds scheme",
+        "MPLADS",
+        "State Election Fund"
+      ],
+      "correct": [1]
+    }
+  ]
+}

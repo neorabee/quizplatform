@@ -16,6 +16,9 @@ function makeQuiz(questionCount = 2, timeLimitS = 20): Quiz {
     id: "quiz_1",
     ownerKey: "owner_1",
     title: "Space Blast Trivia",
+    quizType: "trivia",
+    genre: "general",
+    isPublic: false,
     createdAt: "2026-01-01T00:00:00.000Z",
     questions: Array.from({ length: questionCount }, (_, idx) => ({
       id: `q_${idx}`,

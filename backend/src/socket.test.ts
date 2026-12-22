@@ -92,6 +92,9 @@ async function createDemoQuiz(
   return quizStore.create({
     ownerKey: "owner_test",
     title: "Realtime Test Quiz",
+    quizType: "trivia",
+    genre: "general",
+    isPublic: false,
     questions: Array.from({ length: questionCount }, (_, idx) => ({
       type: "mcq",
       text: `Question ${idx + 1}?`,

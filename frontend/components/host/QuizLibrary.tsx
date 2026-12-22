@@ -8,15 +8,18 @@ import {
   ArrowLeft,
   Copy,
   Edit3,
+  Globe,
   History as HistoryIcon,
   Plus,
   Rocket,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
 import { SOCKET_EVENTS, type Quiz, type RoomCreateAck } from "@quizblast/shared";
-import { deleteQuiz, duplicateQuiz, listQuizzes } from "@/lib/api";
+import { deleteQuiz, duplicateQuiz, listQuizzes, updateQuiz } from "@/lib/api";
 import { getOwnerKey, setHostToken } from "@/lib/owner";
+import { genreLabel, quizTypeLabel } from "@/lib/quizCatalog";
 import { emitWithAck, ensureSocketConnected, getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
 import { Badge } from "@/components/ui/Badge";
@@ -41,6 +44,7 @@ export function QuizLibrary() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hostingId, setHostingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +108,27 @@ export function QuizLibrary() {
       setError(err instanceof Error ? err.message : "Couldn't duplicate that quiz.");
     } finally {
       setDuplicatingId(null);
+    }
+  };
+
+  const handleTogglePublic = async (quiz: Quiz) => {
+    if (publishingId) return;
+    setError(null);
+    setSuccess(null);
+    setPublishingId(quiz.id);
+    try {
+      const updated = await updateQuiz(quiz.id, getOwnerKey(), { isPublic: !quiz.isPublic });
+      setQuizzes((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setSuccess(
+        updated.isPublic
+          ? `"${updated.title}" is now live in the public catalog.`
+          : `"${updated.title}" is private again.`,
+      );
+      sound.play("join-pop", 0.45);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't update public visibility.");
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -235,6 +260,7 @@ export function QuizLibrary() {
                 const tone = CARD_TONES[idx % CARD_TONES.length] ?? "sun";
                 const isHosting = hostingId === quiz.id;
                 const isDuplicating = duplicatingId === quiz.id;
+                const isPublishing = publishingId === quiz.id;
                 const isDeleting = deletingId === quiz.id;
                 const confirming = confirmDeleteId === quiz.id;
                 const firstQuestion = quiz.questions[0]?.text;
@@ -271,6 +297,25 @@ export function QuizLibrary() {
                       <h2 className="mt-3 font-display text-2xl leading-tight break-words md:text-3xl">
                         {quiz.title}
                       </h2>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#7dd3fc] px-2.5 py-1 font-display text-xs font-extrabold text-[#0c2a44] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                          {quizTypeLabel(quiz.quizType)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#fde047] px-2.5 py-1 font-display text-xs font-extrabold text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                          <Tag className="h-3.5 w-3.5" strokeWidth={2.9} />
+                          {genreLabel(quiz.genre)}
+                        </span>
+                        <span
+                          className={
+                            quiz.isPublic
+                              ? "inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#bef264] px-2.5 py-1 font-display text-xs font-extrabold text-[#17301c] shadow-[2px_2px_0_rgba(10,4,22,0.3)]"
+                              : "inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#fff4dc]/45 bg-[#1a1238]/75 px-2.5 py-1 font-display text-xs font-extrabold text-[#fff4dc]/80"
+                          }
+                        >
+                          <Globe className="h-3.5 w-3.5" strokeWidth={2.9} />
+                          {quiz.isPublic ? "Public" : "Private"}
+                        </span>
+                      </div>
                       {firstQuestion ? (
                         <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#fff4dc]/85">
                           First up: {firstQuestion}
@@ -330,6 +375,24 @@ export function QuizLibrary() {
                                   Edit
                                 </Button>
                               </Link>
+                              <Button
+                                variant={quiz.isPublic ? "paper" : "sun"}
+                                size="sm"
+                                onClick={() => void handleTogglePublic(quiz)}
+                                disabled={isPublishing}
+                                aria-label={
+                                  quiz.isPublic
+                                    ? `Make ${quiz.title} private`
+                                    : `Publish ${quiz.title} to public catalog`
+                                }
+                              >
+                                <Globe className="h-4 w-4" strokeWidth={2.75} />
+                                {isPublishing
+                                  ? "Updating…"
+                                  : quiz.isPublic
+                                    ? "Make Private"
+                                    : "Publish"}
+                              </Button>
                               <Button
                                 variant="paper"
                                 size="sm"

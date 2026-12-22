@@ -22,12 +22,17 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Plus, Rocket, Save, X } from "lucide-react";
 import {
   QuizCreateSchema,
+  QuizGenreSchema,
+  QuizTypeSchema,
   SOCKET_EVENTS,
   type Quiz,
   type QuizCreateInput,
+  type QuizGenre,
+  type QuizType,
   type RoomCreateAck,
 } from "@quizblast/shared";
 import { createQuiz, getQuiz, updateQuiz } from "@/lib/api";
+import { QUIZ_GENRE_OPTIONS, QUIZ_TYPE_OPTIONS } from "@/lib/quizCatalog";
 import {
   clearDraft,
   draftStorageKey,
@@ -54,6 +59,9 @@ import { QuizPreviewCard } from "./QuizPreviewCard";
 interface StoredDraft {
   title: string;
   questions: DraftQuestion[];
+  quizType: QuizType;
+  genre: QuizGenre;
+  isPublic: boolean;
   quizId?: string | null;
   updatedAt?: number;
 }
@@ -90,7 +98,14 @@ interface LegacyStoredQuestion {
 /** Accepts both legacy drafts (correctIndex) and current drafts (correctIndices, type, imageUrl). */
 function migrateStoredDraft(value: unknown): StoredDraft | null {
   if (!value || typeof value !== "object") return null;
-  const draft = value as { title?: unknown; questions?: unknown; quizId?: unknown };
+  const draft = value as {
+    title?: unknown;
+    questions?: unknown;
+    quizId?: unknown;
+    quizType?: unknown;
+    genre?: unknown;
+    isPublic?: unknown;
+  };
   if (typeof draft.title !== "string" || !Array.isArray(draft.questions)) return null;
 
   const questions: DraftQuestion[] = [];
@@ -140,9 +155,15 @@ function migrateStoredDraft(value: unknown): StoredDraft | null {
     });
   }
 
+  const parsedType = QuizTypeSchema.safeParse(draft.quizType);
+  const parsedGenre = QuizGenreSchema.safeParse(draft.genre);
+
   return {
     title: draft.title,
     questions,
+    quizType: parsedType.success ? parsedType.data : "trivia",
+    genre: parsedGenre.success ? parsedGenre.data : "general",
+    isPublic: typeof draft.isPublic === "boolean" ? draft.isPublic : false,
     quizId: typeof draft.quizId === "string" ? draft.quizId : null,
   };
 }
@@ -155,6 +176,9 @@ export function QuizCreator() {
   const editParam = searchParams.get("edit");
 
   const [title, setTitle] = useState("");
+  const [quizType, setQuizType] = useState<QuizType>("trivia");
+  const [genre, setGenre] = useState<QuizGenre>("general");
+  const [isPublic, setIsPublic] = useState(false);
   const [questions, setQuestions] = useState<DraftQuestion[]>([]);
   const [quizId, setQuizId] = useState<string | null>(editParam);
   const [ready, setReady] = useState(false);
@@ -182,6 +206,9 @@ export function QuizCreator() {
 
     if (stored) {
       setTitle(stored.title);
+      setQuizType(stored.quizType);
+      setGenre(stored.genre);
+      setIsPublic(stored.isPublic);
       setQuestions(stored.questions.length > 0 ? stored.questions : [createEmptyQuestion()]);
       setQuizId(stored.quizId ?? editParam);
       setDraftStatus("restored");
@@ -195,6 +222,9 @@ export function QuizCreator() {
       void getQuiz(editParam, ownerKey)
         .then((quiz) => {
           setTitle(quiz.title);
+          setQuizType(quiz.quizType);
+          setGenre(quiz.genre);
+          setIsPublic(quiz.isPublic);
           setQuestions(
             quiz.questions.map((q) => {
               const type: DraftQuestionType = q.type;
@@ -243,13 +273,16 @@ export function QuizCreator() {
       writeDraft(draftStorageKey(quizId), {
         title,
         questions,
+        quizType,
+        genre,
+        isPublic,
         quizId,
         updatedAt: Date.now(),
       } satisfies StoredDraft);
       setDraftStatus("saved");
     }, 450);
     return () => clearTimeout(timer);
-  }, [ready, title, questions, quizId]);
+  }, [ready, title, questions, quizId, quizType, genre, isPublic]);
 
   useEffect(() => {
     setPreviewIndex((idx) => Math.min(idx, Math.max(0, questions.length - 1)));
@@ -304,6 +337,9 @@ export function QuizCreator() {
     const payload: QuizCreateInput = {
       ownerKey,
       title: title.trim(),
+      quizType,
+      genre,
+      isPublic,
       questions: questions.map((q) => ({
         type: q.type,
         text: q.text.trim(),
@@ -365,6 +401,9 @@ export function QuizCreator() {
       const saved = quizId
         ? await updateQuiz(quizId, ownerKey, {
             title: input.title,
+            quizType: input.quizType,
+            genre: input.genre,
+            isPublic: input.isPublic,
             questions: input.questions,
           })
         : await createQuiz({ ...input, ownerKey });
@@ -390,7 +429,11 @@ export function QuizCreator() {
     if (saving || hosting) return;
     const saved = await persistQuiz();
     if (saved) {
-      setSuccess("Saved to your crate! Ready whenever you are.");
+      setSuccess(
+        saved.isPublic
+          ? "Saved to your crate and published to the public catalog!"
+          : "Saved to your crate! Ready whenever you are.",
+      );
     }
   };
 
@@ -508,6 +551,75 @@ export function QuizCreator() {
                   placeholder="Name your masterpiece…"
                   className="font-display text-2xl md:text-3xl"
                 />
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1.5 block font-display text-sm font-extrabold text-[#fff4dc]/90">
+                      Quiz type
+                    </span>
+                    <select
+                      value={quizType}
+                      onChange={(event) => {
+                        setAttemptedSave(false);
+                        setQuizType(event.target.value as QuizType);
+                      }}
+                      className="min-h-12 w-full rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#fff4dc]/45 bg-[#1a1238]/80 px-3.5 py-2 font-sans text-base font-bold text-[#fff7e8] focus:border-[#fde047] focus:bg-[#23164a] focus:outline-none"
+                    >
+                      {QUIZ_TYPE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block font-display text-sm font-extrabold text-[#fff4dc]/90">
+                      Genre
+                    </span>
+                    <select
+                      value={genre}
+                      onChange={(event) => {
+                        setAttemptedSave(false);
+                        setGenre(event.target.value as QuizGenre);
+                      }}
+                      className="min-h-12 w-full rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#fff4dc]/45 bg-[#1a1238]/80 px-3.5 py-2 font-sans text-base font-bold text-[#fff7e8] focus:border-[#fde047] focus:bg-[#23164a] focus:outline-none"
+                    >
+                      {QUIZ_GENRE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPublic}
+                  onClick={() => setIsPublic((prev) => !prev)}
+                  className="mt-4 flex w-full cursor-pointer items-center justify-between gap-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-2 border-[#fff4dc]/35 bg-[#1a1238]/60 px-3.5 py-3 text-left transition-colors hover:border-[#fff4dc]/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-display text-base font-extrabold text-[#fff7e8]">
+                      Public catalog
+                    </span>
+                    <span className="mt-1 block font-sans text-sm font-semibold text-[#fff4dc]/75">
+                      Publish this quiz so anyone can find and host it from /browse.
+                    </span>
+                  </span>
+                  <span
+                    className={
+                      isPublic
+                        ? "relative flex h-9 w-16 shrink-0 items-center rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-[2.5px] border-[#2b1947] bg-[#bef264] shadow-[3px_3px_0_rgba(10,4,22,0.42)]"
+                        : "relative flex h-9 w-16 shrink-0 items-center rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-[2.5px] border-[#fff4dc]/60 bg-[#1a1238] shadow-[inset_0_2px_5px_rgba(8,3,20,0.5)]"
+                    }
+                  >
+                    <motion.span
+                      animate={{ x: isPublic ? 33 : 3 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                      className="block h-6 w-6 rotate-3 rounded-[0.5rem_0.65rem_0.45rem_0.7rem/0.65rem_0.45rem_0.7rem_0.5rem] border-2 border-[#2b1947] bg-[#fff4dc] shadow-[1px_2px_0_rgba(10,4,22,0.3)]"
+                    />
+                  </span>
+                </button>
                 <p className="mt-3 font-display text-base font-bold text-[#fff4dc]/85">
                   {questions.length} {questions.length === 1 ? "question" : "questions"} on deck ·
                   roughly {Math.round(totalSeconds / 60)} min of chaos

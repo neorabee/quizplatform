@@ -5,6 +5,7 @@ import {
   LogoutResponseSchema,
   MeResponseSchema,
   PlayerHistoryResponseSchema,
+  PublicQuizListResponseSchema,
   PublicRoomListResponseSchema,
   RoomCheckResultSchema,
   QuizSchema,
@@ -12,6 +13,8 @@ import {
   type HistoryGameAnalytics,
   type HistoryGameSummary,
   type PlayerHistoryResponse,
+  type PublicQuizFilter,
+  type PublicQuizListing,
   type PublicRoomListing,
   type Quiz,
   type QuizCreateInput,
@@ -170,6 +173,20 @@ export async function duplicateQuiz(id: string, ownerKey: string): Promise<Quiz>
     body: JSON.stringify({ ownerKey }),
   });
   return QuizSchema.parse(data);
+}
+
+export async function listPublicQuizzes(
+  filter: PublicQuizFilter = {},
+): Promise<PublicQuizListing[]> {
+  const params = new URLSearchParams();
+  if (filter.quizType) params.set("quizType", filter.quizType);
+  if (filter.genre) params.set("genre", filter.genre);
+  const query = params.toString();
+  const data = await apiFetch<unknown>(`/quizzes/public${query ? `?${query}` : ""}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  return PublicQuizListResponseSchema.parse(data).quizzes;
 }
 
 export async function checkRoomCode(code: string): Promise<RoomCheckResult> {

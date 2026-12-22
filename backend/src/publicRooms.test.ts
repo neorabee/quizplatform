@@ -90,6 +90,9 @@ async function createQuiz(quizStore: MemoryQuizStore): Promise<Quiz> {
   return quizStore.create({
     ownerKey: "owner_phase10",
     title: "Phase 10 Quiz",
+    quizType: "trivia",
+    genre: "general",
+    isPublic: false,
     questions: [
       {
         type: "mcq",

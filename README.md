@@ -247,6 +247,7 @@ Key mechanics:
 - **Scoring:** `base = round(1000 * (1 - (responseMs / timeLimitMs) / 2))` for a correct single-choice answer (1000 at 0ms → 500 at the limit), plus `min(streak, 5) * 100` bonus; wrong = 0 and streak resets. Multiple-select scores `base * (correctPicked - wrongPicked) / totalCorrect`, floored at 0, with streak bonus only on an exact match. Answers within `timeLimitMs + 300ms` grace are accepted.
 - **Reconnection:** player/host credentials (`reconnectToken` / `hostToken`) live in `localStorage`; Socket.IO auto-reconnects and re-emits `room:rejoin` for a full `room:state` snapshot. Host absence auto-pauses after 10s and ends the room after 5 min.
 - **Accounts:** `/login` signs a user in with a username and password (passwords are stored bcrypt-hashed; new usernames create an account) and stores a bearer session token in `localStorage`. Signed-in requests to `/quizzes` and `/history` are scoped to that account; guests continue to use a browser-generated `ownerKey`, which is claimed by the account on sign-in. Users/sessions live in Postgres when `DATABASE_URL` is set, otherwise in memory.
+- **Public quiz catalog:** quizzes carry a quiz type, genre and public flag. Public quizzes appear on `/browse` with type/genre filters, can be hosted directly or copied into a crate for editing, and can be published from the Quiz Builder, toggled from the Quiz Crate, or uploaded as a JSON file from `/browse`.
 - **History:** when a game ends, the room's full player × question answer matrix is persisted once; `/history` computes per-player accuracy/avg response and hardest-question rankings.
 
 ---
@@ -260,10 +261,10 @@ Key mechanics:
 | `/join/[code]`     | Pick nickname + DiceBear avatar, choose Playing or Spectating, enter room password if locked                                                     |
 | `/play/[code]`     | Phone-first player screen: lobby, countdown, answer tiles (MCQ / True-False / multi-select / image), locked-in, result wash, leaderboard, podium |
 | `/spectate/[code]` | Read-only spectator screen: live question, live answer distribution bars, result, leaderboard, podium                                            |
-| `/browse`          | Public room browser with animated cards, live counts, 5s auto-refresh                                                                            |
+| `/browse`          | Public quiz catalog with type/genre filters, JSON upload, host/copy actions, plus live public rooms with 5s auto-refresh                         |
 | `/history`         | Hosted-game analytics (Recharts) + locally tracked "Games You Played"                                                                            |
-| `/host/new`        | Quiz Builder (drag-and-drop questions, 4 formats, timer slider, image upload, live player preview, draft autosave)                               |
-| `/host/library`    | Quiz Crate: host, edit, duplicate, delete quizzes                                                                                                |
+| `/host/new`        | Quiz Builder (type, genre, public toggle, drag-and-drop questions, 4 formats, timer slider, image upload, live player preview, draft autosave)   |
+| `/host/library`    | Quiz Crate: host, edit, publish/unpublish, duplicate, delete quizzes                                                                             |
 | `/host/[code]`     | Host lobby (QR code, pulsing PIN, settings, password, public toggle) + full game screens + host control bar                                      |
 | `/_design`         | Dev-only design system playground (disabled in production builds unless `NEXT_PUBLIC_ENABLE_DESIGN_ROUTE=1`)                                     |
 
@@ -310,14 +311,15 @@ All payloads are defined once in [`packages/shared/src/schemas.ts`](./packages/s
 
 ### REST API
 
-| Method & Path                                                                                                                                               | Description                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`                                                                                                                                               | Health probe                                                                                                                                  |
-| `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                     | Username and password login (optional `guestOwnerKey` claims guest quizzes/history), session lookup (`Authorization: Bearer <token>`), logout |
-| `POST /quizzes`, `GET /quizzes?ownerKey=`, `GET /quizzes/:id?ownerKey=`, `PUT /quizzes/:id`, `DELETE /quizzes/:id?ownerKey=`, `POST /quizzes/:id/duplicate` | Quiz CRUD (Zod validated; scoped to the signed-in bearer account when present, otherwise guest `ownerKey`)                                    |
-| `GET /rooms/public`, `GET /rooms/:code/check`                                                                                                               | Public room listing + landing PIN validation                                                                                                  |
-| `POST /uploads`                                                                                                                                             | Multipart image upload (PNG/JPG/WEBP/GIF ≤ 4MB) → `{ url: "/uploads/<file>" }`; served statically at `/uploads/`                              |
-| `GET /history?ownerKey=`, `GET /history/:gameId?ownerKey=`, `GET /history/player/:playerId`                                                                 | Hosted game summaries and analytics (scoped to bearer account or guest `ownerKey`), player history                                            |
+| Method & Path                                                                                                                                               | Description                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /health`                                                                                                                                               | Health probe                                                                                                                                     |
+| `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                     | Username and password login (optional `guestOwnerKey` claims guest quizzes/history), session lookup (`Authorization: Bearer <token>`), logout    |
+| `POST /quizzes`, `GET /quizzes?ownerKey=`, `GET /quizzes/:id?ownerKey=`, `PUT /quizzes/:id`, `DELETE /quizzes/:id?ownerKey=`, `POST /quizzes/:id/duplicate` | Quiz CRUD (Zod validated; scoped to the signed-in bearer account when present, otherwise guest `ownerKey`); duplicate also copies public quizzes |
+| `GET /quizzes/public?quizType=&genre=`                                                                                                                      | Public quiz catalog filtered by quiz type and genre (answers stripped; newest first)                                                             |
+| `GET /rooms/public`, `GET /rooms/:code/check`                                                                                                               | Public room listing + landing PIN validation                                                                                                     |
+| `POST /uploads`                                                                                                                                             | Multipart image upload (PNG/JPG/WEBP/GIF ≤ 4MB) → `{ url: "/uploads/<file>" }`; served statically at `/uploads/`                                 |
+| `GET /history?ownerKey=`, `GET /history/:gameId?ownerKey=`, `GET /history/player/:playerId`                                                                 | Hosted game summaries and analytics (scoped to bearer account or guest `ownerKey`), player history                                               |
 
 ---
 
@@ -359,6 +361,7 @@ quizblast/
 │  ├─ Dockerfile                         # API image
 │  └─ docker-compose.yml                 # backend Compose environment (postgres, redis, server, proxy)
 ├─ packages/shared/                      # Zod contracts, socket event names, scoring fn, room code utils
+├─ quizzes/                              # Sample public quiz JSON uploads
 ├─ scripts/ (bots.ts, fetch-assets.sh)
 └─ e2e/                                  # Playwright specs
 ```

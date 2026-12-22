@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type {
+  PublicQuizFilter,
   Quiz,
   QuizCreateInput,
   QuizQuestion,
@@ -9,7 +10,7 @@ import type {
 } from "@quizblast/shared";
 import type { DrizzleDb } from "../db/client.js";
 import { questions, quizzes } from "../db/schema.js";
-import type { QuizStore } from "./QuizStore.js";
+import type { DuplicateQuizOptions, QuizStore } from "./QuizStore.js";
 
 function toQuestionRows(
   quizId: string,
@@ -51,6 +52,9 @@ function mapRowsToQuiz(
     id: quizRow.id,
     ownerKey: quizRow.ownerKey,
     title: quizRow.title,
+    quizType: quizRow.quizType as Quiz["quizType"],
+    genre: quizRow.genre as Quiz["genre"],
+    isPublic: quizRow.isPublic,
     createdAt: quizRow.createdAt.toISOString(),
     questions: mappedQuestions,
   };
@@ -78,6 +82,9 @@ export class PostgresQuizStore implements QuizStore {
           id,
           ownerKey: input.ownerKey,
           title: input.title,
+          quizType: input.quizType,
+          genre: input.genre,
+          isPublic: input.isPublic,
           createdAt: now,
         })
         .returning();
@@ -137,6 +144,35 @@ export class PostgresQuizStore implements QuizStore {
     return quizRows.map((quizRow) => mapRowsToQuiz(quizRow, byQuiz.get(quizRow.id) ?? []));
   }
 
+  async listPublic(filter: PublicQuizFilter = {}): Promise<Quiz[]> {
+    const conditions = [eq(quizzes.isPublic, true)];
+    if (filter.quizType) conditions.push(eq(quizzes.quizType, filter.quizType));
+    if (filter.genre) conditions.push(eq(quizzes.genre, filter.genre));
+
+    const quizRows = await this.db
+      .select()
+      .from(quizzes)
+      .where(and(...conditions));
+    if (quizRows.length === 0) return [];
+
+    quizRows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const ids = quizRows.map((q) => q.id);
+    const questionRows = await this.db
+      .select()
+      .from(questions)
+      .where(inArray(questions.quizId, ids))
+      .orderBy(asc(questions.position));
+
+    const byQuiz = new Map<string, Array<typeof questions.$inferSelect>>();
+    for (const row of questionRows) {
+      const list = byQuiz.get(row.quizId) ?? [];
+      list.push(row);
+      byQuiz.set(row.quizId, list);
+    }
+
+    return quizRows.map((quizRow) => mapRowsToQuiz(quizRow, byQuiz.get(quizRow.id) ?? []));
+  }
+
   async update(id: string, ownerKey: string, input: QuizUpdateInput): Promise<Quiz | undefined> {
     return this.db.transaction(async (tx) => {
       const [existing] = await tx
@@ -148,7 +184,12 @@ export class PostgresQuizStore implements QuizStore {
 
       await tx
         .update(quizzes)
-        .set({ title: input.title ?? existing.title })
+        .set({
+          title: input.title ?? existing.title,
+          quizType: input.quizType ?? existing.quizType,
+          genre: input.genre ?? existing.genre,
+          isPublic: input.isPublic ?? existing.isPublic,
+        })
         .where(eq(quizzes.id, id));
 
       if (input.questions) {
@@ -180,12 +221,22 @@ export class PostgresQuizStore implements QuizStore {
     return deleted.length > 0;
   }
 
-  async duplicate(id: string, ownerKey: string): Promise<Quiz | undefined> {
-    const existing = await this.getForOwner(id, ownerKey);
+  async duplicate(
+    id: string,
+    ownerKey: string,
+    options: DuplicateQuizOptions = {},
+  ): Promise<Quiz | undefined> {
+    const existing = await this.get(id);
     if (!existing) return undefined;
+    if (existing.ownerKey !== ownerKey && !(options.allowPublic && existing.isPublic)) {
+      return undefined;
+    }
     return this.create({
       ownerKey,
       title: `${existing.title} (Copy)`.slice(0, 120),
+      quizType: existing.quizType,
+      genre: existing.genre,
+      isPublic: false,
       questions: existing.questions.map((q) => ({
         type: q.type,
         text: q.text,

@@ -91,6 +91,9 @@ describe("Phase 11 - game history persistence & analytics", () => {
     const quiz = await server.quizStore.create({
       ownerKey: "owner_hist",
       title: "History Quiz",
+      quizType: "trivia",
+      genre: "general",
+      isPublic: false,
       questions: [
         {
           type: "mcq",

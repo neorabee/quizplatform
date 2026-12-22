@@ -24,6 +24,9 @@ function makeSimpleQuiz(): Quiz {
     id: "quiz_gc",
     ownerKey: "owner_gc",
     title: "GC Room Quiz",
+    quizType: "trivia",
+    genre: "general",
+    isPublic: false,
     createdAt: "2026-01-01T00:00:00.000Z",
     questions: [
       {
@@ -173,6 +176,9 @@ async function createDemoQuiz(
   return quizStore.create({
     ownerKey: "owner_hardening",
     title: "Hardening Quiz",
+    quizType: "trivia",
+    genre: "general",
+    isPublic: false,
     questions: Array.from({ length: questionCount }, (_, idx) => ({
       type: "mcq" as const,
       text: `Question ${idx + 1}?`,

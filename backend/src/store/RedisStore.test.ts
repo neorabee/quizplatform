@@ -78,6 +78,9 @@ function makeQuiz(): Quiz {
     id: "quiz_redis",
     ownerKey: "owner_redis",
     title: "Redis Room Quiz",
+    quizType: "trivia",
+    genre: "general",
+    isPublic: false,
     createdAt: "2026-01-01T00:00:00.000Z",
     questions: [
       {

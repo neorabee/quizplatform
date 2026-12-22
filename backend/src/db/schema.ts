@@ -20,6 +20,9 @@ export const quizzes = pgTable("quizzes", {
   id: text("id").primaryKey(),
   ownerKey: text("owner_key").notNull(),
   title: text("title").notNull(),
+  quizType: text("quiz_type").notNull().default("trivia"),
+  genre: text("genre").notNull().default("general"),
+  isPublic: boolean("is_public").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

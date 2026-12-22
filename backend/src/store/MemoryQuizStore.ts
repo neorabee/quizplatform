@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type {
+  PublicQuizFilter,
   Quiz,
   QuizCreateInput,
   QuizQuestion,
   QuizQuestionInput,
   QuizUpdateInput,
 } from "@quizblast/shared";
-import type { QuizStore } from "./QuizStore.js";
+import type { DuplicateQuizOptions, QuizStore } from "./QuizStore.js";
 
 function normalizeQuestions(inputs: QuizQuestionInput[]): QuizQuestion[] {
   return inputs.map((q, idx) => ({
@@ -30,6 +31,9 @@ export class MemoryQuizStore implements QuizStore {
       id,
       ownerKey: input.ownerKey,
       title: input.title,
+      quizType: input.quizType,
+      genre: input.genre,
+      isPublic: input.isPublic,
       createdAt: new Date().toISOString(),
       questions: normalizeQuestions(input.questions),
     };
@@ -55,6 +59,18 @@ export class MemoryQuizStore implements QuizStore {
       .map((q) => structuredClone(q));
   }
 
+  async listPublic(filter: PublicQuizFilter = {}): Promise<Quiz[]> {
+    return Array.from(this.quizzes.values())
+      .filter(
+        (q) =>
+          q.isPublic &&
+          (!filter.quizType || q.quizType === filter.quizType) &&
+          (!filter.genre || q.genre === filter.genre),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((q) => structuredClone(q));
+  }
+
   async update(id: string, ownerKey: string, input: QuizUpdateInput): Promise<Quiz | undefined> {
     const existing = this.quizzes.get(id);
     if (!existing || existing.ownerKey !== ownerKey) return undefined;
@@ -62,6 +78,9 @@ export class MemoryQuizStore implements QuizStore {
     const updated: Quiz = {
       ...existing,
       title: input.title ?? existing.title,
+      quizType: input.quizType ?? existing.quizType,
+      genre: input.genre ?? existing.genre,
+      isPublic: input.isPublic ?? existing.isPublic,
       questions: input.questions
         ? normalizeQuestions(input.questions)
         : existing.questions.map((q) => ({ ...q })),
@@ -76,15 +95,24 @@ export class MemoryQuizStore implements QuizStore {
     return this.quizzes.delete(id);
   }
 
-  async duplicate(id: string, ownerKey: string): Promise<Quiz | undefined> {
+  async duplicate(
+    id: string,
+    ownerKey: string,
+    options: DuplicateQuizOptions = {},
+  ): Promise<Quiz | undefined> {
     const existing = this.quizzes.get(id);
-    if (!existing || existing.ownerKey !== ownerKey) return undefined;
+    const canCopy =
+      existing &&
+      (existing.ownerKey === ownerKey || (Boolean(options.allowPublic) && existing.isPublic));
+    if (!existing || !canCopy) return undefined;
 
     const newId = `quiz_${randomUUID()}`;
     const copy: Quiz = {
       ...structuredClone(existing),
       id: newId,
+      ownerKey,
       title: `${existing.title} (Copy)`.slice(0, 120),
+      isPublic: false,
       createdAt: new Date().toISOString(),
       questions: existing.questions.map((q) => ({
         ...q,

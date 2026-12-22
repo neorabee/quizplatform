@@ -15,6 +15,26 @@ export type RoomPhase = z.infer<typeof RoomPhaseSchema>;
 export const QuestionTypeSchema = z.enum(["mcq", "tf", "multi", "image"]);
 export type QuestionTypeValue = z.infer<typeof QuestionTypeSchema>;
 
+export const QUIZ_TYPE_VALUES = ["trivia", "exam", "speedrun", "icebreaker"] as const;
+export const QuizTypeSchema = z.enum(QUIZ_TYPE_VALUES);
+export type QuizType = z.infer<typeof QuizTypeSchema>;
+
+export const QUIZ_GENRE_VALUES = [
+  "general",
+  "politics",
+  "history",
+  "geography",
+  "science",
+  "technology",
+  "sports",
+  "entertainment",
+  "music",
+  "food",
+  "other",
+] as const;
+export const QuizGenreSchema = z.enum(QUIZ_GENRE_VALUES);
+export type QuizGenre = z.infer<typeof QuizGenreSchema>;
+
 export const ParticipantRoleSchema = z.enum(["player", "spectator"]);
 export type ParticipantRole = z.infer<typeof ParticipantRoleSchema>;
 
@@ -158,23 +178,62 @@ export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 export const QuizCreateSchema = z.object({
   ownerKey: z.string().trim().min(4).max(128),
   title: z.string().trim().min(1, "Quiz title is required").max(120),
+  quizType: QuizTypeSchema.default("trivia"),
+  genre: QuizGenreSchema.default("general"),
+  isPublic: z.boolean().default(false),
   questions: z.array(QuizQuestionInputSchema).min(1, "Add at least one question").max(50),
 });
 
 export type QuizCreateInput = z.infer<typeof QuizCreateSchema>;
 
-export const QuizUpdateSchema = QuizCreateSchema.partial({ ownerKey: true });
+export const QuizUpdateSchema = z.object({
+  title: z.string().trim().min(1, "Quiz title is required").max(120).optional(),
+  quizType: QuizTypeSchema.optional(),
+  genre: QuizGenreSchema.optional(),
+  isPublic: z.boolean().optional(),
+  questions: z
+    .array(QuizQuestionInputSchema)
+    .min(1, "Add at least one question")
+    .max(50)
+    .optional(),
+});
 export type QuizUpdateInput = z.infer<typeof QuizUpdateSchema>;
 
 export const QuizSchema = z.object({
   id: z.string(),
   ownerKey: z.string(),
   title: z.string(),
+  quizType: QuizTypeSchema,
+  genre: QuizGenreSchema,
+  isPublic: z.boolean(),
   createdAt: z.string(),
   questions: z.array(QuizQuestionSchema),
 });
 
 export type Quiz = z.infer<typeof QuizSchema>;
+
+export const PublicQuizListingSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  quizType: QuizTypeSchema,
+  genre: QuizGenreSchema,
+  questionCount: z.number().int().min(0),
+  previewQuestion: z.string(),
+  createdAt: z.string(),
+});
+
+export type PublicQuizListing = z.infer<typeof PublicQuizListingSchema>;
+
+export const PublicQuizListResponseSchema = z.object({
+  quizzes: z.array(PublicQuizListingSchema),
+});
+
+export const PublicQuizFilterSchema = z.object({
+  quizType: QuizTypeSchema.optional(),
+  genre: QuizGenreSchema.optional(),
+});
+
+export type PublicQuizFilter = z.infer<typeof PublicQuizFilterSchema>;
 
 export const PublicRoomListingSchema = z.object({
   code: RoomCodeSchema,
