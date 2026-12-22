@@ -43,6 +43,7 @@ export function PublicQuizPreview({
 }: PublicQuizPreviewProps) {
   const reduced = useReducedMotionPreference();
   const dialogRef = useDialogFocusTrap<HTMLDivElement>(true, onClose);
+  const partial = Boolean(detail && detail.questions.length === 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -114,14 +115,16 @@ export function PublicQuizPreview({
                 <Eye className="h-4 w-4" strokeWidth={2.9} />
                 {detail.viewCount} {detail.viewCount === 1 ? "view" : "views"}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/70 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
-                <Heart
-                  className="h-4 w-4"
-                  strokeWidth={2.9}
-                  fill={detail.liked ? "currentColor" : "none"}
-                />
-                {detail.likeCount} {detail.likeCount === 1 ? "like" : "likes"}
-              </span>
+              {!partial ? (
+                <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/70 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                  <Heart
+                    className="h-4 w-4"
+                    strokeWidth={2.9}
+                    fill={detail.liked ? "currentColor" : "none"}
+                  />
+                  {detail.likeCount} {detail.likeCount === 1 ? "like" : "likes"}
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/70 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
                 <Globe className="h-4 w-4" strokeWidth={2.9} />
                 {detail.questionCount} {detail.questionCount === 1 ? "question" : "questions"}
@@ -133,21 +136,23 @@ export function PublicQuizPreview({
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <Button
-                variant={detail.liked ? "primary" : "paper"}
-                size="sm"
-                onClick={onToggleLike}
-                disabled={liking}
-                aria-pressed={detail.liked}
-                aria-label={detail.liked ? `Unlike ${detail.title}` : `Like ${detail.title}`}
-              >
-                <Heart
-                  className="h-4 w-4"
-                  strokeWidth={2.9}
-                  fill={detail.liked ? "currentColor" : "none"}
-                />
-                {liking ? "Updating…" : detail.liked ? "Liked" : "Like"}
-              </Button>
+              {!partial ? (
+                <Button
+                  variant={detail.liked ? "primary" : "paper"}
+                  size="sm"
+                  onClick={onToggleLike}
+                  disabled={liking}
+                  aria-pressed={detail.liked}
+                  aria-label={detail.liked ? `Unlike ${detail.title}` : `Like ${detail.title}`}
+                >
+                  <Heart
+                    className="h-4 w-4"
+                    strokeWidth={2.9}
+                    fill={detail.liked ? "currentColor" : "none"}
+                  />
+                  {liking ? "Updating…" : detail.liked ? "Liked" : "Like"}
+                </Button>
+              ) : null}
               <Button variant="sun" size="sm" onClick={onHost} disabled={hosting || copying}>
                 <Rocket className="h-4 w-4" strokeWidth={2.75} />
                 {hosting ? "Opening Room…" : "Host This Quiz"}
@@ -157,6 +162,23 @@ export function PublicQuizPreview({
               </Button>
             </div>
 
+            {partial ? (
+              <div className="mt-5 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-2 border-[#fff4dc]/25 bg-white/[0.045] p-4">
+                <h3 className="font-display text-xl font-extrabold text-[#fff7e8]">
+                  Question preview unavailable
+                </h3>
+                <p className="mt-1 font-sans text-sm font-semibold text-[#fff4dc]/75">
+                  This server version doesn&apos;t expose full public quiz details yet. You can
+                  still host or copy the quiz below.
+                </p>
+                {detail.previewQuestion ? (
+                  <p className="mt-3 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border border-[#fff4dc]/20 bg-[#24143f]/75 px-3 py-2 font-sans text-sm font-bold text-[#fff7e8]">
+                    <span className="mr-1.5 text-[#fde047]">First question:</span>
+                    {detail.previewQuestion}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
             <div className="mt-5">
               <h3 className="font-display text-xl font-extrabold text-[#fff7e8]">
                 Question preview
@@ -193,6 +215,7 @@ export function PublicQuizPreview({
                 ))}
               </ol>
             </div>
+            )}
           </>
         ) : null}
       </motion.div>

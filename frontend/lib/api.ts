@@ -203,12 +203,76 @@ export async function listPublicQuizzes(
   return parsed.data.quizzes;
 }
 
+function isMissingRouteError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 404 &&
+    /^Route GET:.* not found/i.test(error.message)
+  );
+}
+
+/**
+ * Older backends predate GET /quizzes/public/:id. They can still copy a public
+ * quiz, so duplicate into a throwaway owner, strip answers, then remove the copy.
+ */
+async function getLegacyPublicQuizDetail(
+  id: string,
+  ownerKey: string | undefined,
+): Promise<PublicQuizDetail> {
+  const tempOwnerKey =
+    ownerKey ?? `owner_preview_${Math.random().toString(36).slice(2, 12)}`;
+  let copy: Quiz | null = null;
+  try {
+    copy = await duplicateQuiz(id, tempOwnerKey);
+    const questions = copy.questions.map((question) => ({
+      id: question.id,
+      position: question.position,
+      type: question.type,
+      text: question.text,
+      imageUrl: question.imageUrl ?? null,
+      timeLimitS: question.timeLimitS,
+      options: [...question.options],
+    }));
+    return PublicQuizDetailSchema.parse({
+      id,
+      title: copy.title.replace(/ \(Copy\)$/, ""),
+      quizType: copy.quizType,
+      genre: copy.genre,
+      questionCount: questions.length,
+      previewQuestion: questions[0]?.text ?? "",
+      viewCount: 0,
+      likeCount: 0,
+      liked: false,
+      createdAt: copy.createdAt,
+      questions,
+    });
+  } catch {
+    throw new ApiError(
+      "preview_unavailable",
+      "This server version doesn't provide full quiz previews yet. You can still host or copy the quiz.",
+      502,
+    );
+  } finally {
+    if (copy) {
+      await deleteQuiz(copy.id, copy.ownerKey).catch(() => undefined);
+    }
+  }
+}
+
 export async function getPublicQuiz(id: string, ownerKey?: string): Promise<PublicQuizDetail> {
   const query = ownerKey ? `?ownerKey=${encodeURIComponent(ownerKey)}` : "";
-  const data = await apiFetch<unknown>(`/quizzes/public/${encodeURIComponent(id)}${query}`, {
-    method: "GET",
-    cache: "no-store",
-  });
+  let data: unknown;
+  try {
+    data = await apiFetch<unknown>(`/quizzes/public/${encodeURIComponent(id)}${query}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch (error) {
+    if (isMissingRouteError(error)) {
+      return getLegacyPublicQuizDetail(id, ownerKey);
+    }
+    throw error;
+  }
   const parsed = PublicQuizDetailSchema.safeParse(data);
   if (!parsed.success) {
     throw new ApiError(

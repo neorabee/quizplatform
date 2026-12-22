@@ -107,6 +107,8 @@ export function BrowseClient() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const viewRecordedRef = useRef<string | null>(null);
+  const publicQuizzesRef = useRef<PublicQuizListing[]>([]);
+  publicQuizzesRef.current = publicQuizzes;
 
   const loadRooms = useCallback(async (initial: boolean) => {
     if (initial) setLoading(true);
@@ -190,7 +192,14 @@ export function BrowseClient() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setPreviewError(err instanceof Error ? err.message : "Couldn't load that quiz preview.");
+        const listing = publicQuizzesRef.current.find((quiz) => quiz.id === previewId);
+        if (listing) {
+          // Degrade to the catalog card data instead of blocking Host/Copy.
+          setPreviewDetail({ ...listing, questions: [] });
+          setPreviewError(null);
+        } else {
+          setPreviewError(err instanceof Error ? err.message : "Couldn't load that quiz preview.");
+        }
       })
       .finally(() => {
         if (active) setPreviewLoading(false);
