@@ -2,17 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, BarChart3, Trophy } from "lucide-react";
-import { SOCKET_EVENTS } from "@quizblast/shared";
+import { BarChart3 } from "lucide-react";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
-import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
 import { AnswerTile } from "@/components/game/AnswerTile";
 import { QuestionBubble, bubbleToneFor } from "@/components/game/QuestionBubble";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { FlipReveal } from "@/components/fx/FlipReveal";
 import { Sparkle } from "@/components/fx/Doodles";
 
@@ -24,7 +21,6 @@ export function HostResultScreen() {
   const reduced = useReducedMotionPreference();
   const question = useRoomStore((s) => s.currentQuestion);
   const lastResult = useRoomStore((s) => s.lastResult);
-  const settings = useRoomStore((s) => s.settings);
 
   const questionIndex = lastResult?.questionIndex ?? 0;
   const [revealed, setRevealed] = useState(false);
@@ -52,19 +48,11 @@ export function HostResultScreen() {
   const distribution = question.options.map((_, idx) => lastResult.distribution[idx] ?? 0);
   const maxCount = Math.max(1, ...distribution);
   const totalAnswers = distribution.reduce((sum, n) => sum + n, 0);
-  const isLast = questionIndex >= question.total - 1;
-
-  const nextLabel =
-    settings?.showLeaderboardEachRound !== false
-      ? "Show Leaderboard"
-      : isLast
-        ? "To the Podium"
-        : "Next Question";
 
   const correctAnswerText = question.options.filter((_, idx) => correctSet.has(idx)).join(" · ");
 
   return (
-    <main className="flex min-h-dvh flex-col px-4 py-4 text-[#fff7e8] sm:px-6 md:px-8 md:py-6 xl:px-12">
+    <main className="flex min-h-dvh flex-col px-4 pt-4 pb-28 text-[#fff7e8] sm:px-6 md:px-8 md:pt-6 md:pb-24 xl:px-12">
       <p role="status" aria-live="polite" className="sr-only">
         {revealed ? `Correct answer: ${correctAnswerText}` : "Revealing the answer."}
       </p>
@@ -208,23 +196,6 @@ export function HostResultScreen() {
           </section>
         </div>
       </section>
-
-      <footer className="flex flex-wrap items-center justify-end gap-3 pt-1 pr-16 md:pr-20">
-        <Button
-          variant="primary"
-          size="lg"
-          onClick={() => {
-            sound.play("whoosh", 0.5);
-            getSocketClient().emit(SOCKET_EVENTS.HOST_NEXT);
-          }}
-        >
-          {isLast && settings?.showLeaderboardEachRound === false ? (
-            <Trophy className="h-5 w-5" strokeWidth={2.75} />
-          ) : null}
-          {nextLabel}
-          <ArrowRight className="h-5 w-5" strokeWidth={3} />
-        </Button>
-      </footer>
     </main>
   );
 }

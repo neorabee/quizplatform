@@ -2,14 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { LayoutGroup, motion } from "motion/react";
-import { ArrowRight, Trophy } from "lucide-react";
-import { SOCKET_EVENTS } from "@quizblast/shared";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
-import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { ScoreboardRow } from "@/components/game/ScoreboardRow";
 
 export function HostLeaderboardScreen() {
@@ -25,7 +21,6 @@ export function HostLeaderboardScreen() {
 
   const questionNumber = lastResult?.questionIndex ?? currentQuestion?.index ?? 0;
   const totalQuestions = currentQuestion?.total ?? Math.max(1, questionNumber + 1);
-  const isLast = questionNumber >= totalQuestions - 1;
   const anyMoved = rows.some(
     (player) => typeof player.previousRank === "number" && player.previousRank !== player.rank,
   );
@@ -63,7 +58,7 @@ export function HostLeaderboardScreen() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
-        className="mx-auto mt-6 w-full max-w-4xl flex-1 space-y-3.5 pb-24"
+        className="mx-auto mt-6 w-full max-w-4xl flex-1 space-y-3.5 pb-32 md:pb-28"
       >
         {shown.length === 0 ? (
           <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-solid border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
@@ -93,29 +88,6 @@ export function HostLeaderboardScreen() {
           </p>
         ) : null}
       </motion.section>
-
-      <div className="fixed right-[max(1rem,env(safe-area-inset-right,0px))] bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] z-30 md:right-[max(6rem,env(safe-area-inset-right,0px))] md:bottom-[max(1rem,env(safe-area-inset-bottom,0px))]">
-        <Button
-          variant="sun"
-          size="lg"
-          onClick={() => {
-            sound.play("whoosh", 0.5);
-            getSocketClient().emit(SOCKET_EVENTS.HOST_NEXT);
-          }}
-        >
-          {isLast ? (
-            <>
-              <Trophy className="h-5 w-5" strokeWidth={2.75} />
-              To the Podium
-            </>
-          ) : (
-            <>
-              Next Question
-              <ArrowRight className="h-5 w-5" strokeWidth={3} />
-            </>
-          )}
-        </Button>
-      </div>
     </main>
   );
 }

@@ -2,7 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Flag, Lock, LockOpen, Pause, Play, SkipForward, UserX, Users, X } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Flag,
+  Lock,
+  LockOpen,
+  Pause,
+  Play,
+  SkipForward,
+  Trophy,
+  UserX,
+  Users,
+  X,
+} from "lucide-react";
 import { SOCKET_EVENTS } from "@quizblast/shared";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { getSocketClient } from "@/lib/socket";
@@ -23,6 +36,9 @@ export function HostControlBar() {
   const connected = useRoomStore((s) => s.connected);
   const players = useRoomStore((s) => s.players);
   const totalPlayers = useRoomStore((s) => s.totalPlayers);
+  const lastResult = useRoomStore((s) => s.lastResult);
+  const currentQuestion = useRoomStore((s) => s.currentQuestion);
+  const settings = useRoomStore((s) => s.settings);
 
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
@@ -45,6 +61,17 @@ export function HostControlBar() {
   const canPause = phase === "COUNTDOWN" || phase === "QUESTION_ACTIVE" || paused;
   const canSkip = phase === "COUNTDOWN" || phase === "QUESTION_ACTIVE";
   const canLock = phase === "LOBBY";
+  const canAdvancePhase = phase === "QUESTION_RESULT" || phase === "LEADERBOARD";
+  const questionNumber = lastResult?.questionIndex ?? currentQuestion?.index ?? 0;
+  const totalQuestions = currentQuestion?.total ?? Math.max(1, questionNumber + 1);
+  const isLastQuestion = questionNumber >= totalQuestions - 1;
+  const showLeaderboardNext =
+    phase === "QUESTION_RESULT" && settings?.showLeaderboardEachRound !== false;
+  const advanceLabel = showLeaderboardNext
+    ? "Show Leaderboard"
+    : isLastQuestion
+      ? "To the Podium"
+      : "Next Question";
   const rosterPageCount = Math.max(1, Math.ceil(players.length / ROSTER_PAGE_SIZE));
   const safeRosterPage = Math.min(rosterPage, rosterPageCount - 1);
   const rosterSlice = players.slice(
@@ -170,6 +197,29 @@ export function HostControlBar() {
               <Lock className="h-4 w-4" strokeWidth={3} />
             )}
             {locked ? "Unlock Room" : "Lock Room"}
+          </Button>
+        ) : null}
+
+        {canAdvancePhase ? (
+          <Button
+            variant={phase === "LEADERBOARD" ? "sun" : "primary"}
+            size="sm"
+            onClick={() => {
+              if (!connected) return;
+              sound.play("whoosh", 0.5);
+              emit(SOCKET_EVENTS.HOST_NEXT);
+            }}
+            disabled={!connected}
+          >
+            {showLeaderboardNext ? (
+              <BarChart3 className="h-4 w-4" strokeWidth={3} />
+            ) : isLastQuestion ? (
+              <Trophy className="h-4 w-4" strokeWidth={2.9} />
+            ) : null}
+            {advanceLabel}
+            {!showLeaderboardNext && !isLastQuestion ? (
+              <ArrowRight className="h-4 w-4" strokeWidth={3} />
+            ) : null}
           </Button>
         ) : null}
 
