@@ -1,7 +1,7 @@
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import {
   ANSWER_GRACE_MS,
-  generateUniqueRoomCode,
   resolveUniquePlayerName,
   sanitizePlayerName,
   type AnswerAckPayload,
@@ -157,6 +157,8 @@ const HOST_AUTO_PAUSE_MS = 10_000;
 const HOST_ABANDON_END_MS = 5 * 60 * 1000;
 const AUTO_ADVANCE_RESULT_MS = 4000;
 const AUTO_ADVANCE_LEADERBOARD_MS = 5000;
+/** Upper bound on player summaries sent in a single broadcast/snapshot payload. */
+export const MAX_BROADCAST_PLAYERS = 100;
 
 function generateToken(prefix: string): string {
   const rand =
@@ -164,10 +166,6 @@ function generateToken(prefix: string): string {
       ? globalThis.crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
   return `${prefix}_${rand}`;
-}
-
-export function createRoomCode(isTaken: (code: string) => boolean): string {
-  return generateUniqueRoomCode(isTaken);
 }
 
 export class Room {
@@ -210,6 +208,10 @@ export class Room {
   private hostAbandonTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
   private autoAdvanceTimer: ReturnType<ClockAndTimers["setTimeout"]> | undefined;
   private disposed = false;
+
+  public isDisposed(): boolean {
+    return this.disposed;
+  }
 
   private settings: Omit<RoomSettings, "password">;
   private lastResult: QuestionResultPayload | undefined;
@@ -985,7 +987,7 @@ export class Room {
     this.recomputeRanks(false);
 
     const ack: AnswerAckPayload = { accepted: true };
-    this.emitProgress();
+    this.emitProgress([playerId]);
     this.checkAllConnectedAnswered();
     return ack;
   }
@@ -1022,13 +1024,12 @@ export class Room {
     return distribution;
   }
 
-  private emitProgress(): void {
+  private emitProgress(newlyAnsweredIds?: string[]): void {
     const qAnswers = this.answers.get(this.currentQuestionIndex);
-    const answeredIds = qAnswers ? Array.from(qAnswers.keys()) : [];
     this.emit("question:progress", {
-      answeredCount: answeredIds.length,
+      answeredCount: qAnswers ? qAnswers.size : 0,
       totalPlayers: this.getPlayerCount(),
-      answeredIds,
+      ...(newlyAnsweredIds ? { newlyAnsweredIds } : {}),
       liveDistribution: this.getLiveDistribution(),
     });
   }
@@ -1075,10 +1076,11 @@ export class Room {
     });
   }
 
-  public getPlayerSummaries() {
+  public getPlayerSummaries(limit?: number) {
     const players = Array.from(this.participants.values())
       .filter((p) => p.role === "player")
-      .sort((a, b) => a.rank - b.rank);
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, limit);
 
     return players.map((p) => ({
       id: p.id,
@@ -1094,7 +1096,8 @@ export class Room {
 
   public getLobbyUpdate(): LobbyUpdatePayload {
     return {
-      players: this.getPlayerSummaries(),
+      players: this.getPlayerSummaries(MAX_BROADCAST_PLAYERS),
+      totalPlayers: this.getPlayerCount(),
       spectatorCount: this.getSpectatorCount(),
       locked: this.locked,
       settings: this.getPublicSettings(),
@@ -1124,7 +1127,7 @@ export class Room {
   }
 
   public getLeaderboardForParticipant(playerId?: string): LeaderboardUpdatePayload {
-    const top = this.getPlayerSummaries();
+    const top = this.getPlayerSummaries(MAX_BROADCAST_PLAYERS);
     if (!playerId) {
       return { top };
     }
@@ -1150,8 +1153,9 @@ export class Room {
   }
 
   public buildGameEndedPayload(): GameEndedPayload {
-    const leaderboard = this.getPlayerSummaries();
-    const podium: PodiumEntry[] = leaderboard.slice(0, 3).map((p, idx) => ({
+    const allPlayers = this.getPlayerSummaries();
+    const leaderboard = allPlayers.slice(0, MAX_BROADCAST_PLAYERS);
+    const podium: PodiumEntry[] = allPlayers.slice(0, 3).map((p, idx) => ({
       place: idx + 1,
       playerId: p.id,
       name: p.name,
@@ -1426,6 +1430,7 @@ export class Room {
         avatarSeed: p.avatarSeed,
         finalScore: p.score,
         finalRank: p.rank,
+        historyTokenHash: createHash("sha256").update(p.reconnectToken).digest("hex"),
       })),
       answers,
     };
@@ -1452,7 +1457,7 @@ export class Room {
       answeredIds: this.getProgress().answeredIds,
       liveDistribution: this.getLiveDistribution(),
       lastResult: this.lastResult,
-      leaderboard: { top: this.getPlayerSummaries() },
+      leaderboard: { top: this.getPlayerSummaries(MAX_BROADCAST_PLAYERS) },
       ended:
         this.phase === "ENDED" || this.phase === "PODIUM"
           ? this.buildGameEndedPayload()
@@ -1533,7 +1538,7 @@ export class Room {
       spectatorCount: this.getSpectatorCount(),
       settings: this.getPublicSettings(),
       role,
-      players: this.getPlayerSummaries(),
+      players: this.getPlayerSummaries(MAX_BROADCAST_PLAYERS),
       answeredCount: this.getProgress().answeredCount,
       totalPlayers: this.getPlayerCount(),
     };

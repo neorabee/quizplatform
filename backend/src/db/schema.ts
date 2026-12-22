@@ -71,16 +71,21 @@ export const questions = pgTable("questions", {
   correct: jsonb("correct").$type<number[]>().notNull(),
 });
 
-export const games = pgTable("games", {
-  id: text("id").primaryKey(),
-  quizId: text("quiz_id")
-    .notNull()
-    .references(() => quizzes.id, { onDelete: "cascade" }),
-  code: text("code").notNull(),
-  totalQuestions: integer("total_questions").notNull().default(0),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
-  endedAt: timestamp("ended_at", { withTimezone: true }),
-});
+export const games = pgTable(
+  "games",
+  {
+    id: text("id").primaryKey(),
+    quizId: text("quiz_id").notNull(),
+    ownerKey: text("owner_key").notNull(),
+    quizTitle: text("quiz_title").notNull(),
+    questionPrompts: jsonb("question_prompts").$type<string[]>().notNull(),
+    code: text("code").notNull(),
+    totalQuestions: integer("total_questions").notNull().default(0),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (table) => [index("games_owner_key_idx").on(table.ownerKey)],
+);
 
 export const gamePlayers = pgTable("game_players", {
   id: text("id").primaryKey(),
@@ -91,6 +96,7 @@ export const gamePlayers = pgTable("game_players", {
   avatarSeed: text("avatar_seed").notNull().default("fun-emoji:player"),
   finalScore: integer("final_score").notNull().default(0),
   finalRank: integer("final_rank").notNull().default(1),
+  historyTokenHash: text("history_token_hash"),
 });
 
 export const gameAnswers = pgTable(

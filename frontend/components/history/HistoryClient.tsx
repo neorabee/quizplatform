@@ -33,6 +33,7 @@ import {
 import { getHistoryGame, getHistoryGames, getPlayerHistory } from "@/lib/api";
 import { getOwnerKey } from "@/lib/owner";
 import { getPlayedGames, type PlayedGameEntry } from "@/lib/playedGames";
+import { getPlayerSession } from "@/lib/session";
 import { useReducedMotionPreference } from "@/lib/motion";
 import { Avatar } from "@/components/game/Avatar";
 import { LottieSlot } from "@/components/fx/LottieSlot";
@@ -147,7 +148,12 @@ export function HistoryClient() {
     void Promise.all(
       entries.map(async (entry) => {
         try {
-          const result = await getPlayerHistory(entry.playerId);
+          const session = getPlayerSession(entry.code);
+          const token =
+            session && session.playerId === entry.playerId
+              ? session.reconnectToken
+              : entry.historyToken;
+          const result = await getPlayerHistory(entry.playerId, token);
           if (cancelled) return;
           setPlayedHistories((prev) => ({ ...prev, [entry.playerId]: result }));
         } catch {

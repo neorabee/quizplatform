@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import { motion } from "motion/react";
 import { Calendar, Eye, Globe, Heart, Rocket, X } from "lucide-react";
 import type { PublicQuizDetail } from "@quizblast/shared";
 import { genreLabel, quizTypeLabel } from "@/lib/quizCatalog";
+import { useReducedMotionPreference } from "@/lib/motion";
+import { useDialogFocusTrap } from "@/lib/useDialogFocusTrap";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { LottieSlot } from "@/components/fx/LottieSlot";
@@ -40,29 +41,28 @@ export function PublicQuizPreview({
   onHost,
   onCopy,
 }: PublicQuizPreviewProps) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  const reduced = useReducedMotionPreference();
+  const dialogRef = useDialogFocusTrap<HTMLDivElement>(true, onClose);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button
         type="button"
         aria-label="Close quiz preview"
+        tabIndex={-1}
         className="absolute inset-0 cursor-default bg-[#05030d]/80 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={detail ? `Preview of ${detail.title}` : "Public quiz preview"}
-        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        aria-labelledby={detail ? "public-preview-title" : undefined}
+        aria-label={detail ? undefined : "Public quiz preview"}
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 360, damping: 26 }}
+        transition={reduced ? { duration: 0.14 } : { type: "spring", stiffness: 360, damping: 26 }}
         className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-[1.6rem_2rem_1.7rem_2.1rem/1.9rem_1.6rem_2.1rem_1.8rem] border-[2.5px] border-[#fff4dc] bg-[radial-gradient(95%_80%_at_50%_0%,#3a2470_0%,#1b123c_55%,#100a26_100%)] p-5 text-[#fff7e8] shadow-[0_10px_0_rgba(10,4,22,0.42),0_34px_70px_-26px_rgba(0,0,0,0.9)] md:p-7"
       >
         <div className="flex items-start justify-between gap-3">
@@ -102,7 +102,10 @@ export function PublicQuizPreview({
           </div>
         ) : detail ? (
           <>
-            <h2 className="mt-4 font-display text-3xl leading-tight font-extrabold break-words md:text-4xl">
+            <h2
+              id="public-preview-title"
+              className="mt-4 font-display text-3xl leading-tight font-extrabold break-words md:text-4xl"
+            >
               {detail.title}
             </h2>
 

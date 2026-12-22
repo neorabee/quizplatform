@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -50,6 +50,18 @@ export function JoinRoomClient({ code }: { code: string }) {
   const [rerolls, setRerolls] = useState(0);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (checkState !== "ready" || role !== "player") return;
+    if (
+      typeof window === "undefined" ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      return;
+    }
+    nameInputRef.current?.focus();
+  }, [checkState, role]);
 
   useEffect(() => {
     let active = true;
@@ -314,6 +326,7 @@ export function JoinRoomClient({ code }: { code: string }) {
 
             <div className="relative rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#fde047]/75 bg-[radial-gradient(90%_80%_at_10%_0%,rgba(253,224,71,0.2)_0%,transparent_58%),linear-gradient(150deg,rgba(61,42,16,0.78)_0%,rgba(36,22,54,0.88)_100%)] p-4 shadow-[0_6px_0_rgba(10,4,22,0.36)] backdrop-blur-md sm:p-5">
               <Input
+                ref={nameInputRef}
                 label="Your nickname"
                 value={name}
                 onChange={(e) => {
@@ -335,7 +348,6 @@ export function JoinRoomClient({ code }: { code: string }) {
                 error={nameError ?? undefined}
                 shakeKey={nameShakeKey}
                 autoComplete="off"
-                autoFocus
               />
               <p className="mt-2 font-display text-sm font-bold text-[#fff4dc]/80">
                 {role === "spectator"

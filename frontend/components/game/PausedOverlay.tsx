@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useReducedMotionPreference } from "@/lib/motion";
 import { useRoomStore } from "@/lib/store";
+import { useDialogFocusTrap } from "@/lib/useDialogFocusTrap";
 
 export function PausedOverlay({
   remainingMs,
@@ -17,18 +18,21 @@ export function PausedOverlay({
   const reduced = useReducedMotionPreference();
   const pauseReason = useRoomStore((s) => s.pauseReason);
   const hostDisconnected = pauseReason === "host_disconnected";
+  const dialogRef = useDialogFocusTrap<HTMLDivElement>(true, onResume);
 
   return (
     <motion.div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Game paused"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: reduced ? 0.12 : 0.2 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#07040f]/72 px-5 backdrop-blur-md"
     >
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="paused-overlay-title"
         initial={reduced ? undefined : { scale: 0.88, y: 16, rotate: -2 }}
         animate={{ scale: 1, rotate: -0.6, y: 0 }}
         transition={{ type: "spring", stiffness: 360, damping: 24 }}
@@ -60,7 +64,10 @@ export function PausedOverlay({
               <Pause className="h-8 w-8" strokeWidth={2.8} />
             </span>
           </div>
-          <h1 className="mt-4 font-display text-4xl leading-none font-extrabold text-[#fff7e8] drop-shadow-[0_3px_0_rgba(40,10,70,0.45)] md:text-5xl">
+          <h1
+            id="paused-overlay-title"
+            className="mt-4 font-display text-4xl leading-none font-extrabold text-[#fff7e8] drop-shadow-[0_3px_0_rgba(40,10,70,0.45)] md:text-5xl"
+          >
             {hostDisconnected ? "Host stepped away!" : "Game paused!"}
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-base font-semibold text-[#fff4dc]/90">

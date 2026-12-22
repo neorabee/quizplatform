@@ -10,7 +10,7 @@ import {
   type HistoryGameRecord,
   type SaveGameInput,
 } from "../history/analytics.js";
-import type { HistoryStore } from "./HistoryStore.js";
+import type { HistoryStore, PlayerHistoryAccess } from "./HistoryStore.js";
 
 export class MemoryHistoryStore implements HistoryStore {
   private records = new Map<string, HistoryGameRecord>();
@@ -44,9 +44,20 @@ export class MemoryHistoryStore implements HistoryStore {
     return computeGameAnalytics(record);
   }
 
-  async getPlayerHistory(playerId: string): Promise<PlayerHistoryResponse | undefined> {
+  async getPlayerHistory(
+    playerId: string,
+    access: PlayerHistoryAccess = {},
+  ): Promise<PlayerHistoryResponse | undefined> {
     for (const record of this.records.values()) {
-      if (!record.players.some((p) => p.id === playerId)) continue;
+      const playerRecord = record.players.find((p) => p.id === playerId);
+      if (!playerRecord) continue;
+      const ownerAllowed = Boolean(access.ownerKey && record.ownerKey === access.ownerKey);
+      const tokenAllowed = Boolean(
+        access.playerTokenHash &&
+          playerRecord.historyTokenHash &&
+          playerRecord.historyTokenHash === access.playerTokenHash,
+      );
+      if (!ownerAllowed && !tokenAllowed) return undefined;
       const analytics = computeGameAnalytics(record);
       const player = analytics.players.find((p) => p.playerId === playerId);
       if (!player) continue;

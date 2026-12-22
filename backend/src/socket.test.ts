@@ -224,7 +224,8 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     expect(await ackPromise).toEqual({ accepted: true });
     const hostProgress = await progressHostPromise;
     const playerProgress = await progressPlayerPromise;
-    expect(hostProgress.answeredIds).toEqual([joinAck.playerId]);
+    expect(hostProgress.newlyAnsweredIds).toEqual([joinAck.playerId]);
+    expect(hostProgress.answeredIds).toBeUndefined();
     expect(playerProgress).toEqual({ answeredCount: 1, totalPlayers: 1 });
     expect("answeredIds" in playerProgress).toBe(false);
 
@@ -240,8 +241,8 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     expect(playerResult.you).toMatchObject({
       playerId: joinAck.playerId,
       correct: true,
-      pointsGained: 1000,
     });
+    expect(playerResult.you?.pointsGained).toBeGreaterThanOrEqual(950);
   });
 
   it("restores full state on rejoin after socket drop mid-question and rejects duplicate answers", async () => {

@@ -144,7 +144,23 @@ function attachRoomBroadcaster(
 ): void {
   const code = room.code;
   const persistRoom = () => {
+    if (room.isDisposed()) return;
     void roomStore.set(code, room).catch(() => undefined);
+  };
+  let persistTimer: ReturnType<typeof setTimeout> | undefined;
+  const persistRoomNow = () => {
+    if (persistTimer !== undefined) {
+      clearTimeout(persistTimer);
+      persistTimer = undefined;
+    }
+    persistRoom();
+  };
+  const schedulePersist = () => {
+    if (persistTimer !== undefined) return;
+    persistTimer = setTimeout(() => {
+      persistTimer = undefined;
+      persistRoom();
+    }, 200);
   };
 
   room.setEventListener((event) => {
@@ -169,7 +185,7 @@ function attachRoomBroadcaster(
         io.to([hostRoom(code), spectatorsRoom(code)]).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
           answeredCount: payload.answeredCount,
           totalPlayers: payload.totalPlayers,
-          answeredIds: payload.answeredIds ?? [],
+          newlyAnsweredIds: payload.newlyAnsweredIds ?? [],
           liveDistribution: payload.liveDistribution ?? [],
         });
         io.to(playersRoom(code)).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
@@ -240,7 +256,13 @@ function attachRoomBroadcaster(
     } catch (err) {
       logger?.error({ err, code, event: event.type }, "Room event handler failed");
     }
-    persistRoom();
+    // Coalesce bursty answer/lobby events into at most one full-room snapshot
+    // every 200ms; phase changes and terminal events flush immediately.
+    if (event.type === "question:progress" || event.type === "lobby:update") {
+      schedulePersist();
+    } else {
+      persistRoomNow();
+    }
   });
 }
 
@@ -277,7 +299,7 @@ export function attachSocketServer(
   });
 
   const ipCheckLimiter = new TokenBucketLimiter({ capacity: 60, refillPerSecond: 1 });
-  const ipJoinLimiter = new TokenBucketLimiter({ capacity: 300, refillPerSecond: 5 });
+  const ipJoinLimiter = new TokenBucketLimiter({ capacity: 600, refillPerSecond: 10 });
   const ipCreateLimiter = new TokenBucketLimiter({ capacity: 30, refillPerSecond: 0.5 });
   const passwordLimiter = new TokenBucketLimiter({ capacity: 5, refillPerSecond: 5 / 60 });
   const roomPasswordLimiter = new TokenBucketLimiter({ capacity: 60, refillPerSecond: 1 });
@@ -741,8 +763,6 @@ export function attachSocketServer(
             playerId: added.participant.id,
           } satisfies SocketSessionData;
 
-          await roomStore.set(code, room);
-
           const res: RoomJoinAck = {
             ok: true,
             playerId: added.participant.id,
@@ -905,7 +925,6 @@ export function attachSocketServer(
             return;
           }
           const ok = handler(resolved.room);
-          await roomStore.set(resolved.room.code, resolved.room);
           if (!ok) {
             sendError("invalid_action", "That move isn't allowed right now.");
           }
@@ -940,7 +959,6 @@ export function attachSocketServer(
         const room = await loadRoom(session.roomCode);
         if (!room) return;
         const kicked = room.kick(parsed.data.playerId);
-        await roomStore.set(room.code, room);
         if (!kicked) {
           sendError("player_not_found", "That player isn't in this room.");
         }
@@ -964,7 +982,6 @@ export function attachSocketServer(
         const room = await loadRoom(session.roomCode);
         if (!room) return;
         room.setLocked(parsed.data.locked);
-        await roomStore.set(room.code, room);
       }),
     );
 
@@ -1007,7 +1024,6 @@ export function attachSocketServer(
         if (Object.keys(patch).length > 0) {
           room.updateSettings(patch);
         }
-        await roomStore.set(room.code, room);
       }),
     );
 
@@ -1046,7 +1062,6 @@ export function attachSocketServer(
         }
 
         const ack = room.submitAnswer(session.playerId, parsed.data);
-        await roomStore.set(room.code, room);
         socket.emit(SOCKET_EVENTS.ANSWER_ACK, ack);
       }),
     );

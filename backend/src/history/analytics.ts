@@ -11,6 +11,8 @@ export interface HistoryGamePlayerInput {
   avatarSeed: string;
   finalScore: number;
   finalRank: number;
+  /** SHA-256 of the player's reconnect token, used to authorize player history reads. */
+  historyTokenHash?: string;
 }
 
 export interface HistoryGameAnswerInput {

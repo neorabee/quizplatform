@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Flag, Lock, LockOpen, Pause, Play, SkipForward, UserX, Users, X } from "lucide-react";
 import { SOCKET_EVENTS } from "@quizblast/shared";
@@ -8,10 +8,12 @@ import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { getSocketClient } from "@/lib/socket";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
+import { useDialogFocusTrap } from "@/lib/useDialogFocusTrap";
 import { Avatar } from "@/components/game/Avatar";
 import { Button } from "@/components/ui/Button";
 
 type ConfirmAction = "skip" | "end" | null;
+const ROSTER_PAGE_SIZE = 20;
 
 export function HostControlBar() {
   const reduced = useReducedMotionPreference();
@@ -20,10 +22,21 @@ export function HostControlBar() {
   const locked = useRoomStore((s) => s.locked);
   const connected = useRoomStore((s) => s.connected);
   const players = useRoomStore((s) => s.players);
+  const totalPlayers = useRoomStore((s) => s.totalPlayers);
 
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
+  const [rosterPage, setRosterPage] = useState(0);
   const [kickConfirmId, setKickConfirmId] = useState<string | null>(null);
+  const rosterRef = useDialogFocusTrap<HTMLDivElement>(rosterOpen, () =>
+    setRosterOpen(false),
+  );
+
+  useEffect(() => {
+    if (!phase || phase === "PODIUM" || phase === "ENDED") {
+      setRosterOpen(false);
+    }
+  }, [phase]);
 
   if (!phase || phase === "PODIUM" || phase === "ENDED") {
     return null;
@@ -32,6 +45,12 @@ export function HostControlBar() {
   const canPause = phase === "COUNTDOWN" || phase === "QUESTION_ACTIVE" || paused;
   const canSkip = phase === "COUNTDOWN" || phase === "QUESTION_ACTIVE";
   const canLock = phase === "LOBBY";
+  const rosterPageCount = Math.max(1, Math.ceil(players.length / ROSTER_PAGE_SIZE));
+  const safeRosterPage = Math.min(rosterPage, rosterPageCount - 1);
+  const rosterSlice = players.slice(
+    safeRosterPage * ROSTER_PAGE_SIZE,
+    (safeRosterPage + 1) * ROSTER_PAGE_SIZE,
+  );
 
   const socket = getSocketClient();
   const emit = (event: string, payload?: unknown) => {
@@ -68,7 +87,7 @@ export function HostControlBar() {
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-        className="fixed bottom-4 left-4 z-[70] flex max-w-[calc(100vw-5.5rem)] flex-wrap items-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238]/95 p-2.5 text-[#fff7e8] shadow-[0_6px_0_rgba(10,4,22,0.45)] backdrop-blur-xl"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-[max(1rem,env(safe-area-inset-left,0px))] z-[70] flex max-w-[calc(100vw_-_5.5rem_-_env(safe-area-inset-left,0px)_-_env(safe-area-inset-right,0px))] flex-wrap items-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238]/95 p-2.5 text-[#fff7e8] shadow-[0_6px_0_rgba(10,4,22,0.45)] backdrop-blur-xl"
       >
         <span className="hidden px-1.5 font-display text-sm font-extrabold text-[#fde047] sm:inline">
           Host
@@ -160,18 +179,19 @@ export function HostControlBar() {
           aria-label="Players"
           onClick={() => {
             setRosterOpen(true);
+            setRosterPage(0);
             setKickConfirmId(null);
           }}
           disabled={!connected}
         >
           <Users className="h-4 w-4" strokeWidth={3} />
           Players
-          {players.length > 0 ? (
+          {totalPlayers > 0 ? (
             <span
               aria-hidden="true"
               className="rounded-full border-2 border-[#2b1947] bg-[#fde047] px-1.5 font-mono text-[10px] font-bold text-[#2b1947]"
             >
-              {players.length}
+              {totalPlayers}
             </span>
           ) : null}
         </Button>
@@ -225,9 +245,6 @@ export function HostControlBar() {
         {rosterOpen ? (
           <motion.div
             key="roster-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Players in room"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -237,6 +254,11 @@ export function HostControlBar() {
             className="fixed inset-0 z-[80] flex items-center justify-center bg-[#05040c]/75 px-4 backdrop-blur-sm"
           >
             <motion.div
+              ref={rosterRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="host-roster-title"
               initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 16, rotate: -1 }}
               animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
@@ -244,7 +266,9 @@ export function HostControlBar() {
               className="doodle-panel w-full max-w-md p-5 text-[#fff7e8]"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-2xl font-extrabold">Players in room</h2>
+                <h2 id="host-roster-title" className="font-display text-2xl font-extrabold">
+                  Players in room
+                </h2>
                 <button
                   type="button"
                   onClick={() => setRosterOpen(false)}
@@ -263,9 +287,15 @@ export function HostControlBar() {
                   Nobody in the room yet.
                 </p>
               ) : (
-                <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">
-                  <AnimatePresence initial={false}>
-                    {players.map((player) => {
+                <>
+                  {totalPlayers > players.length ? (
+                    <p className="mt-3 font-sans text-xs font-bold text-[#fff4dc]/75">
+                      Showing the first {players.length} of {totalPlayers} players.
+                    </p>
+                  ) : null}
+                  <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">
+                    <AnimatePresence initial={false}>
+                    {rosterSlice.map((player) => {
                       const confirming = kickConfirmId === player.id;
                       return (
                         <motion.li
@@ -335,8 +365,38 @@ export function HostControlBar() {
                         </motion.li>
                       );
                     })}
-                  </AnimatePresence>
-                </ul>
+                    </AnimatePresence>
+                  </ul>
+                  {rosterPageCount > 1 ? (
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <Button
+                        variant="paper"
+                        size="sm"
+                        onClick={() => {
+                          setKickConfirmId(null);
+                          setRosterPage(Math.max(0, safeRosterPage - 1));
+                        }}
+                        disabled={safeRosterPage === 0}
+                      >
+                        Previous
+                      </Button>
+                      <span className="font-mono text-xs font-bold text-[#fff4dc]/80">
+                        Page {safeRosterPage + 1} of {rosterPageCount}
+                      </span>
+                      <Button
+                        variant="paper"
+                        size="sm"
+                        onClick={() => {
+                          setKickConfirmId(null);
+                          setRosterPage(Math.min(rosterPageCount - 1, safeRosterPage + 1));
+                        }}
+                        disabled={safeRosterPage >= rosterPageCount - 1}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
               )}
             </motion.div>
           </motion.div>

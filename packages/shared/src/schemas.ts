@@ -453,6 +453,7 @@ export type PlayerSummary = z.infer<typeof PlayerSummarySchema>;
 
 export const LobbyUpdatePayloadSchema = z.object({
   players: z.array(PlayerSummarySchema),
+  totalPlayers: z.number().int().min(0).optional(),
   spectatorCount: z.number().int().min(0),
   locked: z.boolean(),
   settings: PublicRoomSettingsSchema,
@@ -490,7 +491,10 @@ export type AnswerAckPayload = z.infer<typeof AnswerAckPayloadSchema>;
 export const QuestionProgressPayloadSchema = z.object({
   answeredCount: z.number().int().min(0),
   totalPlayers: z.number().int().min(0),
+  /** Full ID list (snapshots) or legacy payloads. */
   answeredIds: z.array(z.string()).optional(),
+  /** Incremental IDs newly locked in since the previous progress update. */
+  newlyAnsweredIds: z.array(z.string()).optional(),
   /** Per-option live counts, sent only to host & spectator sockets */
   liveDistribution: z.array(z.number().int().min(0)).optional(),
 });

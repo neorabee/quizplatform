@@ -533,6 +533,61 @@ describe("Room state machine (§7.1)", () => {
     expect(restored.phase).toBe("QUESTION_RESULT");
   });
 
+  it("caps broadcast lists and sends incremental progress ids for large rooms", () => {
+    const progressEvents: Array<{
+      answeredIds?: string[];
+      newlyAnsweredIds?: string[];
+    }> = [];
+    const { room, timers } = makeRoom({
+      questionCount: 1,
+      timeLimitS: 30,
+      onEvent: (event) => {
+        if (event.type === "question:progress") progressEvents.push(event.payload);
+      },
+    });
+    const players = Array.from({ length: 150 }, (_, idx) =>
+      room.addParticipant({ name: `Player ${idx + 1}`, avatarSeed: `bottts:${idx}` }),
+    );
+    const first = players[0];
+    const second = players[1];
+    if (!first?.ok || !second?.ok) throw new Error("join failed");
+
+    expect(room.getLobbyUpdate().players).toHaveLength(100);
+    expect(room.getLobbyUpdate().totalPlayers).toBe(150);
+    expect(room.getSnapshotForHost().players).toHaveLength(100);
+    expect(room.getSnapshotForHost().totalPlayers).toBe(150);
+    expect(room.getLeaderboardForParticipant().top).toHaveLength(100);
+
+    room.start();
+    timers.advanceBy(3000);
+    progressEvents.length = 0;
+
+    expect(room.submitAnswer(first.participant.id, { questionIndex: 0, choice: [1] })).toEqual({
+      accepted: true,
+    });
+    expect(progressEvents.at(-1)).toEqual({
+      answeredCount: 1,
+      totalPlayers: 150,
+      newlyAnsweredIds: [first.participant.id],
+      liveDistribution: [0, 1, 0, 0],
+    });
+    expect(progressEvents.at(-1)?.answeredIds).toBeUndefined();
+
+    expect(room.submitAnswer(second.participant.id, { questionIndex: 0, choice: [2] })).toEqual({
+      accepted: true,
+    });
+    expect(progressEvents.at(-1)).toMatchObject({
+      answeredCount: 2,
+      newlyAnsweredIds: [second.participant.id],
+    });
+    expect(room.getSnapshotForHost().answeredIds).toHaveLength(2);
+    expect(room.getSnapshotForHost().answeredIds).toContain(first.participant.id);
+
+    const ended = room.buildGameEndedPayload();
+    expect(ended.leaderboard).toHaveLength(100);
+    expect(ended.stats.totalPlayers).toBe(150);
+  });
+
   it("room constants & event names align with project spec", () => {
     expect(ROOM_CODE_LENGTH).toBe(6);
     expect(SOCKET_EVENTS.QUESTION_SHOW).toBe("question:show");

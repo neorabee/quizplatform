@@ -28,6 +28,7 @@ const WORD_PARENT = {
     },
   },
 };
+const MAX_STATUS_AVATARS = 60;
 
 export function HostQuestionScreen({ offsetMs }: { offsetMs: number }) {
   const reduced = useReducedMotionPreference();
@@ -120,6 +121,8 @@ function HostQuestionBody({
   onImageError: () => void;
 }) {
   const words = question.text.trim().split(/\s+/).filter(Boolean);
+  const displayTotal = totalPlayers || players.length;
+  const shownPlayers = players.slice(0, MAX_STATUS_AVATARS);
 
   return (
     <main className="flex min-h-dvh flex-col px-4 pt-4 pb-24 text-[#fff7e8] sm:px-6 md:px-8 md:pt-6 md:pb-24 xl:px-12">
@@ -279,22 +282,23 @@ function HostQuestionBody({
             className="paper-card rotate-[0.8deg] px-3 py-0.5 font-mono text-sm font-bold"
           >
             <Typewriter
-              text={`${answeredCount} / ${totalPlayers || players.length} answered`}
+              text={`${answeredCount} / ${displayTotal} answered`}
               enabled={!reduced}
             />
           </span>
           <span role="status" aria-live="polite" className="sr-only">
-            {answeredCount} of {totalPlayers || players.length} players locked in
+            {answeredCount} of {displayTotal} players locked in
           </span>
         </div>
 
-        {players.length === 0 ? (
+        {displayTotal === 0 ? (
           <p className="mt-2 font-sans text-sm font-bold text-[#fff4dc]/70">
             No players in the room yet.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-wrap items-start gap-3" aria-label="Player answer status">
-            {players.map((player) => {
+          <>
+            <ul className="mt-3 flex flex-wrap items-start gap-3" aria-label="Player answer status">
+              {shownPlayers.map((player) => {
               const answered = answeredIds.includes(player.id);
               return (
                 <li
@@ -354,7 +358,14 @@ function HostQuestionBody({
                 </li>
               );
             })}
-          </ul>
+            </ul>
+            {displayTotal > shownPlayers.length ? (
+              <p className="mt-2 font-sans text-xs font-bold text-[#fff4dc]/75">
+                Showing {shownPlayers.length} of {displayTotal} players - the counter includes
+                everyone.
+              </p>
+            ) : null}
+          </>
         )}
       </section>
 

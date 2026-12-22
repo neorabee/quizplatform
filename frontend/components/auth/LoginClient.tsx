@@ -188,7 +188,6 @@ export function LoginClient() {
                 }}
                 placeholder="e.g. QuizWizard"
                 autoComplete="username"
-                autoFocus
                 maxLength={24}
                 error={usernameError ?? undefined}
                 shakeKey={errorKey}

@@ -68,7 +68,10 @@ CREATE TABLE IF NOT EXISTS questions (
 
 CREATE TABLE IF NOT EXISTS games (
   id TEXT PRIMARY KEY,
-  quiz_id TEXT NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  quiz_id TEXT NOT NULL,
+  owner_key TEXT NOT NULL,
+  quiz_title TEXT NOT NULL,
+  question_prompts JSONB NOT NULL DEFAULT '[]'::jsonb,
   code TEXT NOT NULL,
   total_questions INTEGER NOT NULL DEFAULT 0,
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -81,7 +84,8 @@ CREATE TABLE IF NOT EXISTS game_players (
   name TEXT NOT NULL,
   avatar_seed TEXT NOT NULL DEFAULT 'fun-emoji:player',
   final_score INTEGER NOT NULL DEFAULT 0,
-  final_rank INTEGER NOT NULL DEFAULT 1
+  final_rank INTEGER NOT NULL DEFAULT 1,
+  history_token_hash TEXT
 );
 
 CREATE TABLE IF NOT EXISTS game_answers (
@@ -96,6 +100,23 @@ CREATE TABLE IF NOT EXISTS game_answers (
 );
 
 ALTER TABLE games ADD COLUMN IF NOT EXISTS total_questions INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games DROP CONSTRAINT IF EXISTS games_quiz_id_fkey;
+ALTER TABLE games DROP CONSTRAINT IF EXISTS games_quiz_id_quizzes_id_fk;
+ALTER TABLE games ADD COLUMN IF NOT EXISTS owner_key TEXT NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN IF NOT EXISTS quiz_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN IF NOT EXISTS question_prompts JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE game_players ADD COLUMN IF NOT EXISTS history_token_hash TEXT;
+CREATE INDEX IF NOT EXISTS games_owner_key_idx ON games (owner_key);
+UPDATE games g
+SET owner_key = q.owner_key, quiz_title = q.title
+FROM quizzes q
+WHERE g.quiz_id = q.id AND (g.owner_key = '' OR g.quiz_title = '');
+UPDATE games g
+SET question_prompts = COALESCE(
+  (SELECT jsonb_agg(q.text ORDER BY q.position) FROM questions q WHERE q.quiz_id = g.quiz_id),
+  '[]'::jsonb
+)
+WHERE g.question_prompts = '[]'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');
 ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS quiz_type TEXT NOT NULL DEFAULT 'trivia';

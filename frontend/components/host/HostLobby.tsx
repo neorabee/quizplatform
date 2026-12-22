@@ -28,6 +28,7 @@ function hashString(input: string): number {
 }
 
 const NAME_TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "-rotate-1", "rotate-1"];
+const MAX_LOBBY_CARDS = 60;
 
 function isLoopbackOrigin(origin: string): boolean {
   try {
@@ -103,6 +104,9 @@ export function HostLobby({ code }: { code: string }) {
   const connected = useRoomStore((s) => s.connected);
   const locked = useRoomStore((s) => s.locked);
   const spectatorCount = useRoomStore((s) => s.spectatorCount);
+  const trackedTotalPlayers = useRoomStore((s) => s.totalPlayers);
+  const playerCount = trackedTotalPlayers || players.length;
+  const shownPlayers = players.slice(0, MAX_LOBBY_CARDS);
 
   const [origin, setOrigin] = useState("");
   const [starting, setStarting] = useState(false);
@@ -170,7 +174,7 @@ export function HostLobby({ code }: { code: string }) {
   const joinUrl = `${origin || "http://localhost:3000"}/join/${code}`;
 
   const handleStart = () => {
-    if (starting || players.length === 0 || !connected) return;
+    if (starting || playerCount === 0 || !connected) return;
     setStarting(true);
     sound.play("whoosh", 0.5);
     getSocketClient().emit(SOCKET_EVENTS.HOST_START);
@@ -406,7 +410,7 @@ export function HostLobby({ code }: { code: string }) {
 
             <motion.div
               animate={
-                !reduced && players.length > 0 && connected ? { scale: [1, 1.018, 1] } : undefined
+                !reduced && playerCount > 0 && connected ? { scale: [1, 1.018, 1] } : undefined
               }
               transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
             >
@@ -414,19 +418,19 @@ export function HostLobby({ code }: { code: string }) {
                 variant="sun"
                 size="xl"
                 onClick={handleStart}
-                disabled={players.length === 0 || !connected || starting}
+                disabled={playerCount === 0 || !connected || starting}
                 className="min-h-20 w-full text-2xl md:text-3xl"
               >
                 <Play className="h-7 w-7" strokeWidth={3.2} />
                 {starting
                   ? "Booting the chaos…"
-                  : players.length === 0
+                  : playerCount === 0
                     ? "Waiting for players…"
                     : "Start the Chaos"}
               </Button>
             </motion.div>
             <p className="text-center font-display text-base font-bold text-[#fff4dc]/90">
-              {players.length === 0
+              {playerCount === 0
                 ? "Share that code - the room comes alive the second players punch in."
                 : "Everyone's seated. Hit go whenever the room feels full enough!"}
             </p>
@@ -446,10 +450,10 @@ export function HostLobby({ code }: { code: string }) {
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  aria-label={`${players.length} ${players.length === 1 ? "player" : "players"} in lobby`}
+                  aria-label={`${playerCount} ${playerCount === 1 ? "player" : "players"} in lobby`}
                   className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fde047] px-3.5 py-1 font-mono text-lg font-bold text-[#2b1947] shadow-[2px_3px_0_rgba(10,4,22,0.38)]"
                 >
-                  <NumberFlow value={players.length} />
+                  <NumberFlow value={playerCount} />
                   <span className="font-display text-sm font-extrabold">players</span>
                 </span>
                 <span
@@ -463,7 +467,7 @@ export function HostLobby({ code }: { code: string }) {
               </div>
             </div>
 
-            {players.length === 0 ? (
+            {playerCount === 0 ? (
               <div className="relative mt-6 flex flex-1 flex-col items-center justify-center gap-3 rounded-[1.8rem_2.4rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-solid border-[#fff4dc]/35 px-6 py-10 text-center">
                 <LottieSlot name="waiting-lobby" size={100} />
                 <p className="font-display text-2xl font-extrabold md:text-3xl">
@@ -474,12 +478,13 @@ export function HostLobby({ code }: { code: string }) {
                 </p>
               </div>
             ) : (
-              <ul
-                aria-label="Lobby players"
-                className="relative mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-3"
-              >
-                <AnimatePresence initial={false}>
-                  {players.map((player) => {
+              <>
+                <ul
+                  aria-label="Lobby players"
+                  className="relative mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-3"
+                >
+                  <AnimatePresence initial={false}>
+                    {shownPlayers.map((player) => {
                     const h = hashString(player.id);
                     const dx = (h % 140) - 70;
                     const dy = ((h >> 3) % 140) - 70;
@@ -532,8 +537,14 @@ export function HostLobby({ code }: { code: string }) {
                       </motion.li>
                     );
                   })}
-                </AnimatePresence>
-              </ul>
+                  </AnimatePresence>
+                </ul>
+                {playerCount > shownPlayers.length ? (
+                  <p className="relative mt-4 text-center font-display text-sm font-bold text-[#fff4dc]/75">
+                    Showing {shownPlayers.length} of {playerCount} players in the lobby.
+                  </p>
+                ) : null}
+              </>
             )}
           </section>
         </div>

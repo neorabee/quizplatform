@@ -58,6 +58,7 @@ export interface RoomStoreState {
   applyPodium: (payload: GameEndedPayload) => void;
   applyEnded: (payload: GameEndedPayload) => void;
   markAnsweredLocally: (choice: number[]) => void;
+  clearAnsweredLocally: () => void;
   setConnected: (connected: boolean) => void;
   markKicked: () => void;
   setLastError: (error: { code: string; message: string } | undefined) => void;
@@ -136,6 +137,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       const me = state.playerId ? payload.players.find((p) => p.id === state.playerId) : undefined;
       return {
         players: payload.players,
+        totalPlayers: payload.totalPlayers ?? payload.players.length,
         spectatorCount: payload.spectatorCount,
         locked: payload.locked,
         settings: payload.settings,
@@ -179,7 +181,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       countdown: undefined,
       lastResult: undefined,
       answeredCount: 0,
-      totalPlayers: state.players.length,
+      totalPlayers: state.totalPlayers || state.players.length,
       answeredIds: [],
       liveDistribution: [],
       hasAnswered: false,
@@ -187,12 +189,17 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     })),
 
   applyProgress: (payload) =>
-    set((state) => ({
-      answeredCount: payload.answeredCount,
-      totalPlayers: payload.totalPlayers,
-      answeredIds: payload.answeredIds ?? state.answeredIds,
-      liveDistribution: payload.liveDistribution ?? state.liveDistribution,
-    })),
+    set((state) => {
+      const merged = new Set(state.answeredIds);
+      for (const id of payload.answeredIds ?? []) merged.add(id);
+      for (const id of payload.newlyAnsweredIds ?? []) merged.add(id);
+      return {
+        answeredCount: payload.answeredCount,
+        totalPlayers: payload.totalPlayers,
+        answeredIds: Array.from(merged),
+        liveDistribution: payload.liveDistribution ?? state.liveDistribution,
+      };
+    }),
 
   applyQuestionResult: (payload) =>
     set((state) => {
@@ -285,6 +292,12 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       submittedChoice: choice,
     }),
 
+  clearAnsweredLocally: () =>
+    set({
+      hasAnswered: false,
+      submittedChoice: undefined,
+    }),
+
   setConnected: (connected) => set({ connected }),
 
   markKicked: () => set({ kicked: true }),
@@ -307,6 +320,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       applyPodium: currentActions.applyPodium,
       applyEnded: currentActions.applyEnded,
       markAnsweredLocally: currentActions.markAnsweredLocally,
+      clearAnsweredLocally: currentActions.clearAnsweredLocally,
       setConnected: currentActions.setConnected,
       markKicked: currentActions.markKicked,
       setLastError: currentActions.setLastError,

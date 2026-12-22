@@ -28,6 +28,7 @@ export function SpectatorPodiumScreen() {
 
   const podium = useMemo<PodiumEntry[]>(() => ended?.podium ?? [], [ended]);
   const rest = useMemo(() => (ended?.leaderboard ?? []).slice(3), [ended]);
+  const restShown = rest.slice(0, 60);
   const podiumKey = podium.map((entry) => `${entry.place}:${entry.playerId}`).join("|");
   const isPodiumPhase = phase === "PODIUM";
 
@@ -148,7 +149,7 @@ export function SpectatorPodiumScreen() {
               <h2 className="font-display text-2xl font-extrabold">The rest of the pack</h2>
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-              {rest.map((player, idx) => (
+              {restShown.map((player, idx) => (
                 <motion.li
                   key={player.id}
                   initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -179,6 +180,12 @@ export function SpectatorPodiumScreen() {
                 </motion.li>
               ))}
             </ul>
+            {ended.stats.totalPlayers > podium.length + restShown.length ? (
+              <p className="mt-3 text-center font-display text-sm font-bold text-[#fff4dc]/75">
+                Showing the top {podium.length + restShown.length} of {ended.stats.totalPlayers}{" "}
+                players.
+              </p>
+            ) : null}
           </section>
         ) : null}
 
@@ -188,22 +195,19 @@ export function SpectatorPodiumScreen() {
               <LottieSlot name="loading-dots" size={30} />
               Waiting for the host to wrap up…
             </div>
-          ) : (
-            <>
-              <Link href="/browse">
-                <Button variant="primary" size="md">
-                  <Compass className="h-5 w-5" strokeWidth={2.75} />
-                  Back to Browse
-                </Button>
-              </Link>
-              <Link href="/">
-                <Button variant="paper" size="md">
-                  <Home className="h-5 w-5" strokeWidth={2.75} />
-                  Home
-                </Button>
-              </Link>
-            </>
-          )}
+          ) : null}
+          <Link href="/browse">
+            <Button variant="primary" size="md">
+              <Compass className="h-5 w-5" strokeWidth={2.75} />
+              Back to Browse
+            </Button>
+          </Link>
+          <Link href="/">
+            <Button variant="paper" size="md">
+              <Home className="h-5 w-5" strokeWidth={2.75} />
+              Home
+            </Button>
+          </Link>
         </footer>
       </div>
     </main>

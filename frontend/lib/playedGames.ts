@@ -5,6 +5,8 @@ export interface PlayedGameEntry {
   quizTitle: string;
   placement: number;
   score: number;
+  /** Player reconnect token used as proof for /history/player/:playerId. */
+  historyToken?: string;
   savedAt: number;
 }
 
@@ -36,6 +38,9 @@ export function getPlayedGames(): PlayedGameEntry[] {
           quizTitle: entry.quizTitle,
           placement: entry.placement,
           score: entry.score,
+          ...(typeof entry.historyToken === "string"
+            ? { historyToken: entry.historyToken }
+            : {}),
           savedAt: typeof entry.savedAt === "number" ? entry.savedAt : Date.now(),
         });
       }

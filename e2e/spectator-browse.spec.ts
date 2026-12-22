@@ -86,7 +86,9 @@ test.describe("Phase 10 - public/private rooms, passwords, spectator mode, /brow
     const browseContext = await browser.newContext();
     const browsePage = await browseContext.newPage();
     await browsePage.goto("/browse");
-    await expect(browsePage.getByRole("heading", { name: "Public Rooms" })).toBeVisible();
+    await expect(
+      browsePage.getByRole("heading", { name: "Public Rooms", exact: true }),
+    ).toBeVisible();
     await expect(browsePage.getByText("No public parties right now.")).toBeVisible({
       timeout: 8000,
     });

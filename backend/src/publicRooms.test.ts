@@ -340,7 +340,7 @@ describe("Phase 10 - spectator mode", () => {
 
     const specProgress = await specProgressPromise;
     expect(specProgress.liveDistribution).toEqual([0, 1, 0, 0]);
-    expect(specProgress.answeredIds).toEqual([playerJoin.playerId]);
+    expect(specProgress.newlyAnsweredIds).toEqual([playerJoin.playerId]);
 
     const playerProgress = await playerProgressPromise;
     expect(playerProgress.liveDistribution).toBeUndefined();

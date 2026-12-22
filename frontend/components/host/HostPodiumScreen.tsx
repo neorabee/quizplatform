@@ -53,6 +53,7 @@ export function HostPodiumScreen() {
 
   const podium = useMemo<PodiumEntry[]>(() => ended?.podium ?? [], [ended]);
   const rest = useMemo(() => (ended?.leaderboard ?? []).slice(3), [ended]);
+  const restShown = rest.slice(0, 60);
   const podiumKey = podium.map((entry) => `${entry.place}:${entry.playerId}`).join("|");
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -277,7 +278,7 @@ export function HostPodiumScreen() {
               <h2 className="font-display text-2xl font-extrabold">The rest of the pack</h2>
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-              {rest.map((player, idx) => (
+              {restShown.map((player, idx) => (
                 <motion.li
                   key={player.id}
                   initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.95 }}
@@ -308,6 +309,12 @@ export function HostPodiumScreen() {
                 </motion.li>
               ))}
             </ul>
+            {ended.stats.totalPlayers > podium.length + restShown.length ? (
+              <p className="mt-3 text-center font-display text-sm font-bold text-[#fff4dc]/75">
+                Showing the top {podium.length + restShown.length} of {ended.stats.totalPlayers}{" "}
+                players.
+              </p>
+            ) : null}
           </section>
         ) : null}
 

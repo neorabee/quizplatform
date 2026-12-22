@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check } from "lucide-react";
 import { SOCKET_EVENTS, type AnswerAckPayload, type QuestionShowPayload } from "@quizblast/shared";
@@ -44,6 +44,16 @@ function PlayerQuestionBody({
   const [ackMessage, setAckMessage] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const [multiPicked, setMultiPicked] = useState<number[]>([]);
+  const ackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingQuestionRef = useRef<number | null>(null);
+  const lastChoiceRef = useRef<number[] | null>(null);
+
+  const clearAckTimer = () => {
+    if (ackTimerRef.current !== null) {
+      clearTimeout(ackTimerRef.current);
+      ackTimerRef.current = null;
+    }
+  };
 
   const remaining = useCountdownRemaining(question.endsAt, offsetMs, paused);
   const effectiveRemaining =
@@ -62,11 +72,21 @@ function PlayerQuestionBody({
     const onAck = (raw: unknown) => {
       const ack = raw as Partial<AnswerAckPayload> | null;
       if (!ack || typeof ack.accepted !== "boolean") return;
+      clearAckTimer();
+      pendingQuestionRef.current = null;
       if (ack.accepted) {
+        const state = useRoomStore.getState();
+        if (!state.hasAnswered && lastChoiceRef.current && state.currentQuestion?.index === question.index) {
+          state.markAnsweredLocally(lastChoiceRef.current);
+        }
         setAckMessage(null);
         return;
       }
       if (ack.reason === "duplicate") return;
+
+      // Rejected or unacknowledged attempts release the optimistic lock so the
+      // player can retry (or see the closed state) instead of getting stuck.
+      useRoomStore.getState().clearAnsweredLocally();
       if (ack.reason === "late" || ack.reason === "invalid_phase") {
         setAckMessage("Too slow - this one just closed!");
       } else if (ack.reason === "spectator") {
@@ -74,14 +94,15 @@ function PlayerQuestionBody({
       } else if (ack.reason === "not_in_room") {
         setAckMessage("Your seat slipped - hold tight while we reconnect.");
       } else if (ack.reason === "server_error") {
-        setAckMessage("That answer didn't reach the server. Try again.");
+        setAckMessage("That answer didn't reach the server. Tap to try again.");
       } else {
-        setAckMessage("That tap didn't lock in. Hang tight!");
+        setAckMessage("That answer didn't lock in. Tap to try again.");
       }
     };
     socket.on(SOCKET_EVENTS.ANSWER_ACK, onAck);
     return () => {
       socket.off(SOCKET_EVENTS.ANSWER_ACK, onAck);
+      clearAckTimer();
     };
   }, []);
 
@@ -90,6 +111,20 @@ function PlayerQuestionBody({
   const submitChoice = (choice: number[]) => {
     if (hasAnswered || paused || !connected || choice.length === 0) return;
     const sorted = Array.from(new Set(choice)).sort((a, b) => a - b);
+    clearAckTimer();
+    pendingQuestionRef.current = question.index;
+    lastChoiceRef.current = sorted;
+    ackTimerRef.current = setTimeout(() => {
+      ackTimerRef.current = null;
+      if (pendingQuestionRef.current !== question.index) return;
+      pendingQuestionRef.current = null;
+      const state = useRoomStore.getState();
+      if (state.currentQuestion?.index !== question.index) return;
+      state.clearAnsweredLocally();
+      if (state.connected) {
+        setAckMessage("That answer didn't get through. Tap to try again.");
+      }
+    }, 5000);
     useRoomStore.getState().markAnsweredLocally(sorted);
     sound.play("answer-lock", 0.75);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {

@@ -10,7 +10,7 @@ import type { PodiumEntry } from "@quizblast/shared";
 import { fireConfettiBurst } from "@/lib/fx";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { recordPlayedGame } from "@/lib/playedGames";
-import { clearPlayerSession } from "@/lib/session";
+import { clearPlayerSession, getPlayerSession } from "@/lib/session";
 import { sound } from "@/lib/sound";
 import { useRoomStore } from "@/lib/store";
 import { cn } from "@/lib/cn";
@@ -68,6 +68,9 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
     if (!ended || !playerId) return;
     if (phase !== "PODIUM" && phase !== "ENDED") return;
     recordedRef.current = true;
+    const session = getPlayerSession(effectiveCode);
+    const historyToken =
+      session && session.playerId === playerId ? session.reconnectToken : undefined;
     recordPlayedGame({
       playerId,
       code: effectiveCode,
@@ -75,6 +78,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
       quizTitle: quizTitle ?? "QuizMeUp Live",
       placement: myRank > 0 ? myRank : 1,
       score: myScore,
+      ...(historyToken ? { historyToken } : {}),
     });
   }, [ended, playerId, phase, effectiveCode, myName, quizTitle, myRank, myScore]);
 
@@ -209,27 +213,26 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
               <LottieSlot name="loading-dots" size={30} />
               Waiting for the host to wrap up…
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/history">
-                <Button variant="paper" size="lg">
-                  <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />
-                  View History
-                </Button>
-              </Link>
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => {
-                  clearPlayerSession(effectiveCode);
-                  router.push("/");
-                }}
-              >
-                <Home className="h-5 w-5" strokeWidth={2.75} />
-                Back Home
+          ) : null}
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link href="/history" onClick={() => clearPlayerSession(effectiveCode)}>
+              <Button variant="paper" size="lg">
+                <HistoryIcon className="h-5 w-5" strokeWidth={2.75} />
+                View History
               </Button>
-            </div>
-          )}
+            </Link>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => {
+                clearPlayerSession(effectiveCode);
+                router.push("/");
+              }}
+            >
+              <Home className="h-5 w-5" strokeWidth={2.75} />
+              Back Home
+            </Button>
+          </div>
         </footer>
       </div>
     </main>

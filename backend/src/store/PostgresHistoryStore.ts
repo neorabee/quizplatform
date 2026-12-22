@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type {
   HistoryGameAnalytics,
   HistoryGameSummary,
   PlayerHistoryResponse,
 } from "@quizblast/shared";
 import type { DrizzleDb } from "../db/client.js";
-import { gameAnswers, gamePlayers, games, questions, quizzes } from "../db/schema.js";
+import { gameAnswers, gamePlayers, games } from "../db/schema.js";
 import {
   buildGameSummary,
   computeGameAnalytics,
@@ -15,7 +15,19 @@ import {
   type HistoryGameRecord,
   type SaveGameInput,
 } from "../history/analytics.js";
-import type { HistoryStore } from "./HistoryStore.js";
+import type { HistoryStore, PlayerHistoryAccess } from "./HistoryStore.js";
+
+interface StoredGameRow {
+  id: string;
+  quizId: string;
+  ownerKey: string;
+  quizTitle: string;
+  questionPrompts: string[];
+  code: string;
+  startedAt: Date;
+  endedAt: Date | null;
+  totalQuestions: number;
+}
 
 export class PostgresHistoryStore implements HistoryStore {
   constructor(private readonly db: DrizzleDb) {}
@@ -27,6 +39,9 @@ export class PostgresHistoryStore implements HistoryStore {
       await tx.insert(games).values({
         id: gameId,
         quizId: input.quizId,
+        ownerKey: input.ownerKey,
+        quizTitle: input.quizTitle,
+        questionPrompts: [...input.questionPrompts],
         code: input.code,
         totalQuestions: input.totalQuestions,
         startedAt: new Date(input.startedAt),
@@ -42,6 +57,7 @@ export class PostgresHistoryStore implements HistoryStore {
             avatarSeed: player.avatarSeed,
             finalScore: player.finalScore,
             finalRank: player.finalRank,
+            historyTokenHash: player.historyTokenHash ?? null,
           })),
         );
       }
@@ -64,16 +80,7 @@ export class PostgresHistoryStore implements HistoryStore {
     return gameId;
   }
 
-  private async loadRecord(gameRow: {
-    id: string;
-    quizId: string;
-    quizTitle: string;
-    ownerKey: string;
-    code: string;
-    startedAt: Date;
-    endedAt: Date | null;
-    totalQuestions: number;
-  }): Promise<HistoryGameRecord> {
+  private async loadRecord(gameRow: StoredGameRow): Promise<HistoryGameRecord> {
     const playerRows = await this.db
       .select()
       .from(gamePlayers)
@@ -84,14 +91,6 @@ export class PostgresHistoryStore implements HistoryStore {
       .from(gameAnswers)
       .where(eq(gameAnswers.gameId, gameRow.id));
 
-    const promptRows = await this.db
-      .select({ position: questions.position, text: questions.text })
-      .from(questions)
-      .where(eq(questions.quizId, gameRow.quizId))
-      .orderBy(asc(questions.position));
-
-    const questionPrompts = promptRows.map((row) => row.text);
-
     return {
       gameId: gameRow.id,
       ownerKey: gameRow.ownerKey,
@@ -101,13 +100,14 @@ export class PostgresHistoryStore implements HistoryStore {
       startedAt: gameRow.startedAt.getTime(),
       endedAt: (gameRow.endedAt ?? gameRow.startedAt).getTime(),
       totalQuestions: gameRow.totalQuestions,
-      questionPrompts,
+      questionPrompts: [...gameRow.questionPrompts],
       players: playerRows.map((p) => ({
         id: p.id,
         name: p.name,
         avatarSeed: p.avatarSeed,
         finalScore: p.finalScore,
         finalRank: p.finalRank,
+        historyTokenHash: p.historyTokenHash ?? undefined,
       })),
       answers: answerRows.map((a) => ({
         playerId: a.playerId,
@@ -125,16 +125,16 @@ export class PostgresHistoryStore implements HistoryStore {
       .select({
         id: games.id,
         quizId: games.quizId,
-        quizTitle: quizzes.title,
-        ownerKey: quizzes.ownerKey,
+        ownerKey: games.ownerKey,
+        quizTitle: games.quizTitle,
+        questionPrompts: games.questionPrompts,
         code: games.code,
         startedAt: games.startedAt,
         endedAt: games.endedAt,
         totalQuestions: games.totalQuestions,
       })
       .from(games)
-      .innerJoin(quizzes, eq(games.quizId, quizzes.id))
-      .where(eq(quizzes.ownerKey, ownerKey))
+      .where(eq(games.ownerKey, ownerKey))
       .orderBy(desc(games.endedAt));
 
     if (gameRows.length === 0) return [];
@@ -152,7 +152,14 @@ export class PostgresHistoryStore implements HistoryStore {
     const playersByGame = new Map<string, HistoryGamePlayerInput[]>();
     for (const p of playerRows) {
       const list = playersByGame.get(p.gameId) ?? [];
-      list.push(p);
+      list.push({
+        id: p.id,
+        name: p.name,
+        avatarSeed: p.avatarSeed,
+        finalScore: p.finalScore,
+        finalRank: p.finalRank,
+        historyTokenHash: p.historyTokenHash ?? undefined,
+      });
       playersByGame.set(p.gameId, list);
     }
     const answersByGame = new Map<string, HistoryGameAnswerInput[]>();
@@ -172,7 +179,7 @@ export class PostgresHistoryStore implements HistoryStore {
         startedAt: row.startedAt.getTime(),
         endedAt: (row.endedAt ?? row.startedAt).getTime(),
         totalQuestions: row.totalQuestions,
-        questionPrompts: [],
+        questionPrompts: row.questionPrompts,
         players: playersByGame.get(row.id) ?? [],
         answers: answersByGame.get(row.id) ?? [],
       };
@@ -188,16 +195,16 @@ export class PostgresHistoryStore implements HistoryStore {
       .select({
         id: games.id,
         quizId: games.quizId,
-        quizTitle: quizzes.title,
-        ownerKey: quizzes.ownerKey,
+        ownerKey: games.ownerKey,
+        quizTitle: games.quizTitle,
+        questionPrompts: games.questionPrompts,
         code: games.code,
         startedAt: games.startedAt,
         endedAt: games.endedAt,
         totalQuestions: games.totalQuestions,
       })
       .from(games)
-      .innerJoin(quizzes, eq(games.quizId, quizzes.id))
-      .where(and(eq(games.id, gameId), eq(quizzes.ownerKey, ownerKey)))
+      .where(and(eq(games.id, gameId), eq(games.ownerKey, ownerKey)))
       .limit(1);
 
     if (!gameRow) return undefined;
@@ -205,35 +212,51 @@ export class PostgresHistoryStore implements HistoryStore {
     return computeGameAnalytics(record);
   }
 
-  async getPlayerHistory(playerId: string): Promise<PlayerHistoryResponse | undefined> {
-    const [playerRow] = await this.db
+  async getPlayerHistory(
+    playerId: string,
+    access: PlayerHistoryAccess = {},
+  ): Promise<PlayerHistoryResponse | undefined> {
+    const [row] = await this.db
       .select({
         id: games.id,
         quizId: games.quizId,
-        quizTitle: quizzes.title,
-        ownerKey: quizzes.ownerKey,
+        ownerKey: games.ownerKey,
+        quizTitle: games.quizTitle,
+        questionPrompts: games.questionPrompts,
         code: games.code,
         startedAt: games.startedAt,
         endedAt: games.endedAt,
         totalQuestions: games.totalQuestions,
+        historyTokenHash: gamePlayers.historyTokenHash,
       })
       .from(gamePlayers)
       .innerJoin(games, eq(gamePlayers.gameId, games.id))
-      .innerJoin(quizzes, eq(games.quizId, quizzes.id))
       .where(eq(gamePlayers.id, playerId))
       .limit(1);
 
-    if (!playerRow) return undefined;
-    const record = await this.loadRecord(playerRow);
+    if (!row) return undefined;
+    const ownerAllowed = Boolean(access.ownerKey && row.ownerKey === access.ownerKey);
+    const tokenAllowed = Boolean(
+      access.playerTokenHash &&
+        row.historyTokenHash &&
+        row.historyTokenHash === access.playerTokenHash,
+    );
+    if (!ownerAllowed && !tokenAllowed) return undefined;
+
+    const record = await this.loadRecord(row);
     const analytics = computeGameAnalytics(record);
     const player = analytics.players.find((p) => p.playerId === playerId);
     if (!player) return undefined;
     return { game: analytics.game, player, hardestQuestions: analytics.hardestQuestions };
   }
 
-  async claimOwner(_fromOwnerKey: string, _toOwnerKey: string): Promise<number> {
-    // History ownership is derived by joining games -> quizzes, and the quiz
-    // store already reassigns quiz owners, so there is nothing to update here.
-    return 0;
+  async claimOwner(fromOwnerKey: string, toOwnerKey: string): Promise<number> {
+    if (fromOwnerKey === toOwnerKey) return 0;
+    const rows = await this.db
+      .update(games)
+      .set({ ownerKey: toOwnerKey })
+      .where(eq(games.ownerKey, fromOwnerKey))
+      .returning({ id: games.id });
+    return rows.length;
   }
 }

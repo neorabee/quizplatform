@@ -94,7 +94,7 @@ export function HostLeaderboardScreen() {
         ) : null}
       </motion.section>
 
-      <div className="fixed right-4 bottom-20 z-30 md:right-24 md:bottom-4">
+      <div className="fixed right-[max(1rem,env(safe-area-inset-right,0px))] bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] z-30 md:right-[max(6rem,env(safe-area-inset-right,0px))] md:bottom-[max(1rem,env(safe-area-inset-bottom,0px))]">
         <Button
           variant="sun"
           size="lg"

@@ -249,19 +249,46 @@ describe("Phase 11 - game history persistence & analytics", () => {
       accuracy: 0.5,
     });
 
-    // Player-specific history lookup for /history "Games You Played"
-    const playerRes = await server.app.inject({
+    // Player-specific history lookup requires an owner credential or the player's token.
+    const anonymousPlayerRes = await server.app.inject({
       method: "GET",
       url: `/history/player/${p1Join.playerId}`,
     });
-    expect(playerRes.statusCode).toBe(200);
-    const playerHistory = playerRes.json();
+    expect(anonymousPlayerRes.statusCode).toBe(401);
+
+    const wrongOwnerPlayerRes = await server.app.inject({
+      method: "GET",
+      url: `/history/player/${p1Join.playerId}?ownerKey=someone_else`,
+    });
+    expect(wrongOwnerPlayerRes.statusCode).toBe(404);
+
+    const wrongTokenPlayerRes = await server.app.inject({
+      method: "GET",
+      url: `/history/player/${p1Join.playerId}`,
+      headers: { "x-player-token": "rt_wrong_token" },
+    });
+    expect(wrongTokenPlayerRes.statusCode).toBe(404);
+
+    const ownerPlayerRes = await server.app.inject({
+      method: "GET",
+      url: `/history/player/${p1Join.playerId}?ownerKey=owner_hist`,
+    });
+    expect(ownerPlayerRes.statusCode).toBe(200);
+    const playerHistory = ownerPlayerRes.json();
     expect(playerHistory.game.id).toBe(gameSummary.id);
     expect(playerHistory.player).toMatchObject({
       rank: 1,
       correctCount: 1,
       accuracy: 0.5,
     });
+
+    const tokenPlayerRes = await server.app.inject({
+      method: "GET",
+      url: `/history/player/${p1Join.playerId}`,
+      headers: { "x-player-token": p1Join.reconnectToken },
+    });
+    expect(tokenPlayerRes.statusCode).toBe(200);
+    expect(tokenPlayerRes.json().game.id).toBe(gameSummary.id);
 
     // Ownership / validation / not-found guards
     const wrongOwner = await server.app.inject({
@@ -281,7 +308,7 @@ describe("Phase 11 - game history persistence & analytics", () => {
 
     const unknownPlayer = await server.app.inject({
       method: "GET",
-      url: "/history/player/ply_does_not_exist",
+      url: "/history/player/ply_does_not_exist?ownerKey=owner_hist",
     });
     expect(unknownPlayer.statusCode).toBe(404);
 

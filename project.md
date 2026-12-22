@@ -1,5 +1,7 @@
 # PROJECT: QuizMeUp - Real-Time Multiplayer Quiz Platform
 
+> **Current implementation note:** This document is the historical phase-by-phase build plan, not a description of the current UI. The shipped app uses the dark neon visual design and the later product decisions recorded in [`DECISIONS.md`](./DECISIONS.md) and [`README.md`](./README.md) (including username/password accounts, the public quiz catalog, split Vercel/backend deployment, and the single-instance backend). References below to the neo-brutalist design, in-memory-only quiz storage, or multi-replica room timers describe the original plan only.
+
 > Working title. Rename freely. This file is the single source of truth for the AI coding agent (Claude Code, Cursor, Copilot agent, etc.).
 > **Read the whole file before writing any code. Work phase by phase. Do not skip ahead.**
 

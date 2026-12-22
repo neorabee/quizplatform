@@ -303,15 +303,19 @@ export async function getHistoryGame(
   return HistoryGameAnalyticsSchema.parse(data);
 }
 
-export async function getPlayerHistory(playerId: string): Promise<PlayerHistoryResponse | null> {
+export async function getPlayerHistory(
+  playerId: string,
+  playerToken?: string,
+): Promise<PlayerHistoryResponse | null> {
   try {
     const data = await apiFetch<unknown>(`/history/player/${encodeURIComponent(playerId)}`, {
       method: "GET",
       cache: "no-store",
+      ...(playerToken ? { headers: { "x-player-token": playerToken } } : {}),
     });
     return PlayerHistoryResponseSchema.parse(data);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 401)) {
       return null;
     }
     throw err;

@@ -33,7 +33,7 @@ async function createRoomForJoin(): Promise<{ code: string; close: () => void }>
     (resolve) => {
       socket.emit(
         "room:create",
-        { quizId: quiz.id },
+        { quizId: quiz.id, ownerKey: "owner_a11y" },
         (res: { ok: boolean; code?: string; error?: { message: string } }) => resolve(res),
       );
     },

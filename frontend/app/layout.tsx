@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree, Space_Mono } from "next/font/google";
 import { APP_NAME } from "@quizblast/shared";
 import { AmbientBackdrop } from "@/components/fx/AmbientBackdrop";
@@ -32,6 +32,13 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: `${APP_NAME} - Live Party Quiz`,
   description: "Got a code? Punch it in and race the clock.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#080513",
 };
 
 export default function RootLayout({
