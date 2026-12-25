@@ -4,13 +4,12 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowRight, Compass, History as HistoryIcon, Rocket } from "lucide-react";
+import { Compass, History as HistoryIcon, Rocket } from "lucide-react";
 import { checkRoomCode } from "@/lib/api";
 import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { PinInput } from "@/components/ui/PinInput";
 import { UserMenu } from "@/components/auth/UserMenu";
-import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 
 const HEADLINE_WORDS = ["Quiz", "MeUp"];
@@ -219,20 +218,11 @@ export function LandingPage() {
               >
                 {errorMessage}
               </motion.p>
+            ) : checking ? (
+              <p role="status" className="font-display text-lg font-extrabold text-[#fff4dc]/85">
+                Checking the code…
+              </p>
             ) : null}
-          </div>
-
-          <div className="relative mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <Button
-              variant="primary"
-              size="xl"
-              disabled={checking}
-              onClick={() => void attemptJoin()}
-              className="min-h-18 w-full px-10 text-2xl sm:w-auto sm:min-w-72"
-            >
-              {checking ? "Checking the code…" : "Punch It In"}
-              <ArrowRight className="h-6 w-6" strokeWidth={3.2} />
-            </Button>
           </div>
         </motion.div>
 

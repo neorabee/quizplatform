@@ -4,7 +4,6 @@ import { APP_NAME } from "@quizblast/shared";
 import { AmbientBackdrop } from "@/components/fx/AmbientBackdrop";
 import { DynamicBackdrop } from "@/components/fx/DynamicBackdrop";
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import { SoundToggle } from "@/components/ui/SoundToggle";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -51,7 +50,6 @@ export default function RootLayout({
         <DynamicBackdrop />
         <AmbientBackdrop />
         <AuthProvider>{children}</AuthProvider>
-        <SoundToggle />
       </body>
     </html>
   );
