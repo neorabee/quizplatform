@@ -1,4 +1,5 @@
 import {
+  AdminUsersResponseSchema,
   HistoryGameAnalyticsSchema,
   HistoryGameListResponseSchema,
   LoginResponseSchema,
@@ -219,8 +220,7 @@ async function getLegacyPublicQuizDetail(
   id: string,
   ownerKey: string | undefined,
 ): Promise<PublicQuizDetail> {
-  const tempOwnerKey =
-    ownerKey ?? `owner_preview_${Math.random().toString(36).slice(2, 12)}`;
+  const tempOwnerKey = ownerKey ?? `owner_preview_${Math.random().toString(36).slice(2, 12)}`;
   let copy: Quiz | null = null;
   try {
     copy = await duplicateQuiz(id, tempOwnerKey);
@@ -354,6 +354,28 @@ export async function uploadImage(file: File): Promise<string> {
   }
 
   return UploadResponseSchema.parse(json).url;
+}
+
+export async function listAdminUsers(): Promise<AuthUser[]> {
+  const data = await apiFetch<unknown>("/admin/users", {
+    method: "GET",
+    cache: "no-store",
+  });
+  return AdminUsersResponseSchema.parse(data).users;
+}
+
+export async function listAdminPublicQuizzes(): Promise<PublicQuizListing[]> {
+  const data = await apiFetch<unknown>("/admin/quizzes", {
+    method: "GET",
+    cache: "no-store",
+  });
+  return PublicQuizListResponseSchema.parse(data).quizzes;
+}
+
+export async function adminDeletePublicQuiz(id: string): Promise<void> {
+  await apiFetch<unknown>(`/admin/quizzes/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function listPublicRooms(): Promise<PublicRoomListing[]> {

@@ -87,8 +87,14 @@ export const UserSchema = z.object({
   id: z.string().min(1),
   username: z.string().min(1),
   createdAt: z.string(),
+  isAdmin: z.boolean().default(false),
 });
 export type AuthUser = z.infer<typeof UserSchema>;
+
+export const AdminUsersResponseSchema = z.object({
+  users: z.array(UserSchema),
+});
+export type AdminUsersResponse = z.infer<typeof AdminUsersResponseSchema>;
 
 export const LoginRequestSchema = z.object({
   username: UsernameSchema,

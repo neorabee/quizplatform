@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt } from "drizzle-orm";
 import type { AuthUser } from "@quizblast/shared";
 import type { DrizzleDb } from "../db/client.js";
 import { sessions, users } from "../db/schema.js";
@@ -16,6 +16,7 @@ function mapUserRow(row: typeof users.$inferSelect): AuthUser {
     id: row.id,
     username: row.username,
     createdAt: row.createdAt.toISOString(),
+    isAdmin: row.isAdmin,
   };
 }
 
@@ -105,6 +106,54 @@ export class PostgresAuthStore implements AuthStore {
 
   async logout(token: string): Promise<void> {
     await this.db.delete(sessions).where(eq(sessions.token, token));
+  }
+
+  async ensureAdmin(username: string, password: string): Promise<AuthUser> {
+    const display = username.trim();
+    const key = display.toLowerCase();
+
+    let [userRow] = await this.db.select().from(users).where(eq(users.usernameKey, key)).limit(1);
+    if (!userRow) {
+      const inserted = await this.db
+        .insert(users)
+        .values({
+          id: `usr_${randomUUID()}`,
+          username: display,
+          usernameKey: key,
+          passwordHash: await bcrypt.hash(password, 10),
+          isAdmin: true,
+          createdAt: new Date(),
+        })
+        .onConflictDoNothing({ target: users.usernameKey })
+        .returning();
+      userRow =
+        inserted[0] ??
+        (await this.db.select().from(users).where(eq(users.usernameKey, key)).limit(1))[0];
+    }
+
+    if (!userRow) {
+      throw new Error("Could not create or load admin account");
+    }
+
+    const passwordMatches = userRow.passwordHash
+      ? await bcrypt.compare(password, userRow.passwordHash)
+      : false;
+    if (!userRow.isAdmin || userRow.username !== display || !passwordMatches) {
+      const passwordHash = await bcrypt.hash(password, 10);
+      const [updated] = await this.db
+        .update(users)
+        .set({ username: display, isAdmin: true, passwordHash })
+        .where(eq(users.id, userRow.id))
+        .returning();
+      if (updated) userRow = updated;
+    }
+
+    return mapUserRow(userRow);
+  }
+
+  async listUsers(): Promise<AuthUser[]> {
+    const rows = await this.db.select().from(users).orderBy(asc(users.createdAt));
+    return rows.map(mapUserRow);
   }
 
   async cleanupExpiredSessions(): Promise<void> {

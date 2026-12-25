@@ -21,6 +21,10 @@ export interface AuthStore {
   getUserByUsername(username: string): Promise<AuthUser | undefined>;
   getUserByToken(token: string): Promise<AuthUser | undefined>;
   logout(token: string): Promise<void>;
+  /** Ensure the configured administrator account exists with the given password. */
+  ensureAdmin(username: string, password: string): Promise<AuthUser>;
+  /** List safe account profiles (never password hashes). */
+  listUsers(): Promise<AuthUser[]>;
   /** Remove expired sessions from durable storage. */
   cleanupExpiredSessions?(): Promise<void>;
 }

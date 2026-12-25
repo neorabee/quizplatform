@@ -126,6 +126,36 @@ export async function resolveOptionalLikerKey(
   return parsedOwner.success ? { ok: true, likerKey: parsedOwner.data } : { ok: true };
 }
 
+export type AdminResolution =
+  | { ok: true; user: AuthUser; token: string }
+  | { ok: false; status: 401 | 403; code: string; message: string };
+
+/** Require a valid session whose account has the admin flag. */
+export async function requireAdmin(
+  request: FastifyRequest,
+  authStore: AuthStore,
+): Promise<AdminResolution> {
+  const auth = await resolveRequestAuth(request, authStore);
+  if (!auth.ok) return auth;
+  if (!auth.user || !auth.token) {
+    return {
+      ok: false,
+      status: 401,
+      code: "auth_required",
+      message: "Sign in as an administrator to continue.",
+    };
+  }
+  if (!auth.user.isAdmin) {
+    return {
+      ok: false,
+      status: 403,
+      code: "admin_required",
+      message: "Administrator access required.",
+    };
+  }
+  return { ok: true, user: auth.user, token: auth.token };
+}
+
 export async function registerAuthRoutes(
   app: FastifyInstance,
   authStore: AuthStore,

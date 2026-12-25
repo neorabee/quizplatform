@@ -12,7 +12,11 @@ try {
   const processWithEnvFile = process as NodeJS.Process & {
     loadEnvFile?: (envPath?: string) => void;
   };
-  if (typeof processWithEnvFile.loadEnvFile === "function" && !process.env.VITEST && process.env.NODE_ENV !== "test") {
+  if (
+    typeof processWithEnvFile.loadEnvFile === "function" &&
+    !process.env.VITEST &&
+    process.env.NODE_ENV !== "test"
+  ) {
     const candidates = [
       fileURLToPath(new URL("../../.env", import.meta.url)),
       path.resolve(process.cwd(), "../.env"),
@@ -29,6 +33,7 @@ try {
   // Ignore malformed or missing local .env files
 }
 import { createAdapter } from "@socket.io/redis-adapter";
+import { registerAdminRoutes, getAdminSeed } from "./http/admin.js";
 import { registerAuthRoutes } from "./http/auth.js";
 import { registerHealthRoutes } from "./http/health.js";
 import { registerHistoryRoutes } from "./http/history.js";
@@ -123,6 +128,8 @@ export async function buildServer(options: BuildServerOptions = {}) {
     options.historyStore ?? (db ? new PostgresHistoryStore(db) : new MemoryHistoryStore());
   const authStore: AuthStore =
     options.authStore ?? (db ? new PostgresAuthStore(db) : new MemoryAuthStore());
+  const adminSeed = getAdminSeed();
+  await authStore.ensureAdmin(adminSeed.username, adminSeed.password);
 
   // Optional Redis-backed room store, Socket.IO adapter and room-owner lock (§7.9)
   const redisUrl = !options.roomStore ? process.env.REDIS_URL : undefined;
@@ -163,6 +170,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
   await registerHealthRoutes(app);
   await registerUploadRoutes(app, options.uploadsDir);
   await registerAuthRoutes(app, authStore, quizStore, historyStore);
+  await registerAdminRoutes(app, authStore, quizStore);
   await registerQuizRoutes(app, quizStore, authStore);
   await registerRoomRoutes(app, roomStore);
   await registerHistoryRoutes(app, historyStore, authStore);

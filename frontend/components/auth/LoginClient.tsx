@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowLeft, ArrowRight, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldCheck, UserRound } from "lucide-react";
 import { LoginRequestSchema, MAX_PASSWORD_LENGTH } from "@quizblast/shared";
 import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
@@ -140,6 +140,14 @@ export function LoginClient() {
                   <ArrowRight className="h-5 w-5" strokeWidth={2.9} />
                 </Button>
               </Link>
+              {user.isAdmin ? (
+                <Link href="/admin">
+                  <Button variant="sky" size="md">
+                    <ShieldCheck className="h-5 w-5" strokeWidth={2.9} />
+                    Admin Panel
+                  </Button>
+                </Link>
+              ) : null}
               <Button
                 variant="paper"
                 size="md"

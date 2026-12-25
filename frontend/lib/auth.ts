@@ -32,7 +32,11 @@ export function getStoredAuth(): StoredAuth | null {
     const raw = window.localStorage.getItem(AUTH_STORAGE);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    return isStoredAuth(parsed) ? parsed : null;
+    if (!isStoredAuth(parsed)) return null;
+    return {
+      token: parsed.token,
+      user: { ...parsed.user, isAdmin: parsed.user.isAdmin === true },
+    };
   } catch {
     return null;
   }

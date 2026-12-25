@@ -66,6 +66,7 @@ export class MemoryAuthStore implements AuthStore {
         id: userId,
         username: display,
         createdAt: new Date(this.now()).toISOString(),
+        isAdmin: false,
       };
       this.usersById.set(userId, user);
       this.userIdsByName.set(key, userId);
@@ -106,6 +107,37 @@ export class MemoryAuthStore implements AuthStore {
 
   async logout(token: string): Promise<void> {
     this.sessions.delete(token);
+  }
+
+  async ensureAdmin(username: string, password: string): Promise<AuthUser> {
+    const display = username.trim();
+    const key = display.toLowerCase();
+    const existingId = this.userIdsByName.get(key);
+    const existing = existingId ? this.usersById.get(existingId) : undefined;
+    const userId = existing?.id ?? `usr_${randomUUID()}`;
+    const existingHash = existing ? this.passwordHashes.get(existing.id) : undefined;
+    const matches = existingHash ? await bcrypt.compare(password, existingHash) : false;
+
+    const user: AuthUser = {
+      id: userId,
+      username: display,
+      createdAt: existing?.createdAt ?? new Date(this.now()).toISOString(),
+      isAdmin: true,
+    };
+    this.usersById.set(userId, user);
+    this.userIdsByName.set(key, userId);
+    if (!existingHash || !matches) {
+      this.passwordHashes.set(userId, await bcrypt.hash(password, 10));
+    } else {
+      this.passwordHashes.set(userId, existingHash);
+    }
+    return { ...user };
+  }
+
+  async listUsers(): Promise<AuthUser[]> {
+    return Array.from(this.usersById.values())
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((user) => ({ ...user }));
   }
 
   async cleanupExpiredSessions(): Promise<void> {

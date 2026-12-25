@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogIn, LogOut, UserRound } from "lucide-react";
+import { LogIn, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 
 export function UserMenu({ className }: { className?: string }) {
@@ -46,6 +46,16 @@ export function UserMenu({ className }: { className?: string }) {
       <span className="max-w-32 truncate" title={user.username}>
         {user.username}
       </span>
+      {user.isAdmin ? (
+        <Link
+          href="/admin"
+          aria-label="Open admin panel"
+          className="ml-0.5 inline-flex min-h-8 items-center gap-1 rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#2b1947] bg-[#7dd3fc] px-2 py-0.5 font-display text-xs font-extrabold text-[#0c2a44] transition-transform hover:-rotate-2 hover:bg-[#bae6fd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+        >
+          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={3} />
+          Admin
+        </Link>
+      ) : null}
       <button
         type="button"
         onClick={() => {
