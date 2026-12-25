@@ -177,12 +177,12 @@ export function DesignShowcaseClient() {
               { name: "Void", cls: "bg-[#070511] text-white", hex: "#05040C" },
               { name: "Glass", cls: "bg-paper text-ink", hex: "#0A0718" },
               { name: "Hot Pink", cls: "bg-hot-pink text-white", hex: "#FF4D9D" },
-              { name: "Sun", cls: "bg-sun text-ink", hex: "#FBBF24" },
-              { name: "Lime", cls: "bg-lime text-ink", hex: "#A3E635" },
+              { name: "Sun", cls: "bg-sun text-ink", hex: "#a78bfa" },
+              { name: "Lime", cls: "bg-lime text-ink", hex: "#60a5fa" },
               { name: "Sky", cls: "bg-sky text-ink", hex: "#38BDF8" },
               { name: "Violet", cls: "bg-violet text-white", hex: "#8B5CF6" },
-              { name: "Tangerine", cls: "bg-tangerine text-ink", hex: "#FB923C" },
-              { name: "Correct", cls: "bg-correct text-ink", hex: "#34D399" },
+              { name: "Tangerine", cls: "bg-tangerine text-ink", hex: "#f472b6" },
+              { name: "Correct", cls: "bg-correct text-ink", hex: "#60a5fa" },
               { name: "Wrong", cls: "bg-wrong text-white", hex: "#FB7185" },
             ].map((swatch) => (
               <div

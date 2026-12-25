@@ -9,7 +9,11 @@ out/
 dist/
 build/
 *.tsbuildinfo
-CODE_INTERVIEW_100.md
+*.md
+!README.md
+!DEPLOYMENT.md
+!ASSETS.md
+!CREDITS.md
 # Testing
 coverage/
 playwright-report/

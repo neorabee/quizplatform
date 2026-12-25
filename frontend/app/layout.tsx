@@ -36,7 +36,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#080513",
+  themeColor: "#07050f",
 };
 
 export default function RootLayout({
@@ -46,7 +46,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${bricolage.variable} ${figtree.variable} ${spaceMono.variable}`}>
-      <body className="relative min-h-screen bg-void font-sans text-ink antialiased selection:bg-[#ff4d9d]/50 selection:text-white">
+      <body className="relative min-h-screen bg-void font-sans text-ink antialiased selection:bg-[#26102a]/90 selection:text-[#ece4fb]">
         <DynamicBackdrop />
         <AmbientBackdrop />
         <AuthProvider>{children}</AuthProvider>

@@ -18,30 +18,30 @@ import { Badge } from "@/components/ui/Badge";
 const OPTION_META = [
   {
     shape: "triangle" as const,
-    bg: "bg-[#ff4d9d]",
+    bg: "bg-[#26102a]/90",
     bar: "bar-option-0",
-    shapeFill: "text-white",
+    shapeFill: "text-[#ece4fb]",
     letter: "A",
   },
   {
     shape: "diamond" as const,
-    bg: "bg-[#38bdf8]",
+    bg: "bg-[#101a33]/90",
     bar: "bar-option-1",
-    shapeFill: "text-white",
+    shapeFill: "text-[#ece4fb]",
     letter: "B",
   },
   {
     shape: "circle" as const,
-    bg: "bg-[#fb923c]",
+    bg: "bg-[#2a0f1e]/90",
     bar: "bar-option-2",
-    shapeFill: "text-white",
+    shapeFill: "text-[#ece4fb]",
     letter: "C",
   },
   {
     shape: "square" as const,
-    bg: "bg-[#84cc16]",
+    bg: "bg-[#101a33]/90",
     bar: "bar-option-3",
-    shapeFill: "text-white",
+    shapeFill: "text-[#ece4fb]",
     letter: "D",
   },
 ];
@@ -76,7 +76,7 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
   const maxCount = Math.max(1, ...distribution);
 
   return (
-    <main className="flex min-h-dvh flex-col px-4 pt-4 pb-20 text-[#fff7e8] sm:px-6 md:px-8 md:pt-6 md:pb-20 xl:px-12">
+    <main className="flex min-h-dvh flex-col px-4 pt-4 pb-20 text-[#ece4fb] sm:px-6 md:px-8 md:pt-6 md:pb-20 xl:px-12">
       <header className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="hot-pink" tilt={-2}>
@@ -107,7 +107,7 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14, rotate: -1 }}
               animate={{ opacity: 1, y: 0, rotate: 0 }}
               transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
-              className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#fff7e8] drop-shadow-[0_2px_0_rgba(40,10,70,0.35)] sm:text-3xl md:text-4xl"
+              className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#ece4fb] sm:text-3xl md:text-4xl"
             >
               {question.text}
             </motion.h1>
@@ -121,7 +121,7 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
                   animate={{ opacity: 1, rotateY: 0 }}
                   transition={SPRING_BOUNCY}
                   onError={() => setImageFailed(true)}
-                  className="max-h-44 -rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238] object-contain shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                  className="max-h-44 -rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-[2.5px] border-[#b9a3f0] bg-[#1a1238] object-contain shadow-[0_2px_0_rgba(3,2,8,0.5)]"
                 />
               </div>
             ) : null}
@@ -137,12 +137,12 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
         <section className="paper-card p-4 md:p-5" aria-label="Live answer distribution">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44] shadow-[2px_2px_0_rgba(10,4,22,0.35)]">
+              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                 <Eye className="h-4 w-4" strokeWidth={3} />
               </span>
-              <h2 className="font-display text-xl font-extrabold text-[#24143f]">Live answers</h2>
+              <h2 className="font-display text-xl font-extrabold text-[#e6dcfb]">Live answers</h2>
             </div>
-            <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fde047] px-2.5 py-1 font-mono text-sm font-bold text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+            <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2.5 py-1 font-mono text-sm font-bold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
               {answeredCount} / {totalPlayers} in
             </span>
           </div>
@@ -158,22 +158,22 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
                   <div className="flex items-center gap-2">
                     <span
                       className={cn(
-                        "flex h-8 w-8 shrink-0 -rotate-3 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#2b1947]",
+                        "flex h-8 w-8 shrink-0 -rotate-3 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#8b5cf6]/60",
                         meta.bg,
                         meta.shapeFill,
                       )}
                     >
                       <AnswerShapeIcon shape={meta.shape} className="h-4 w-4" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-display text-base font-bold text-[#24143f] md:text-lg">
+                    <span className="min-w-0 flex-1 truncate font-display text-base font-bold text-[#e6dcfb] md:text-lg">
                       {option}
                     </span>
-                    <span className="font-mono text-sm font-bold text-[#24143f]">
+                    <span className="font-mono text-sm font-bold text-[#e6dcfb]">
                       {count}
                       {isLeading ? " · top" : ""}
                     </span>
                   </div>
-                  <div className="relative mt-1.5 h-5 overflow-hidden rounded-full border-2 border-[#2b1947]/25 bg-[#24143f]/10">
+                  <div className="relative mt-1.5 h-5 overflow-hidden rounded-full border-2 border-[#8b5cf6]/60/25 bg-[#24143f]/10">
                     <motion.div
                       animate={{ scaleX: share }}
                       transition={
@@ -190,13 +190,13 @@ export function SpectatorQuestionScreen({ offsetMs }: { offsetMs: number }) {
             })}
           </div>
 
-          <p className="mt-4 border-t-2 border-solid border-[#24143f]/25 pt-3 font-sans text-sm font-bold text-[#24143f]/75">
+          <p className="mt-4 border-t-2 border-solid border-[#8b5cf6]/60/25 pt-3 font-sans text-sm font-bold text-[#e6dcfb]/75">
             Bars fill as players lock in. You&apos;re in spectator mode - no tapping required.
           </p>
         </section>
       </section>
 
-      <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-[#fff4dc]/85 md:text-base">
+      <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-[#ece4fb]/85 md:text-base">
         <span className="inline-flex items-center gap-2">
           <Eye className="h-4 w-4" strokeWidth={2.9} />
           Spectator mode - answers are read-only, but your commentary is free.

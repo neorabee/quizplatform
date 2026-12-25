@@ -85,7 +85,7 @@ export function AnswerTile({
       }
       className={cn(
         "answer-tile group relative flex w-full select-none items-center gap-3.5 text-left backdrop-blur-md sm:gap-4",
-        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6dcfb]",
         compact ? "min-h-18 px-4 py-3 sm:px-5" : "min-h-24 px-5 py-4 md:min-h-28 md:px-6 md:py-5",
         meta.tileClass,
         selected && "answer-tile-selected",
@@ -96,7 +96,7 @@ export function AnswerTile({
     >
       <span
         className={cn(
-          "flex shrink-0 -rotate-2 items-center justify-center rounded-[1rem_1.25rem_0.95rem_1.3rem/1.2rem_0.95rem_1.3rem_1.05rem] border-2 border-[#fff4dc]/85 bg-[#fff4dc]/20 text-[#fffdf7] shadow-[2px_3px_0_rgba(30,8,40,0.32)] transition-transform duration-300 group-hover:rotate-2 group-hover:scale-105",
+          "flex shrink-0 -rotate-2 items-center justify-center rounded-[1rem_1.25rem_0.95rem_1.3rem/1.2rem_0.95rem_1.3rem_1.05rem] border-2 border-[#b9a3f0]/85 bg-[#26102a]/25 text-[#ece4fb] shadow-[0_2px_0_rgba(3,2,8,0.5)] transition-transform duration-300 group-hover:rotate-2 group-hover:scale-105",
           compact ? "p-2" : "p-2 md:p-2.5",
         )}
       >
@@ -125,8 +125,8 @@ export function AnswerTile({
           className={cn(
             "flex h-9 w-9 shrink-0 rotate-2 items-center justify-center rounded-[0.8rem_1rem_0.75rem_1.05rem/1rem_0.75rem_1.05rem_0.85rem] border-[2.5px] transition-colors duration-200",
             selected
-              ? "border-[#2b1947] bg-[#fde047] text-[#2a1637] shadow-[3px_3px_0_rgba(30,8,40,0.32)]"
-              : "border-[#fff4dc]/70 bg-[rgba(20,10,40,0.25)] text-transparent",
+              ? "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+              : "border-[#b9a3f0]/70 bg-[rgba(20,10,40,0.25)] text-transparent",
           )}
         >
           <Check className="h-5 w-5" strokeWidth={3.25} />
@@ -134,13 +134,13 @@ export function AnswerTile({
       ) : null}
 
       {reveal === "correct" ? (
-        <span className="flex h-10 w-10 shrink-0 -rotate-3 items-center justify-center rounded-full border-2 border-[#24143f] bg-[#fde047] text-[#24143f] shadow-[3px_3px_0_rgba(6,40,30,0.4)]">
+        <span className="flex h-10 w-10 shrink-0 -rotate-3 items-center justify-center rounded-full border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
           <Check className="h-5 w-5" strokeWidth={3.5} />
         </span>
       ) : null}
 
       {typeof countBadge === "number" ? (
-        <span className="rounded-[0.8rem_1rem_0.75rem_1.05rem/1rem_0.75rem_1.05rem_0.85rem] border-2 border-[#2b1947] bg-[#fff4dc] px-2.5 py-0.5 font-mono text-base font-bold text-[#24143f] shadow-[2px_3px_0_rgba(30,8,40,0.32)]">
+        <span className="rounded-[0.8rem_1rem_0.75rem_1.05rem/1rem_0.75rem_1.05rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2.5 py-0.5 font-mono text-base font-bold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
           {countBadge}
         </span>
       ) : null}

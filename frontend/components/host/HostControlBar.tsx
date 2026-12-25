@@ -44,9 +44,7 @@ export function HostControlBar() {
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterPage, setRosterPage] = useState(0);
   const [kickConfirmId, setKickConfirmId] = useState<string | null>(null);
-  const rosterRef = useDialogFocusTrap<HTMLDivElement>(rosterOpen, () =>
-    setRosterOpen(false),
-  );
+  const rosterRef = useDialogFocusTrap<HTMLDivElement>(rosterOpen, () => setRosterOpen(false));
 
   useEffect(() => {
     if (!phase || phase === "PODIUM" || phase === "ENDED") {
@@ -114,9 +112,9 @@ export function HostControlBar() {
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-[max(1rem,env(safe-area-inset-left,0px))] z-[70] flex max-w-[calc(100vw_-_5.5rem_-_env(safe-area-inset-left,0px)_-_env(safe-area-inset-right,0px))] flex-wrap items-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238]/95 p-2.5 text-[#fff7e8] shadow-[0_6px_0_rgba(10,4,22,0.45)] backdrop-blur-xl"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-[max(1rem,env(safe-area-inset-left,0px))] z-[70] flex max-w-[calc(100vw_-_5.5rem_-_env(safe-area-inset-left,0px)_-_env(safe-area-inset-right,0px))] flex-wrap items-center gap-2 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#b9a3f0] bg-[#1a1238]/95 p-2.5 text-[#ece4fb] shadow-[0_2px_0_rgba(3,2,8,0.5)] backdrop-blur-xl"
       >
-        <span className="hidden px-1.5 font-display text-sm font-extrabold text-[#fde047] sm:inline">
+        <span className="hidden px-1.5 font-display text-sm font-extrabold text-[#a78bfa] sm:inline">
           Host
         </span>
 
@@ -239,7 +237,7 @@ export function HostControlBar() {
           {totalPlayers > 0 ? (
             <span
               aria-hidden="true"
-              className="rounded-full border-2 border-[#2b1947] bg-[#fde047] px-1.5 font-mono text-[10px] font-bold text-[#2b1947]"
+              className="rounded-full border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-1.5 font-mono text-[10px] font-bold text-[#e6dcfb]"
             >
               {totalPlayers}
             </span>
@@ -313,7 +311,7 @@ export function HostControlBar() {
               animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-              className="doodle-panel w-full max-w-md p-5 text-[#fff7e8]"
+              className="doodle-panel w-full max-w-md p-5 text-[#ece4fb]"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 id="host-roster-title" className="font-display text-2xl font-extrabold">
@@ -323,98 +321,98 @@ export function HostControlBar() {
                   type="button"
                   onClick={() => setRosterOpen(false)}
                   aria-label="Close players list"
-                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#fff4dc]/60 bg-[#1a1238] text-[#fff4dc] transition-colors hover:bg-[#241a4e] active:translate-x-0.5 active:translate-y-0.5"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238] text-[#ece4fb] transition-colors hover:bg-[#241a4e] active:translate-x-0.5 active:translate-y-0.5"
                 >
                   <X className="h-5 w-5" strokeWidth={3} />
                 </button>
               </div>
-              <p className="mt-1 font-sans text-sm font-bold text-[#fff4dc]/80">
+              <p className="mt-1 font-sans text-sm font-bold text-[#ece4fb]/80">
                 Kick someone out - they&apos;ll get a friendly goodbye screen.
               </p>
 
               {players.length === 0 ? (
-                <p className="mt-4 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-solid border-[#fff4dc]/30 p-4 text-center font-display font-bold text-[#fff4dc]/75">
+                <p className="mt-4 rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-solid border-[#b9a3f0]/30 p-4 text-center font-display font-bold text-[#ece4fb]/75">
                   Nobody in the room yet.
                 </p>
               ) : (
                 <>
                   {totalPlayers > players.length ? (
-                    <p className="mt-3 font-sans text-xs font-bold text-[#fff4dc]/75">
+                    <p className="mt-3 font-sans text-xs font-bold text-[#ece4fb]/75">
                       Showing the first {players.length} of {totalPlayers} players.
                     </p>
                   ) : null}
                   <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">
                     <AnimatePresence initial={false}>
-                    {rosterSlice.map((player) => {
-                      const confirming = kickConfirmId === player.id;
-                      return (
-                        <motion.li
-                          key={player.id}
-                          layout={!reduced}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, x: -24, scale: 0.9 }}
-                          transition={reduced ? { duration: 0.12 } : SPRING_BOUNCY}
-                          className="flex items-center gap-3 rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#fff4dc]/30 bg-[#241a4e]/70 p-2"
-                        >
-                          <Avatar
-                            seed={player.avatarSeed}
-                            name={player.name}
-                            size={40}
-                            connected={player.connected}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate font-display text-base leading-none">
-                              {player.name}
-                            </p>
-                            <p className="mt-1 font-display text-xs font-bold text-[#fff4dc]/75">
-                              {player.connected ? "Connected" : "Offline"}
-                            </p>
-                          </div>
+                      {rosterSlice.map((player) => {
+                        const confirming = kickConfirmId === player.id;
+                        return (
+                          <motion.li
+                            key={player.id}
+                            layout={!reduced}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, x: -24, scale: 0.9 }}
+                            transition={reduced ? { duration: 0.12 } : SPRING_BOUNCY}
+                            className="flex items-center gap-3 rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#b9a3f0]/30 bg-[#241a4e]/70 p-2"
+                          >
+                            <Avatar
+                              seed={player.avatarSeed}
+                              name={player.name}
+                              size={40}
+                              connected={player.connected}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-display text-base leading-none">
+                                {player.name}
+                              </p>
+                              <p className="mt-1 font-display text-xs font-bold text-[#ece4fb]/75">
+                                {player.connected ? "Connected" : "Offline"}
+                              </p>
+                            </div>
 
-                          {confirming ? (
-                            <motion.div
-                              key="kick-confirm"
-                              initial={
-                                reduced ? { opacity: 0 } : { opacity: 0, scale: 0.8, rotate: 2 }
-                              }
-                              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                              transition={SPRING_BOUNCY}
-                              className="flex items-center gap-1.5"
-                            >
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                onClick={() => {
-                                  setKickConfirmId(null);
-                                  sound.play("whoosh", 0.4);
-                                  emit(SOCKET_EVENTS.HOST_KICK, { playerId: player.id });
-                                }}
+                            {confirming ? (
+                              <motion.div
+                                key="kick-confirm"
+                                initial={
+                                  reduced ? { opacity: 0 } : { opacity: 0, scale: 0.8, rotate: 2 }
+                                }
+                                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                                transition={SPRING_BOUNCY}
+                                className="flex items-center gap-1.5"
                               >
-                                Yes, kick
-                              </Button>
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => {
+                                    setKickConfirmId(null);
+                                    sound.play("whoosh", 0.4);
+                                    emit(SOCKET_EVENTS.HOST_KICK, { playerId: player.id });
+                                  }}
+                                >
+                                  Yes, kick
+                                </Button>
+                                <Button
+                                  variant="paper"
+                                  size="sm"
+                                  onClick={() => setKickConfirmId(null)}
+                                >
+                                  Cancel
+                                </Button>
+                              </motion.div>
+                            ) : (
                               <Button
                                 variant="paper"
                                 size="sm"
-                                onClick={() => setKickConfirmId(null)}
+                                aria-label={`Kick ${player.name}`}
+                                onClick={() => setKickConfirmId(player.id)}
                               >
-                                Cancel
+                                <UserX className="h-4 w-4" strokeWidth={2.75} />
+                                Kick
                               </Button>
-                            </motion.div>
-                          ) : (
-                            <Button
-                              variant="paper"
-                              size="sm"
-                              aria-label={`Kick ${player.name}`}
-                              onClick={() => setKickConfirmId(player.id)}
-                            >
-                              <UserX className="h-4 w-4" strokeWidth={2.75} />
-                              Kick
-                            </Button>
-                          )}
-                        </motion.li>
-                      );
-                    })}
+                            )}
+                          </motion.li>
+                        );
+                      })}
                     </AnimatePresence>
                   </ul>
                   {rosterPageCount > 1 ? (
@@ -430,7 +428,7 @@ export function HostControlBar() {
                       >
                         Previous
                       </Button>
-                      <span className="font-mono text-xs font-bold text-[#fff4dc]/80">
+                      <span className="font-mono text-xs font-bold text-[#ece4fb]/80">
                         Page {safeRosterPage + 1} of {rosterPageCount}
                       </span>
                       <Button

@@ -52,10 +52,7 @@ describe("getPublicQuiz legacy backend fallback", () => {
       if (url.endsWith("/quizzes/quiz_legacy/duplicate") && init?.method === "POST") {
         return jsonResponse(legacyCopy, 201);
       }
-      if (
-        url.includes("/quizzes/quiz_copy_1?ownerKey=owner_test") &&
-        init?.method === "DELETE"
-      ) {
+      if (url.includes("/quizzes/quiz_copy_1?ownerKey=owner_test") && init?.method === "DELETE") {
         return jsonResponse({ deleted: true });
       }
       throw new Error(`Unexpected fetch: ${init?.method ?? "GET"} ${url}`);

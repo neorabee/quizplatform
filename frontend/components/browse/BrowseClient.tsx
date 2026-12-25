@@ -368,12 +368,12 @@ export function BrowseClient() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070511]/75 px-4 py-4 text-white backdrop-blur-xl md:px-8">
+      <header className="sticky top-0 z-30 border-b border-[#b9a3f0]/10 bg-[#070511]/75 px-4 py-4 text-[#ece4fb] backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 md:gap-4">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-3.5 py-2 font-display text-sm font-extrabold transition-colors hover:border-white/20 hover:bg-white/[0.08]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#b9a3f0]/10 bg-[#ece4fb]/[0.045] px-3.5 py-2 font-display text-sm font-extrabold transition-colors hover:border-[#b9a3f0]/20 hover:bg-[#ece4fb]/[0.08]"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
@@ -383,7 +383,7 @@ export function BrowseClient() {
               className="flex items-center gap-2 font-display text-3xl font-extrabold tracking-tight md:text-4xl"
               style={{ textShadow: "3px 4px 0 rgba(10, 4, 22, 0.45)" }}
             >
-              <span className="flex h-10 w-10 -rotate-3 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44] shadow-[2px_3px_0_rgba(10,4,22,0.35)]">
+              <span className="flex h-10 w-10 -rotate-3 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                 <Compass className="h-6 w-6" strokeWidth={2.9} />
               </span>
               Public Rooms
@@ -435,11 +435,11 @@ export function BrowseClient() {
             <div>
               <h2
                 id="public-catalog-heading"
-                className="font-display text-3xl font-extrabold tracking-tight text-[#fff7e8] md:text-4xl"
+                className="font-display text-3xl font-extrabold tracking-tight text-[#ece4fb] md:text-4xl"
               >
                 Public Quiz Catalog
               </h2>
-              <p className="mt-2 max-w-2xl font-sans text-sm font-bold text-[#fff4dc]/80 md:text-base">
+              <p className="mt-2 max-w-2xl font-sans text-sm font-bold text-[#ece4fb]/80 md:text-base">
                 Filter public quizzes by type and genre, host one instantly, or copy it into your
                 crate to edit. You can also upload a QuizMeUp JSON file to publish directly.
               </p>
@@ -448,14 +448,14 @@ export function BrowseClient() {
 
           <div className="mt-5 flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="mb-1.5 block font-display text-sm font-extrabold text-[#fff4dc]/85">
+              <span className="mb-1.5 block font-display text-sm font-extrabold text-[#ece4fb]/85">
                 Quiz type
               </span>
               <select
                 aria-label="Filter by quiz type"
                 value={typeFilter}
                 onChange={(event) => setTypeFilter(event.target.value as TypeFilter)}
-                className="min-h-11 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/45 bg-[#1a1238] px-3.5 py-2 font-sans text-sm font-bold text-[#fff7e8] focus:border-[#fde047] focus:outline-none"
+                className="min-h-11 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/45 bg-[#1a1238] px-3.5 py-2 font-sans text-sm font-bold text-[#ece4fb] focus:border-[#a78bfa] focus:outline-none"
               >
                 <option value={ALL}>All types</option>
                 {QUIZ_TYPE_OPTIONS.map((option) => (
@@ -466,14 +466,14 @@ export function BrowseClient() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-display text-sm font-extrabold text-[#fff4dc]/85">
+              <span className="mb-1.5 block font-display text-sm font-extrabold text-[#ece4fb]/85">
                 Genre
               </span>
               <select
                 aria-label="Filter by genre"
                 value={genreFilter}
                 onChange={(event) => setGenreFilter(event.target.value as GenreFilter)}
-                className="min-h-11 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/45 bg-[#1a1238] px-3.5 py-2 font-sans text-sm font-bold text-[#fff7e8] focus:border-[#fde047] focus:outline-none"
+                className="min-h-11 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/45 bg-[#1a1238] px-3.5 py-2 font-sans text-sm font-bold text-[#ece4fb] focus:border-[#a78bfa] focus:outline-none"
               >
                 <option value={ALL}>All genres</option>
                 {QUIZ_GENRE_OPTIONS.map((option) => (
@@ -504,7 +504,7 @@ export function BrowseClient() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-4 font-display font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-4 font-display font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
               >
                 <span>{catalogError}</span>
                 <Button variant="paper" size="sm" onClick={refreshAll}>
@@ -521,7 +521,7 @@ export function BrowseClient() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="mt-5 flex items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#bef264] p-4 font-display font-extrabold text-[#17301c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                className="mt-5 flex items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#1b1238]/90 p-4 font-display font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
               >
                 <span>{catalogMessage}</span>
                 <button
@@ -540,7 +540,7 @@ export function BrowseClient() {
             {catalogLoading ? (
               <div className="flex min-h-48 flex-col items-center justify-center gap-3 p-8">
                 <LottieSlot name="loading-dots" size={64} />
-                <p className="font-display text-2xl font-extrabold text-[#fff7e8]">
+                <p className="font-display text-2xl font-extrabold text-[#ece4fb]">
                   Opening the public catalog…
                 </p>
               </div>
@@ -548,15 +548,15 @@ export function BrowseClient() {
               <div className="paper-card relative mx-auto max-w-2xl rotate-[-0.4deg] p-6 text-center md:p-8">
                 <span
                   aria-hidden="true"
-                  className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#fde047]/85"
+                  className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#1b1238]/90"
                 />
                 <Badge tone="sun" tilt={-2}>
                   Catalog empty
                 </Badge>
-                <h3 className="mt-3 font-display text-3xl font-extrabold text-[#24143f] md:text-4xl">
+                <h3 className="mt-3 font-display text-3xl font-extrabold text-[#e6dcfb] md:text-4xl">
                   No public quizzes match yet.
                 </h3>
-                <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#24143f]/80">
+                <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#e6dcfb]/80">
                   Publish one from the Quiz Builder, toggle a quiz public in your crate, or upload a
                   JSON quiz file to put it here.
                 </p>
@@ -613,7 +613,7 @@ export function BrowseClient() {
                               <Tag className="h-3.5 w-3.5" strokeWidth={2.8} />
                               {genreLabel(quiz.genre)}
                             </Badge>
-                            <span className="ml-auto font-display text-xs font-bold text-[#fff4dc]/80">
+                            <span className="ml-auto font-display text-xs font-bold text-[#ece4fb]/80">
                               {formatQuizDate(quiz.createdAt)}
                             </span>
                           </div>
@@ -621,20 +621,20 @@ export function BrowseClient() {
                           <h3 className="mt-3.5 font-display text-2xl leading-tight font-extrabold break-words md:text-3xl">
                             {quiz.title}
                           </h3>
-                          <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#fff4dc]/85">
+                          <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#ece4fb]/85">
                             Preview: {quiz.previewQuestion || "No questions yet."}
                           </p>
                           <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
                               <Globe className="h-4 w-4" strokeWidth={2.9} />
                               {quiz.questionCount}{" "}
                               {quiz.questionCount === 1 ? "question" : "questions"}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
                               <Eye className="h-4 w-4" strokeWidth={2.9} />
                               {quiz.viewCount} {quiz.viewCount === 1 ? "view" : "views"}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
                               <Heart
                                 className="h-4 w-4"
                                 strokeWidth={2.9}
@@ -702,7 +702,7 @@ export function BrowseClient() {
               </div>
             )}
           </div>
-          <p className="mt-5 text-center font-display text-sm font-bold text-[#fff4dc]/75">
+          <p className="mt-5 text-center font-display text-sm font-bold text-[#ece4fb]/75">
             {publicQuizzes.length} {publicQuizzes.length === 1 ? "public quiz" : "public quizzes"}{" "}
             in this view
             {catalogRefreshing ? " · refreshing" : ""}
@@ -714,11 +714,11 @@ export function BrowseClient() {
             <div>
               <h2
                 id="live-rooms-heading"
-                className="font-display text-3xl font-extrabold tracking-tight text-[#fff7e8] md:text-4xl"
+                className="font-display text-3xl font-extrabold tracking-tight text-[#ece4fb] md:text-4xl"
               >
                 Live Public Rooms
               </h2>
-              <p className="mt-1.5 font-sans text-sm font-bold text-[#fff4dc]/75 md:text-base">
+              <p className="mt-1.5 font-sans text-sm font-bold text-[#ece4fb]/75 md:text-base">
                 Join a room that is open right now, or watch as a spectator.
               </p>
             </div>
@@ -731,7 +731,7 @@ export function BrowseClient() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-4 font-display font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-4 font-display font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
               >
                 <span>{error}</span>
                 <Button variant="paper" size="sm" onClick={() => void loadRooms(true)}>
@@ -750,7 +750,7 @@ export function BrowseClient() {
             <div className="paper-card relative mx-auto max-w-2xl rotate-[-0.6deg] p-6 text-center md:p-10">
               <span
                 aria-hidden="true"
-                className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#7dd3fc]/80"
+                className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#101a33]/90"
               />
               <Badge tone="sky" tilt={-2}>
                 Quiet in here…
@@ -758,10 +758,10 @@ export function BrowseClient() {
               <div className="mt-4 flex justify-center">
                 <LottieSlot name="waiting-lobby" size={96} />
               </div>
-              <h2 className="mt-3 font-display text-3xl font-extrabold text-[#24143f] md:text-4xl">
+              <h2 className="mt-3 font-display text-3xl font-extrabold text-[#e6dcfb] md:text-4xl">
                 No public parties right now.
               </h2>
-              <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#24143f]/80">
+              <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#e6dcfb]/80">
                 Every public room shows up here automatically with live player counts. Host a quiz
                 and flip your room to public in the lobby to claim the first spot.
               </p>
@@ -819,17 +819,17 @@ export function BrowseClient() {
 
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           {room.hasPassword ? (
-                            <span className="inline-flex -rotate-1 items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#fde047] px-2.5 py-1 font-display text-xs font-extrabold text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                            <span className="inline-flex -rotate-1 items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                               <Lock className="h-3.5 w-3.5" strokeWidth={2.9} />
                               Password
                             </span>
                           ) : (
-                            <span className="rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#fff4dc] px-2.5 py-1 font-display text-xs font-extrabold text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                            <span className="rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                               Open Door
                             </span>
                           )}
                           {room.locked ? (
-                            <span className="inline-flex rotate-1 items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#fda4af] px-2.5 py-1 font-display text-xs font-extrabold text-[#3d0a1c] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                            <span className="inline-flex rotate-1 items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                               <Lock className="h-3.5 w-3.5" strokeWidth={2.9} />
                               Locked
                             </span>
@@ -837,12 +837,12 @@ export function BrowseClient() {
                         </div>
 
                         <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                          <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
                             <Users className="h-4 w-4" strokeWidth={2.9} />
                             <NumberFlow value={room.playerCount} />
                             <span className="font-display text-sm font-extrabold">players</span>
                           </span>
-                          <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#fff7e8]">
+                          <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
                             <Eye className="h-4 w-4" strokeWidth={2.9} />
                             <NumberFlow value={room.spectatorCount} />
                             <span className="font-display text-sm font-extrabold">watching</span>
@@ -871,7 +871,7 @@ export function BrowseClient() {
             </div>
           )}
 
-          <p className="mt-8 text-center font-display text-sm font-bold text-[#fff4dc]/80">
+          <p className="mt-8 text-center font-display text-sm font-bold text-[#ece4fb]/80">
             Auto-refreshes every 5 seconds · {rooms.length}{" "}
             {rooms.length === 1 ? "public room" : "public rooms"} live
           </p>

@@ -38,9 +38,7 @@ export function getPlayedGames(): PlayedGameEntry[] {
           quizTitle: entry.quizTitle,
           placement: entry.placement,
           score: entry.score,
-          ...(typeof entry.historyToken === "string"
-            ? { historyToken: entry.historyToken }
-            : {}),
+          ...(typeof entry.historyToken === "string" ? { historyToken: entry.historyToken } : {}),
           savedAt: typeof entry.savedAt === "number" ? entry.savedAt : Date.now(),
         });
       }

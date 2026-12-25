@@ -13,16 +13,16 @@ export type BadgeTone =
   | "ink";
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  sun: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
-  "hot-pink": "border-[#2b1947] bg-[#ff8fc4] text-[#34102a]",
-  lime: "border-[#2b1947] bg-[#bef264] text-[#17301c]",
-  sky: "border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44]",
-  violet: "border-[#2b1947] bg-[#c4b5fd] text-[#2b1a56]",
-  tangerine: "border-[#2b1947] bg-[#fdba74] text-[#3d1a0d]",
-  paper: "border-[#2b1947] bg-[#fff4dc] text-[#2b1947]",
-  correct: "border-[#2b1947] bg-[#6ee7b7] text-[#052e22]",
-  wrong: "border-[#2b1947] bg-[#fda4af] text-[#3d0a1c]",
-  ink: "border-[#fff4dc]/70 bg-[#24143f] text-[#fff4dc]",
+  sun: "border-[#a78bfa] bg-[#1b1238] text-[#ede4ff]",
+  "hot-pink": "border-[#ff6fae] bg-[#26102a] text-[#ffe4f1]",
+  lime: "border-[#60a5fa] bg-[#101a33] text-[#e2efff]",
+  sky: "border-[#60a5fa] bg-[#101a33] text-[#e2efff]",
+  violet: "border-[#a78bfa] bg-[#1b1238] text-[#ede4ff]",
+  tangerine: "border-[#fb7185] bg-[#2a0f1e] text-[#ffe1e8]",
+  paper: "border-[#b9a3f0]/70 bg-[#171030] text-[#ece4fb]",
+  correct: "border-[#60a5fa] bg-[#12213f] text-[#e3edff]",
+  wrong: "border-[#fb7185] bg-[#2a0d1e] text-[#ffe1e8]",
+  ink: "border-[#b9a3f0]/60 bg-[#171030] text-[#ece4fb]",
 };
 
 export function Badge({
@@ -56,7 +56,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "badge-sticker inline-flex items-center gap-1.5 border-2 px-3 py-1 font-display text-[13px] leading-none font-extrabold shadow-[3px_3px_0_rgba(10,4,22,0.45)]",
+        "badge-sticker inline-flex items-center gap-1.5 border-2 px-3 py-1 font-display text-[13px] leading-none font-extrabold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
         BADGE_TONES[tone],
         tiltClass,
         className,

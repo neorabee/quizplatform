@@ -36,9 +36,9 @@ export function PausedOverlay({
         initial={reduced ? undefined : { scale: 0.88, y: 16, rotate: -2 }}
         animate={{ scale: 1, rotate: -0.6, y: 0 }}
         transition={{ type: "spring", stiffness: 360, damping: 24 }}
-        className="speech-bubble bubble-violet relative w-full max-w-md px-6 py-8 text-center text-[#fff7e8] md:px-8"
+        className="speech-bubble bubble-violet relative w-full max-w-md px-6 py-8 text-center text-[#ece4fb] md:px-8"
       >
-        <span className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#fde047]/85" aria-hidden="true" />
+        <span className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#1b1238]/90" aria-hidden="true" />
         <svg
           aria-hidden="true"
           viewBox="0 0 60 44"
@@ -60,17 +60,17 @@ export function PausedOverlay({
             Paused
           </Badge>
           <div className="mt-4 flex justify-center">
-            <span className="flex h-16 w-16 -rotate-6 items-center justify-center rounded-[1.2rem_1.55rem_1.15rem_1.6rem/1.5rem_1.15rem_1.6rem_1.25rem] border-[2.5px] border-[#fff4dc] bg-[#fde047] text-[#24143f] shadow-[5px_6px_0_rgba(10,4,22,0.4)]">
+            <span className="flex h-16 w-16 -rotate-6 items-center justify-center rounded-[1.2rem_1.55rem_1.15rem_1.6rem/1.5rem_1.15rem_1.6rem_1.25rem] border-[2.5px] border-[#b9a3f0] bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
               <Pause className="h-8 w-8" strokeWidth={2.8} />
             </span>
           </div>
           <h1
             id="paused-overlay-title"
-            className="mt-4 font-display text-4xl leading-none font-extrabold text-[#fff7e8] drop-shadow-[0_3px_0_rgba(40,10,70,0.45)] md:text-5xl"
+            className="mt-4 font-display text-4xl leading-none font-extrabold text-[#ece4fb] md:text-5xl"
           >
             {hostDisconnected ? "Host stepped away!" : "Game paused!"}
           </h1>
-          <p className="mx-auto mt-3 max-w-sm text-base font-semibold text-[#fff4dc]/90">
+          <p className="mx-auto mt-3 max-w-sm text-base font-semibold text-[#ece4fb]/90">
             {hostDisconnected
               ? "The clock's frozen while the host gets back. Hang tight - we'll pick right back up where we left off."
               : "Take a breather. The clock's frozen and we'll jump back in the second the host hits resume."}

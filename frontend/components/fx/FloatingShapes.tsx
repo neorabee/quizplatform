@@ -89,7 +89,7 @@ const FLOATING_SHAPES = [
   },
   {
     shape: "circle" as const,
-    color: "text-[#fde047]",
+    color: "text-[#a78bfa]",
     glow: "rgba(10, 4, 22, 0.45)",
     pos: "bottom-28 left-[8%]",
     rot: 6,
@@ -98,7 +98,7 @@ const FLOATING_SHAPES = [
   },
   {
     shape: "square" as const,
-    color: "text-[#bef264]",
+    color: "text-[#93c5fd]",
     glow: "rgba(10, 4, 22, 0.45)",
     pos: "bottom-24 right-[7%]",
     rot: -10,
@@ -128,7 +128,7 @@ function FloatingShapeItem({
       style={{
         x: reduced ? 0 : parallaxX,
         y: reduced ? 0 : parallaxY,
-        filter: `drop-shadow(4px 5px 0 ${item.glow}) drop-shadow(0 0 24px rgba(255, 244, 220, 0.16))`,
+        filter: `drop-shadow(2px 3px 0 ${item.glow})`,
       }}
       className={cn("absolute", item.pos, item.color)}
     >

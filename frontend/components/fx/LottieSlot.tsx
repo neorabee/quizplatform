@@ -62,7 +62,7 @@ function FallbackGraphic({ name, reduced }: { name: LottieSlotName; reduced: boo
         {[0, 1, 2].map((idx) => (
           <motion.span
             key={idx}
-            className="inline-block h-3.5 w-3.5 rounded-full border-2 border-[#2b1947] bg-[#fde047] shadow-[2px_2px_0_rgba(10,4,22,0.35)]"
+            className="inline-block h-3.5 w-3.5 rounded-full border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 shadow-[0_2px_0_rgba(3,2,8,0.5)]"
             animate={
               reduced ? { opacity: [0.4, 1, 0.4] } : { y: [0, -6, 0], opacity: [0.55, 1, 0.55] }
             }
@@ -83,57 +83,57 @@ function FallbackGraphic({ name, reduced }: { name: LottieSlotName; reduced: boo
     { classes: string; icon: React.ReactNode; label?: string }
   > = {
     "confetti-burst": {
-      classes: "border-[#2b1947] bg-[#ff8fc4] text-[#34102a]",
+      classes: "border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#ffe1e8]",
       icon: <PartyPopper strokeWidth={2.3} />,
     },
     "confetti-cannon": {
-      classes: "border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44]",
+      classes: "border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe]",
       icon: <PartyPopper strokeWidth={2.3} />,
     },
     "check-correct": {
-      classes: "border-[#2b1947] bg-[#6ee7b7] text-[#052e22]",
+      classes: "border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe]",
       icon: <Check strokeWidth={3} />,
     },
     "cross-wrong": {
-      classes: "border-[#2b1947] bg-[#fda4af] text-[#3d0a1c]",
+      classes: "border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#ffe1e8]",
       icon: <X strokeWidth={3} />,
     },
     trophy: {
-      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      classes: "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb]",
       icon: <Trophy strokeWidth={2.3} />,
     },
     crown: {
-      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      classes: "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb]",
       icon: <Crown strokeWidth={2.3} />,
     },
     "fire-streak": {
-      classes: "border-[#2b1947] bg-[#fdba74] text-[#3d1a0d]",
+      classes: "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#ffe1e8]",
       icon: <Flame strokeWidth={2.3} />,
     },
     "waiting-lobby": {
-      classes: "border-[#2b1947] bg-[#a5f3fc] text-[#0c2a44]",
+      classes: "border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe]",
       icon: <Hourglass strokeWidth={2.3} />,
     },
     rocket: {
-      classes: "border-[#2b1947] bg-[#c4b5fd] text-[#2b1a56]",
+      classes: "border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#ede4ff]",
       icon: <Rocket strokeWidth={2.3} />,
     },
     "clock-tick": {
-      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      classes: "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb]",
       icon: <AlarmClock strokeWidth={2.3} />,
     },
     "medal-1": {
-      classes: "border-[#2b1947] bg-[#fde047] text-[#2a1637]",
+      classes: "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb]",
       icon: <Award strokeWidth={2.3} />,
       label: "1",
     },
     "medal-2": {
-      classes: "border-[#2b1947] bg-[#e2e8f0] text-[#1e293b]",
+      classes: "border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#e2e8f0]",
       icon: <Award strokeWidth={2.3} />,
       label: "2",
     },
     "medal-3": {
-      classes: "border-[#2b1947] bg-[#fdba74] text-[#3d1a0d]",
+      classes: "border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#ffe1e8]",
       icon: <Award strokeWidth={2.3} />,
       label: "3",
     },
@@ -147,7 +147,7 @@ function FallbackGraphic({ name, reduced }: { name: LottieSlotName; reduced: boo
       animate={reduced ? { opacity: 1 } : { scale: 1, rotate: -3, opacity: 1 }}
       transition={SPRING_BOUNCY}
       className={cn(
-        "relative flex h-full w-full items-center justify-center rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] shadow-[4px_5px_0_rgba(10,4,22,0.4)]",
+        "relative flex h-full w-full items-center justify-center rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] shadow-[0_2px_0_rgba(3,2,8,0.5)]",
         entry.classes,
       )}
     >
@@ -155,7 +155,7 @@ function FallbackGraphic({ name, reduced }: { name: LottieSlotName; reduced: boo
         {entry.icon}
       </span>
       {entry.label ? (
-        <span className="absolute -right-2 -bottom-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#2b1947] bg-[#fff4dc] font-mono text-xs font-bold text-[#2b1947]">
+        <span className="absolute -right-2 -bottom-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 font-mono text-xs font-bold text-[#e6dcfb]">
           {entry.label}
         </span>
       ) : null}

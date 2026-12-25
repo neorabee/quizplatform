@@ -59,7 +59,7 @@ export function SpectatorResultScreen() {
     .slice(0, 3);
 
   return (
-    <main className="flex min-h-dvh flex-col px-4 py-4 text-[#fff7e8] sm:px-6 md:px-8 md:py-6 xl:px-12">
+    <main className="flex min-h-dvh flex-col px-4 py-4 text-[#ece4fb] sm:px-6 md:px-8 md:py-6 xl:px-12">
       <p role="status" aria-live="polite" className="sr-only">
         {revealed ? `Correct answer: ${correctAnswerText}` : "Revealing the answer."}
       </p>
@@ -99,7 +99,7 @@ export function SpectatorResultScreen() {
             compact
             className="mx-auto w-full max-w-4xl"
           >
-            <h1 className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#fff7e8] drop-shadow-[0_2px_0_rgba(40,10,70,0.35)] sm:text-3xl md:text-4xl">
+            <h1 className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#ece4fb] sm:text-3xl md:text-4xl">
               {question.text}
             </h1>
           </QuestionBubble>
@@ -109,8 +109,8 @@ export function SpectatorResultScreen() {
                 key="revealed"
                 className="paper-card inline-flex items-center gap-2 px-5 py-2 font-display text-lg font-extrabold md:text-xl"
                 style={{
-                  background: "linear-gradient(135deg, #a7f3d0 0%, #34d399 100%)",
-                  borderColor: "#2b1947",
+                  background: "#12213f",
+                  borderColor: "#60a5fa",
                 }}
               >
                 Right answer: {correctAnswerText}
@@ -121,7 +121,7 @@ export function SpectatorResultScreen() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="inline-block font-display text-lg font-extrabold text-[#fff4dc]/85 md:text-xl"
+                className="inline-block font-display text-lg font-extrabold text-[#ece4fb]/85 md:text-xl"
               >
                 Drumroll please…
               </motion.p>
@@ -146,7 +146,7 @@ export function SpectatorResultScreen() {
 
             {topScorers.length > 0 ? (
               <div className="paper-card p-3.5 md:col-span-2">
-                <h3 className="font-display text-lg font-extrabold text-[#24143f]">
+                <h3 className="font-display text-lg font-extrabold text-[#e6dcfb]">
                   Quickest thinkers
                 </h3>
                 <ul className="mt-2 flex flex-wrap gap-2.5">
@@ -158,17 +158,17 @@ export function SpectatorResultScreen() {
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={SPRING_BOUNCY}
-                        className="flex rotate-[-1deg] items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fffdf7] px-2.5 py-1.5 shadow-[2px_2px_0_rgba(10,4,22,0.28)]"
+                        className="flex rotate-[-1deg] items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2.5 py-1.5 shadow-[0_2px_0_rgba(3,2,8,0.5)]"
                       >
                         <Avatar
                           seed={summary?.avatarSeed ?? `fun-emoji:${row.playerId}`}
                           name={summary?.name ?? "Player"}
                           size={30}
                         />
-                        <span className="font-display text-sm font-extrabold text-[#24143f]">
+                        <span className="font-display text-sm font-extrabold text-[#e6dcfb]">
                           {summary?.name ?? "Player"}
                         </span>
-                        <span className="font-mono text-xs font-bold text-[#047857]">
+                        <span className="font-mono text-xs font-bold text-[#1d4ed8]">
                           +{row.pointsGained}
                         </span>
                       </motion.li>
@@ -181,10 +181,10 @@ export function SpectatorResultScreen() {
 
           <section className="paper-card flex flex-col p-4 md:p-5" aria-label="Answer distribution">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#2b1947] bg-[#fde047] text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                 <BarChart3 className="h-4 w-4" strokeWidth={3} />
               </span>
-              <h2 className="font-display text-xl font-extrabold text-[#24143f]">
+              <h2 className="font-display text-xl font-extrabold text-[#e6dcfb]">
                 How the room split
               </h2>
             </div>
@@ -201,8 +201,10 @@ export function SpectatorResultScreen() {
                   >
                     <span
                       className={cn(
-                        "mb-1.5 rounded-[0.7rem_0.9rem_0.65rem_0.95rem/0.85rem_0.65rem_0.95rem_0.75rem] border-2 border-[#2b1947] px-2 py-0.5 font-mono text-xs font-bold shadow-[2px_2px_0_rgba(10,4,22,0.28)]",
-                        isCorrect ? "bg-[#34d399] text-[#052e22]" : "bg-[#fff4dc] text-[#2b1947]",
+                        "mb-1.5 rounded-[0.7rem_0.9rem_0.65rem_0.95rem/0.85rem_0.65rem_0.95rem_0.75rem] border-2 border-[#8b5cf6]/60 px-2 py-0.5 font-mono text-xs font-bold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+                        isCorrect
+                          ? "bg-[#101a33]/90 text-[#dbeafe]"
+                          : "bg-[#26102a]/90 text-[#e6dcfb]",
                       )}
                     >
                       {count}
@@ -218,15 +220,17 @@ export function SpectatorResultScreen() {
                         }
                         style={{ transformOrigin: "bottom center" }}
                         className={cn(
-                          "absolute inset-0 rounded-t-[1rem_1.3rem_0.4rem_0.4rem] border-2 border-b-0 border-[#2b1947]",
+                          "absolute inset-0 rounded-t-[1rem_1.3rem_0.4rem_0.4rem] border-2 border-b-0 border-[#8b5cf6]/60",
                           BAR_COLORS[idx % BAR_COLORS.length],
                         )}
                       />
                     </div>
                     <span
                       className={cn(
-                        "mt-2 flex h-8 w-8 -rotate-2 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#2b1947] font-display text-sm font-extrabold shadow-[2px_2px_0_rgba(10,4,22,0.28)]",
-                        isCorrect ? "bg-[#34d399] text-[#052e22]" : "bg-[#fff4dc] text-[#2b1947]",
+                        "mt-2 flex h-8 w-8 -rotate-2 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#8b5cf6]/60 font-display text-sm font-extrabold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+                        isCorrect
+                          ? "bg-[#101a33]/90 text-[#dbeafe]"
+                          : "bg-[#26102a]/90 text-[#e6dcfb]",
                       )}
                     >
                       {TILE_LABELS[idx] ?? idx + 1}
@@ -239,7 +243,7 @@ export function SpectatorResultScreen() {
         </div>
       </section>
 
-      <footer className="mt-5 flex items-center justify-center gap-2 font-display text-base font-bold text-[#fff4dc]/85">
+      <footer className="mt-5 flex items-center justify-center gap-2 font-display text-base font-bold text-[#ece4fb]/85">
         <LottieSlot name="loading-dots" size={30} />
         Waiting for the host to keep the chaos rolling…
       </footer>

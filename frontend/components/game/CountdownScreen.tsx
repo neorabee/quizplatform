@@ -24,27 +24,27 @@ const NUMBER_STYLES: Record<
   }
 > = {
   3: {
-    glow: "rgba(255, 77, 157, 0.45)",
+    glow: "rgba(244, 114, 182, 0.16)",
     color: "#ff86c8",
     drone: "#ff4d9d",
     caption: "Eyes up - here comes the question!",
   },
   2: {
-    glow: "rgba(56, 189, 248, 0.45)",
+    glow: "rgba(96, 165, 250, 0.14)",
     color: "#7dd3fc",
     drone: "#38bdf8",
     caption: "Thumbs loose. No blinking.",
   },
   1: {
-    glow: "rgba(251, 191, 36, 0.45)",
-    color: "#fde047",
-    drone: "#fbbf24",
+    glow: "rgba(167, 139, 250, 0.16)",
+    color: "#a78bfa",
+    drone: "#a78bfa",
     caption: "One more breath…",
   },
   0: {
-    glow: "rgba(52, 211, 153, 0.45)",
-    color: "#bef264",
-    drone: "#34d399",
+    glow: "rgba(96, 165, 250, 0.14)",
+    color: "#93c5fd",
+    drone: "#60a5fa",
     caption: "GO! Lock it in!",
   },
 };
@@ -117,7 +117,7 @@ export function CountdownScreen({
       data-countdown-screen
       data-remaining-ms={Math.round(effectiveRemaining)}
       data-countdown-number={displayKey}
-      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 py-8 text-center text-white"
+      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 py-8 text-center text-[#ece4fb]"
     >
       {/* Ambient colour wash per countdown number */}
       <div
@@ -136,12 +136,12 @@ export function CountdownScreen({
         Question {countdown.questionIndex + 1} of {countdown.totalQuestions}
       </Badge>
       {variant === "host" && quizTitle ? (
-        <p className="mt-3 font-display text-base font-bold text-amber-50/85">{quizTitle}</p>
+        <p className="mt-3 font-display text-base font-bold text-[#d9cdf3]/85">{quizTitle}</p>
       ) : null}
 
       <div className="relative mt-1 flex items-center justify-center">
         <Sparkle
-          className="absolute -top-4 -left-16 h-8 w-8 rotate-12 text-[#fde047] sm:-left-24 sm:h-11 sm:w-11"
+          className="absolute -top-4 -left-16 h-8 w-8 rotate-12 text-[#a78bfa] sm:-left-24 sm:h-11 sm:w-11"
           color={styleMeta.drone}
         />
         <Sparkle
@@ -163,8 +163,8 @@ export function CountdownScreen({
           )}
           style={{
             color: styleMeta.color,
-            WebkitTextStroke: "5px #fff4dc",
-            filter: `drop-shadow(8px 10px 0 rgba(10, 4, 22, 0.45)) drop-shadow(0 0 44px ${styleMeta.glow})`,
+            WebkitTextStroke: "5px #ece4fb",
+            filter: "drop-shadow(3px 4px 0 rgba(3, 2, 8, 0.55))",
           }}
         >
           {displayKey === 0 ? "GO!" : displayKey}
@@ -172,7 +172,7 @@ export function CountdownScreen({
       </div>
 
       <div className="paper-card relative mt-8 inline-block rotate-[-1.2deg] px-5 py-2.5 font-display text-base font-extrabold sm:text-lg">
-        <span className="tape -top-3 left-1/2 -ml-8 !w-16 !bg-[#f9a8d4]/80" aria-hidden="true" />
+        <span className="tape -top-3 left-1/2 -ml-8 !w-16 !bg-[#26102a]/90" aria-hidden="true" />
         {styleMeta.caption}
       </div>
 
@@ -181,7 +181,7 @@ export function CountdownScreen({
           <LottieSlot name="rocket" size={92} />
         </div>
       ) : (
-        <p className="mt-5 max-w-xs font-display text-base font-bold text-[#fff4dc]/75">
+        <p className="mt-5 max-w-xs font-display text-base font-bold text-[#ece4fb]/75">
           Keep your thumb ready - answer buttons pop up in a blink.
         </p>
       )}

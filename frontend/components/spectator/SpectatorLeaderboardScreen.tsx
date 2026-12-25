@@ -23,7 +23,7 @@ export function SpectatorLeaderboardScreen() {
   const totalQuestions = currentQuestion?.total ?? Math.max(1, questionNumber + 1);
 
   return (
-    <main className="flex min-h-dvh flex-col px-4 py-5 text-white sm:px-6 md:px-8 md:py-7 xl:px-12">
+    <main className="flex min-h-dvh flex-col px-4 py-5 text-[#ece4fb] sm:px-6 md:px-8 md:py-7 xl:px-12">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -36,12 +36,12 @@ export function SpectatorLeaderboardScreen() {
             </Badge>
           </div>
           <h1
-            className="mt-3 font-display text-4xl leading-none font-extrabold tracking-tight text-[#fff7e8] md:text-6xl"
+            className="mt-3 font-display text-4xl leading-none font-extrabold tracking-tight text-[#ece4fb] md:text-6xl"
             style={{ textShadow: "4px 5px 0 rgba(10, 4, 22, 0.45)" }}
           >
             The standings shuffle!
           </h1>
-          <p className="mt-2 font-display text-base font-bold text-[#fff4dc]/85">
+          <p className="mt-2 font-display text-base font-bold text-[#ece4fb]/85">
             After question {questionNumber + 1} of {totalQuestions}
             {quizTitle ? ` · ${quizTitle}` : ""}
           </p>
@@ -55,7 +55,7 @@ export function SpectatorLeaderboardScreen() {
         className="mx-auto mt-6 w-full max-w-4xl flex-1 space-y-3.5"
       >
         {shown.length === 0 ? (
-          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-solid border-[#fff4dc]/35 p-8 text-center font-display text-2xl font-bold">
+          <div className="rounded-[1.6rem_2.1rem_1.8rem_2.3rem/2rem_1.6rem_2.3rem_1.8rem] border-2 border-solid border-[#b9a3f0]/35 p-8 text-center font-display text-2xl font-bold">
             Nobody on the board yet - give it a second.
           </div>
         ) : (
@@ -77,13 +77,13 @@ export function SpectatorLeaderboardScreen() {
           </LayoutGroup>
         )}
         {hiddenCount > 0 ? (
-          <p className="pt-1 text-center font-display text-sm font-bold text-[#fff4dc]/80">
+          <p className="pt-1 text-center font-display text-sm font-bold text-[#ece4fb]/80">
             + {hiddenCount} more {hiddenCount === 1 ? "player" : "players"} climbing the board
           </p>
         ) : null}
       </motion.section>
 
-      <footer className="mt-4 flex items-center justify-center gap-2 font-display text-base font-bold text-[#fff4dc]/85">
+      <footer className="mt-4 flex items-center justify-center gap-2 font-display text-base font-bold text-[#ece4fb]/85">
         <LottieSlot name="loading-dots" size={30} />
         Waiting for the next question…
       </footer>

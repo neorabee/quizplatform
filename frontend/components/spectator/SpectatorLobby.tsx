@@ -42,7 +42,7 @@ export function SpectatorLobby({
   }, []);
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden px-5 py-5 text-[#fff7e8] sm:px-6">
+    <main className="relative flex min-h-screen flex-col overflow-hidden px-5 py-5 text-[#ece4fb] sm:px-6">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
@@ -58,8 +58,8 @@ export function SpectatorLobby({
         </Badge>
         <span
           className={cn(
-            "inline-flex -rotate-1 items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] px-3 py-1 font-display text-sm font-extrabold shadow-[2px_3px_0_rgba(10,4,22,0.38)]",
-            connected ? "bg-[#bef264] text-[#17301c]" : "bg-[#fda4af] text-[#3d0a1c]",
+            "inline-flex -rotate-1 items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 px-3 py-1 font-display text-sm font-extrabold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+            connected ? "bg-[#1b1238]/90 text-[#dbeafe]" : "bg-[#26102a]/90 text-[#ffe1e8]",
           )}
         >
           {connected ? (
@@ -76,7 +76,7 @@ export function SpectatorLobby({
           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.65, rotate: -6 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 22 }}
-          className="inline-flex -rotate-2 items-center gap-2 rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] border-[#2b1947] bg-[#fde047] px-5 py-1.5 font-display text-base font-extrabold text-[#2a1637] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
+          className="inline-flex -rotate-2 items-center gap-2 rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#1b1238]/90 px-5 py-1.5 font-display text-base font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
         >
           <Eye className="h-4 w-4" strokeWidth={3} />
           Front Row Seat
@@ -88,8 +88,8 @@ export function SpectatorLobby({
         >
           Watching live!
         </h1>
-        <p className="mt-3 font-display text-lg font-extrabold text-[#fde047]">{quizTitle}</p>
-        <p className="mt-2 max-w-sm font-sans text-base font-bold text-[#fff4dc]/90">
+        <p className="mt-3 font-display text-lg font-extrabold text-[#a78bfa]">{quizTitle}</p>
+        <p className="mt-2 max-w-sm font-sans text-base font-bold text-[#ece4fb]/90">
           You&apos;ll see every question, the live answer bars, and the leaderboard shuffle - just
           no buzzer in your hand.
         </p>
@@ -99,7 +99,7 @@ export function SpectatorLobby({
             <NumberFlow value={playersCount} />
             <span className="font-display text-sm font-extrabold">playing</span>
           </span>
-          <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#7dd3fc] px-3.5 py-1 font-mono text-sm font-bold text-[#0c2a44] shadow-[2px_3px_0_rgba(10,4,22,0.38)]">
+          <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#101a33]/90 px-3.5 py-1 font-mono text-sm font-bold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
             <span className="inline-flex items-center gap-1.5">
               <Eye className="h-4 w-4" strokeWidth={2.9} />
               <NumberFlow value={spectatorCount} />
@@ -132,7 +132,7 @@ export function SpectatorLobby({
         {!connected ? (
           <div
             role="status"
-            className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+            className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-2.5 font-display text-sm font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
           >
             Signal dipped - reconnecting your front-row seat.
           </div>

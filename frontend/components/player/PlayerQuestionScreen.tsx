@@ -76,7 +76,11 @@ function PlayerQuestionBody({
       pendingQuestionRef.current = null;
       if (ack.accepted) {
         const state = useRoomStore.getState();
-        if (!state.hasAnswered && lastChoiceRef.current && state.currentQuestion?.index === question.index) {
+        if (
+          !state.hasAnswered &&
+          lastChoiceRef.current &&
+          state.currentQuestion?.index === question.index
+        ) {
           state.markAnsweredLocally(lastChoiceRef.current);
         }
         setAckMessage(null);
@@ -188,7 +192,7 @@ function PlayerQuestionBody({
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
-            className="text-center font-display text-2xl leading-snug font-extrabold break-words text-[#fff7e8] drop-shadow-[0_2px_0_rgba(40,10,70,0.35)] sm:text-3xl"
+            className="text-center font-display text-2xl leading-snug font-extrabold break-words text-[#ece4fb] sm:text-3xl"
           >
             {question.text}
           </motion.h1>
@@ -202,7 +206,7 @@ function PlayerQuestionBody({
                 animate={{ opacity: 1, rotateY: 0 }}
                 transition={SPRING_BOUNCY}
                 onError={() => setImageFailed(true)}
-                className="max-h-40 -rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238] object-contain shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                className="max-h-40 -rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-[2.5px] border-[#b9a3f0] bg-[#1a1238] object-contain shadow-[0_2px_0_rgba(3,2,8,0.5)]"
               />
             </div>
           ) : null}
@@ -251,14 +255,14 @@ function PlayerQuestionBody({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={reduced ? { duration: 0.14 } : SPRING_BOUNCY}
-              className="flex -rotate-1 items-center justify-center gap-3 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-[2.5px] border-[#fff4dc] bg-[linear-gradient(135deg,#bef264,#34d399)] px-4 py-3 text-[#10291c] shadow-[0_5px_0_rgba(10,4,22,0.4)]"
+              className="flex -rotate-1 items-center justify-center gap-3 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-[2.5px] border-[#b9a3f0] bg-[#171030]/90 px-4 py-3 text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
             >
               <LottieSlot name="loading-dots" size={40} />
               <div className="text-left">
                 <p className="font-display text-xl leading-none font-extrabold">
                   Locked in! Waiting…
                 </p>
-                <p className="mt-1 text-sm font-bold text-[#10291c]/75">
+                <p className="mt-1 text-sm font-bold text-[#dbeafe]/75">
                   Fingers crossed - the reveal is coming.
                 </p>
               </div>
@@ -272,7 +276,7 @@ function PlayerQuestionBody({
               className="space-y-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-display text-base font-bold text-[#fff4dc]/85">
+                <p className="font-display text-base font-bold text-[#ece4fb]/85">
                   {connected
                     ? multiPicked.length > 0
                       ? `${multiPicked.length} pick${multiPicked.length === 1 ? "" : "s"} ready - no changing after you lock it.`
@@ -296,7 +300,7 @@ function PlayerQuestionBody({
               {ackMessage ? (
                 <p
                   role="alert"
-                  className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#ff8fa3] px-4 py-2.5 text-center font-display text-base font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                  className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-2.5 text-center font-display text-base font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
                 >
                   {ackMessage}
                 </p>
@@ -314,8 +318,8 @@ function PlayerQuestionBody({
                 className={cn(
                   "rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-2 border-solid px-4 py-3 text-center font-display text-base font-bold",
                   !connected
-                    ? "border-[#fde047]/70 bg-[#fde047]/15 text-[#fde047]"
-                    : "border-[#fff4dc]/35 text-[#fff4dc]/80",
+                    ? "border-[#a78bfa]/70 bg-[#1b1238]/25 text-[#a78bfa]"
+                    : "border-[#b9a3f0]/35 text-[#ece4fb]/80",
                 )}
               >
                 {connected
@@ -325,7 +329,7 @@ function PlayerQuestionBody({
               {ackMessage ? (
                 <p
                   role="alert"
-                  className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#ff8fa3] px-4 py-2.5 text-center font-display text-base font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                  className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-2.5 text-center font-display text-base font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
                 >
                   {ackMessage}
                 </p>

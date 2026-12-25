@@ -23,7 +23,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {label ? (
         <label
           htmlFor={inputId}
-          className="mb-2 block font-display text-base font-bold text-amber-50/90"
+          className="mb-2 block font-display text-base font-bold text-[#d9cdf3]"
         >
           {label}
         </label>
@@ -43,11 +43,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           ref={ref}
           id={inputId}
           className={cn(
-            "min-h-13 w-full rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#fff4dc]/45 bg-[#1b123c]/80 px-4 py-3 text-lg font-bold text-[#fff7e8] shadow-[0_4px_0_rgba(10,4,22,0.35)] transition-all duration-200",
-            "placeholder:font-semibold placeholder:text-[#fff4dc]/40",
-            "focus:border-[#fde047] focus:bg-[#23164a]/90 focus:shadow-[0_4px_0_rgba(10,4,22,0.35),0_0_0_4px_rgba(253,224,71,0.22)] focus:outline-none",
-            error &&
-              "border-[#fda4af] bg-[#3a1230]/85 shadow-[0_4px_0_rgba(10,4,22,0.35),0_0_0_4px_rgba(251,113,133,0.2)]",
+            "min-h-13 w-full rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#a78bfa]/50 bg-[#140d2c]/85 px-4 py-3 text-lg font-bold text-[#ece4fb] shadow-[0_2px_0_rgba(3,2,8,0.5)] transition-all duration-200",
+            "placeholder:font-semibold placeholder:text-[#b9a8db]/45",
+            "focus:border-[#f472b6] focus:bg-[#1b1238] focus:shadow-[0_2px_0_rgba(3,2,8,0.5)] focus:outline-none",
+            error && "border-[#fb7185] bg-[#2a1020]/90 shadow-[0_2px_0_rgba(3,2,8,0.5)]",
             className,
           )}
           aria-invalid={error ? true : undefined}
@@ -55,7 +54,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         />
       </motion.div>
       {error ? (
-        <p role="alert" className="mt-2 font-display text-sm font-bold text-rose-200">
+        <p role="alert" className="mt-2 font-display text-sm font-bold text-[#fda4af]">
           {error}
         </p>
       ) : null}

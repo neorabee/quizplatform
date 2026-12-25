@@ -45,7 +45,7 @@ export function PlayerLobby({
   }, []);
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden px-5 py-5 text-[#fff7e8] sm:px-6">
+    <main className="relative flex min-h-screen flex-col overflow-hidden px-5 py-5 text-[#ece4fb] sm:px-6">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
@@ -60,8 +60,8 @@ export function PlayerLobby({
         </Badge>
         <span
           className={cn(
-            "inline-flex -rotate-1 items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] px-3 py-1 font-display text-sm font-extrabold shadow-[2px_3px_0_rgba(10,4,22,0.38)]",
-            connected ? "bg-[#bef264] text-[#17301c]" : "bg-[#fda4af] text-[#3d0a1c]",
+            "inline-flex -rotate-1 items-center gap-1.5 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 px-3 py-1 font-display text-sm font-extrabold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+            connected ? "bg-[#1b1238]/90 text-[#dbeafe]" : "bg-[#26102a]/90 text-[#ffe1e8]",
           )}
         >
           {connected ? (
@@ -78,7 +78,7 @@ export function PlayerLobby({
           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -8 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 20 }}
-          className="inline-flex -rotate-2 items-center justify-center rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] border-[#2b1947] bg-[#fde047] px-5 py-1.5 font-display text-lg font-extrabold text-[#2a1637] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
+          className="inline-flex -rotate-2 items-center justify-center rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#1b1238]/90 px-5 py-1.5 font-display text-lg font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
         >
           You&apos;re in!
         </motion.div>
@@ -92,22 +92,22 @@ export function PlayerLobby({
         </motion.div>
 
         <h1
-          className="mt-4 max-w-sm font-display text-5xl leading-none font-extrabold break-words text-[#fff7e8] sm:text-6xl"
+          className="mt-4 max-w-sm font-display text-5xl leading-none font-extrabold break-words text-[#ece4fb] sm:text-6xl"
           style={{ textShadow: "5px 6px 0 rgba(10, 4, 22, 0.45)" }}
         >
           {name}
         </h1>
-        <p className="mt-3 font-display text-lg font-bold text-[#fff4dc]/90">
+        <p className="mt-3 font-display text-lg font-bold text-[#ece4fb]/90">
           Waiting for the host to hit go…
         </p>
-        <p className="mt-1 font-display text-base font-extrabold text-[#fde047]">{quizTitle}</p>
+        <p className="mt-1 font-display text-base font-extrabold text-[#a78bfa]">{quizTitle}</p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <span className="paper-card inline-flex -rotate-1 items-center gap-1.5 px-3.5 py-1 font-mono text-sm font-bold">
             <NumberFlow value={playersCount} />
             <span className="font-display text-sm font-extrabold">in the room</span>
           </span>
-          <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#ff8fc4] px-3.5 py-1 font-mono text-sm font-bold text-[#34102a] shadow-[2px_3px_0_rgba(10,4,22,0.38)]">
+          <span className="rotate-1 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-3.5 py-1 font-mono text-sm font-bold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
             {formatRoomCode(code)}
           </span>
         </div>
@@ -136,7 +136,7 @@ export function PlayerLobby({
         {!connected ? (
           <div
             role="status"
-            className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+            className="mt-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-2.5 font-display text-sm font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
           >
             Signal dipped - hanging tight until you&apos;re back in.
           </div>

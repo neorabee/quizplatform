@@ -3,7 +3,7 @@
 import confetti from "canvas-confetti";
 import { isReducedMotionPreferred } from "./motion";
 
-const PARTY_COLORS = ["#ff4d9d", "#a78bfa", "#38bdf8", "#34d399", "#fbbf24", "#fb923c", "#ffffff"];
+const PARTY_COLORS = ["#ff4d9d", "#a78bfa", "#38bdf8", "#60a5fa", "#a78bfa", "#f472b6", "#ffffff"];
 
 export function fireConfettiBurst(origin: { x?: number; y?: number } = { x: 0.5, y: 0.65 }): void {
   if (typeof window === "undefined" || isReducedMotionPreferred()) {

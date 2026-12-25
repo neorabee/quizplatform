@@ -152,12 +152,12 @@ export function QuizLibrary() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070511]/75 px-4 py-4 text-white backdrop-blur-xl md:px-8">
+      <header className="sticky top-0 z-30 border-b border-[#b9a3f0]/10 bg-[#070511]/75 px-4 py-4 text-[#ece4fb] backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 md:gap-4">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#fff4dc] transition-colors hover:border-[#fff4dc] hover:bg-[#241a4e]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e]"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
@@ -196,14 +196,14 @@ export function QuizLibrary() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="mb-6 flex items-start justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-4 font-display font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+              className="mb-6 flex items-start justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-4 font-display font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
             >
               <span>{error}</span>
               <button
                 type="button"
                 onClick={() => setError(null)}
                 aria-label="Dismiss error"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-[#2b1947]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-[#8b5cf6]/60"
               >
                 <X className="h-4 w-4" strokeWidth={3} />
               </button>
@@ -219,14 +219,14 @@ export function QuizLibrary() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="mb-6 flex items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#bef264] p-4 font-display font-extrabold text-[#17301c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+              className="mb-6 flex items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#1b1238]/90 p-4 font-display font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
             >
               <span>{success}</span>
               <button
                 type="button"
                 onClick={() => setSuccess(null)}
                 aria-label="Dismiss message"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-[#2b1947]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-[#8b5cf6]/60"
               >
                 <X className="h-4 w-4" strokeWidth={3} />
               </button>
@@ -241,10 +241,10 @@ export function QuizLibrary() {
           </div>
         ) : loadError ? (
           <div className="paper-card mx-auto max-w-xl rotate-[-0.8deg] p-6 text-center">
-            <h2 className="font-display text-3xl font-extrabold text-[#24143f]">
+            <h2 className="font-display text-3xl font-extrabold text-[#e6dcfb]">
               Couldn&apos;t crack the crate open.
             </h2>
-            <p className="mt-2 font-sans font-bold text-[#24143f]/80">{loadError}</p>
+            <p className="mt-2 font-sans font-bold text-[#e6dcfb]/80">{loadError}</p>
             <div className="mt-5 flex justify-center gap-3">
               <Button variant="sun" size="md" onClick={() => void loadQuizzes()}>
                 Try Again
@@ -289,7 +289,7 @@ export function QuizLibrary() {
                           {quiz.questions.length}{" "}
                           {quiz.questions.length === 1 ? "question" : "questions"}
                         </Badge>
-                        <span className="font-display text-sm font-bold text-[#fff4dc]/85">
+                        <span className="font-display text-sm font-bold text-[#ece4fb]/85">
                           {formatCreated(quiz.createdAt)}
                         </span>
                       </div>
@@ -298,18 +298,18 @@ export function QuizLibrary() {
                         {quiz.title}
                       </h2>
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#7dd3fc] px-2.5 py-1 font-display text-xs font-extrabold text-[#0c2a44] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                        <span className="inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#101a33]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                           {quizTypeLabel(quiz.quizType)}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#fde047] px-2.5 py-1 font-display text-xs font-extrabold text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+                        <span className="inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                           <Tag className="h-3.5 w-3.5" strokeWidth={2.9} />
                           {genreLabel(quiz.genre)}
                         </span>
                         <span
                           className={
                             quiz.isPublic
-                              ? "inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#bef264] px-2.5 py-1 font-display text-xs font-extrabold text-[#17301c] shadow-[2px_2px_0_rgba(10,4,22,0.3)]"
-                              : "inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#fff4dc]/45 bg-[#1a1238]/75 px-2.5 py-1 font-display text-xs font-extrabold text-[#fff4dc]/80"
+                              ? "inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+                              : "inline-flex items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#b9a3f0]/45 bg-[#1a1238]/75 px-2.5 py-1 font-display text-xs font-extrabold text-[#ece4fb]/80"
                           }
                         >
                           <Globe className="h-3.5 w-3.5" strokeWidth={2.9} />
@@ -317,11 +317,11 @@ export function QuizLibrary() {
                         </span>
                       </div>
                       {firstQuestion ? (
-                        <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#fff4dc]/85">
+                        <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#ece4fb]/85">
                           First up: {firstQuestion}
                         </p>
                       ) : (
-                        <p className="mt-2 font-sans text-sm font-bold text-[#fff4dc]/85">
+                        <p className="mt-2 font-sans text-sm font-bold text-[#ece4fb]/85">
                           Add a question to get this party rolling.
                         </p>
                       )}

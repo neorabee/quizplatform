@@ -93,9 +93,8 @@ export function Avatar({
       transition={SPRING_BOUNCY}
       style={{ width: size, height: size }}
       className={cn(
-        "relative inline-flex shrink-0 overflow-hidden rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#fff4dc] bg-[#1a1238] shadow-[3px_4px_0_rgba(10,4,22,0.42)]",
-        selected &&
-          "border-[#fde047] shadow-[3px_4px_0_rgba(10,4,22,0.42),0_0_0_3px_rgba(253,224,71,0.45)]",
+        "relative inline-flex shrink-0 overflow-hidden rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#b9a3f0] bg-[#1a1238] shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+        selected && "border-[#a78bfa] shadow-[0_2px_0_rgba(3,2,8,0.5)]",
         !connected && "opacity-45 grayscale",
         className,
       )}
@@ -108,7 +107,7 @@ export function Avatar({
       {!connected ? (
         <span
           title="Offline - reconnecting"
-          className="absolute right-0.5 bottom-0.5 h-3 w-3 rounded-full border border-[#fff4dc] bg-[#ff4d6d]"
+          className="absolute right-0.5 bottom-0.5 h-3 w-3 rounded-full border border-[#b9a3f0] bg-[#2a0f1e]/90"
         />
       ) : null}
     </motion.div>

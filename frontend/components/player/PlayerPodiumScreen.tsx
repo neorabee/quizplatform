@@ -20,9 +20,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 const PODIUM_TONES: Record<number, string> = {
-  1: "border-[#2b1947] bg-[linear-gradient(120deg,#fde047_0%,#fbbf24_100%)] text-[#2b1947]",
-  2: "border-[#2b1947] bg-[linear-gradient(120deg,#f1f5f9_0%,#cbd5e1_100%)] text-[#1e293b]",
-  3: "border-[#2b1947] bg-[linear-gradient(120deg,#fdba74_0%,#fb923c_100%)] text-[#3d1a0d]",
+  1: "border-[#8b5cf6]/60 bg-[#171030]/90 text-[#e6dcfb]",
+  2: "border-[#8b5cf6]/60 bg-[#171030]/90 text-[#e2e8f0]",
+  3: "border-[#8b5cf6]/60 bg-[#171030]/90 text-[#ffe1e8]",
 };
 
 export function PlayerPodiumScreen({ code }: { code: string }) {
@@ -96,7 +96,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
   return (
     <main
       className={cn(
-        "relative min-h-dvh overflow-hidden px-4 py-6 text-[#fff7e8] sm:px-6",
+        "relative min-h-dvh overflow-hidden px-4 py-6 text-[#ece4fb] sm:px-6",
         !reduced && "transition-colors duration-300",
       )}
     >
@@ -105,7 +105,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
         className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
         style={{
           background: isPodiumPhase
-            ? "radial-gradient(100% 80% at 50% 30%, rgba(253,224,71,0.22) 0%, transparent 65%)"
+            ? "radial-gradient(100% 80% at 50% 30%, rgba(167,139,250,0.22) 0%, transparent 65%)"
             : "radial-gradient(100% 80% at 50% 30%, rgba(139,92,246,0.18) 0%, transparent 65%)",
         }}
       />
@@ -115,7 +115,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
             Final Results
           </Badge>
           {quizTitle ? (
-            <span className="font-display text-sm font-bold text-[#fff4dc]/80">{quizTitle}</span>
+            <span className="font-display text-sm font-bold text-[#ece4fb]/80">{quizTitle}</span>
           ) : null}
         </header>
 
@@ -137,7 +137,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
         <h1
           className={cn(
             "mt-4 font-display text-4xl leading-none font-extrabold tracking-tight break-words sm:text-5xl",
-            myRank === 1 ? "text-gradient" : "text-[#fff7e8]",
+            myRank === 1 ? "text-gradient" : "text-[#ece4fb]",
           )}
           style={
             myRank === 1
@@ -147,17 +147,17 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
         >
           {heading}
         </h1>
-        <p className="mt-2 font-display text-lg font-extrabold text-[#fff4dc]/90">{myName}</p>
+        <p className="mt-2 font-display text-lg font-extrabold text-[#ece4fb]/90">{myName}</p>
 
         <div className="paper-card mt-5 inline-flex rotate-[-1.2deg] flex-col items-center px-7 py-3">
-          <span className="font-mono text-4xl font-bold tracking-tight text-[#24143f] sm:text-5xl">
+          <span className="font-mono text-4xl font-bold tracking-tight text-[#e6dcfb] sm:text-5xl">
             <NumberFlow value={myScore} />
           </span>
-          <span className="font-display text-base font-extrabold text-[#24143f]/75">
+          <span className="font-display text-base font-extrabold text-[#e6dcfb]/75">
             final points
           </span>
           {myPodiumEntry ? (
-            <span className="mt-0.5 font-mono text-xs font-bold text-[#24143f]/70">
+            <span className="mt-0.5 font-mono text-xs font-bold text-[#e6dcfb]/70">
               {myPodiumEntry.correctCount} / {myPodiumEntry.totalQuestions} correct
             </span>
           ) : null}
@@ -179,10 +179,11 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
                     delay: reduced ? 0 : 0.08 + idx * 0.1,
                   }}
                   className={cn(
-                    "flex items-center gap-3 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-[2.5px] p-3 text-left shadow-[0_5px_0_rgba(10,4,22,0.4)]",
+                    "flex items-center gap-3 rounded-[1.4rem_1.8rem_1.5rem_1.9rem/1.7rem_1.3rem_1.9rem_1.5rem] border-[2.5px] p-3 text-left shadow-[0_2px_0_rgba(3,2,8,0.5)]",
                     entry.place === 2 && "-rotate-1",
                     entry.place === 3 && "rotate-1",
-                    PODIUM_TONES[entry.place] ?? "border-[#2b1947] bg-[#fff4dc] text-[#2b1947]",
+                    PODIUM_TONES[entry.place] ??
+                      "border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#e6dcfb]",
                     isMe && "outline-3 outline-offset-2 outline-[#ff4d9d]",
                   )}
                 >
@@ -209,7 +210,7 @@ export function PlayerPodiumScreen({ code }: { code: string }) {
 
         <footer className="mt-7 flex w-full flex-col items-center gap-3">
           {isPodiumPhase ? (
-            <div className="flex items-center gap-2 font-display text-sm font-bold text-[#fff4dc]/85">
+            <div className="flex items-center gap-2 font-display text-sm font-bold text-[#ece4fb]/85">
               <LottieSlot name="loading-dots" size={30} />
               Waiting for the host to wrap up…
             </div>

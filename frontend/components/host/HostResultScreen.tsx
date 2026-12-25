@@ -52,7 +52,7 @@ export function HostResultScreen() {
   const correctAnswerText = question.options.filter((_, idx) => correctSet.has(idx)).join(" · ");
 
   return (
-    <main className="flex min-h-dvh flex-col px-4 pt-4 pb-28 text-[#fff7e8] sm:px-6 md:px-8 md:pt-6 md:pb-24 xl:px-12">
+    <main className="flex min-h-dvh flex-col px-4 pt-4 pb-28 text-[#ece4fb] sm:px-6 md:px-8 md:pt-6 md:pb-24 xl:px-12">
       <p role="status" aria-live="polite" className="sr-only">
         {revealed ? `Correct answer: ${correctAnswerText}` : "Revealing the answer."}
       </p>
@@ -84,7 +84,7 @@ export function HostResultScreen() {
       <section className="flex flex-1 flex-col justify-center gap-5 py-5 md:gap-6">
         <div className="mx-auto w-full max-w-5xl text-center">
           <QuestionBubble tone={bubbleToneFor(questionIndex)} className="mx-auto w-full max-w-4xl">
-            <h1 className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#fff7e8] drop-shadow-[0_3px_0_rgba(40,10,70,0.35)] sm:text-3xl md:text-4xl">
+            <h1 className="text-center font-display text-2xl leading-tight font-extrabold break-words text-[#ece4fb] sm:text-3xl md:text-4xl">
               {question.text}
             </h1>
           </QuestionBubble>
@@ -95,11 +95,11 @@ export function HostResultScreen() {
                 key="revealed"
                 className="paper-card inline-flex items-center gap-2 px-5 py-2 font-display text-xl font-extrabold md:text-2xl"
                 style={{
-                  background: "linear-gradient(135deg, #a7f3d0 0%, #34d399 100%)",
-                  borderColor: "#2b1947",
+                  background: "#12213f",
+                  borderColor: "#60a5fa",
                 }}
               >
-                <Sparkle className="h-5 w-5" color="#065f46" />
+                <Sparkle className="h-5 w-5" color="#93c5fd" />
                 Right answer: {correctAnswerText}
               </FlipReveal>
             ) : (
@@ -108,12 +108,12 @@ export function HostResultScreen() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="inline-flex items-center gap-2 font-display text-xl font-extrabold text-[#fff4dc]/85 md:text-2xl"
+                className="inline-flex items-center gap-2 font-display text-xl font-extrabold text-[#ece4fb]/85 md:text-2xl"
               >
                 <span className="inline-flex gap-1">
-                  <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#fde047] [animation-delay:-0.2s]" />
-                  <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#ff8fc4] [animation-delay:-0.1s]" />
-                  <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#7dd3fc]" />
+                  <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#1b1238]/90 [animation-delay:-0.2s]" />
+                  <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#26102a]/90 [animation-delay:-0.1s]" />
+                  <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#101a33]/90" />
                 </span>
                 Drumroll please…
               </motion.p>
@@ -139,10 +139,10 @@ export function HostResultScreen() {
 
           <section className="paper-card flex flex-col p-4 md:p-5" aria-label="Answer distribution">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#2b1947] bg-[#fde047] text-[#2b1947] shadow-[2px_2px_0_rgba(10,4,22,0.3)]">
+              <span className="flex h-8 w-8 -rotate-3 items-center justify-center rounded-[0.65rem_0.85rem_0.6rem_0.9rem/0.8rem_0.6rem_0.9rem_0.7rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                 <BarChart3 className="h-4 w-4" strokeWidth={3} />
               </span>
-              <h2 className="font-display text-xl font-extrabold text-[#24143f]">
+              <h2 className="font-display text-xl font-extrabold text-[#e6dcfb]">
                 How the room split
               </h2>
             </div>
@@ -159,8 +159,10 @@ export function HostResultScreen() {
                   >
                     <span
                       className={cn(
-                        "mb-1.5 rounded-[0.7rem_0.9rem_0.65rem_0.95rem/0.85rem_0.65rem_0.95rem_0.75rem] border-2 border-[#2b1947] px-2 py-0.5 font-mono text-xs font-bold shadow-[2px_2px_0_rgba(10,4,22,0.28)]",
-                        isCorrect ? "bg-[#34d399] text-[#052e22]" : "bg-[#fff4dc] text-[#2b1947]",
+                        "mb-1.5 rounded-[0.7rem_0.9rem_0.65rem_0.95rem/0.85rem_0.65rem_0.95rem_0.75rem] border-2 border-[#8b5cf6]/60 px-2 py-0.5 font-mono text-xs font-bold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+                        isCorrect
+                          ? "bg-[#101a33]/90 text-[#dbeafe]"
+                          : "bg-[#26102a]/90 text-[#e6dcfb]",
                       )}
                     >
                       {count}
@@ -176,15 +178,17 @@ export function HostResultScreen() {
                         }
                         style={{ transformOrigin: "bottom center" }}
                         className={cn(
-                          "absolute inset-0 rounded-t-[1rem_1.3rem_0.4rem_0.4rem] border-2 border-b-0 border-[#2b1947]",
+                          "absolute inset-0 rounded-t-[1rem_1.3rem_0.4rem_0.4rem] border-2 border-b-0 border-[#8b5cf6]/60",
                           BAR_COLORS[idx % BAR_COLORS.length],
                         )}
                       />
                     </div>
                     <span
                       className={cn(
-                        "mt-2 flex h-8 w-8 -rotate-2 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#2b1947] font-display text-sm font-extrabold shadow-[2px_2px_0_rgba(10,4,22,0.28)]",
-                        isCorrect ? "bg-[#34d399] text-[#052e22]" : "bg-[#fff4dc] text-[#2b1947]",
+                        "mt-2 flex h-8 w-8 -rotate-2 items-center justify-center rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#8b5cf6]/60 font-display text-sm font-extrabold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+                        isCorrect
+                          ? "bg-[#101a33]/90 text-[#dbeafe]"
+                          : "bg-[#26102a]/90 text-[#e6dcfb]",
                       )}
                     >
                       {TILE_LABELS[idx] ?? idx + 1}

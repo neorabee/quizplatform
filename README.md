@@ -222,9 +222,9 @@ flowchart LR
     R[Room state machine<br/>pure TS + injected timers]
   end
 
-  PG[(PostgreSQL<br/>quizzes · games · game_players · game_answers)]
-  RD[(Redis<br/>room:{code} JSON TTL · owner lock)]
-  FS[(Uploads volume<br/>/uploads)]
+  PG[("PostgreSQL<br/>quizzes · games · game_players · game_answers")]
+  RD[("Redis<br/>room:{code} JSON TTL · owner lock")]
+  FS[("Uploads volume<br/>/uploads")]
 
   H & P & S & B --> UI
   UI -->|REST /quizzes /rooms /history /uploads| N

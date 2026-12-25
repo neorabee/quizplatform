@@ -12,7 +12,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <main className="flex min-h-screen items-center justify-center px-4">
-          <p role="status" className="font-display text-2xl font-extrabold text-[#fff4dc]">
+          <p role="status" className="font-display text-2xl font-extrabold text-[#ece4fb]">
             Loading sign in…
           </p>
         </main>

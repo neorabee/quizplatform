@@ -18,12 +18,12 @@ export interface PinInputProps {
 
 const SLOT_TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "-rotate-1", "rotate-1"];
 const SLOT_ACCENTS = [
-  "border-[#ff9ccb] shadow-[0_5px_0_#9d174d]",
-  "border-[#7dd3fc] shadow-[0_5px_0_#075985]",
-  "border-[#fde047] shadow-[0_5px_0_#92400e]",
-  "border-[#bef264] shadow-[0_5px_0_#166534]",
-  "border-[#c4b5fd] shadow-[0_5px_0_#4c1d95]",
-  "border-[#fdba74] shadow-[0_5px_0_#9a3412]",
+  "border-[#ff6fae]",
+  "border-[#60a5fa]",
+  "border-[#a78bfa]",
+  "border-[#fb7185]",
+  "border-[#c084fc]",
+  "border-[#818cf8]",
 ];
 
 export function PinInput({
@@ -158,14 +158,14 @@ export function PinInput({
                 onPaste={handlePaste}
                 onFocus={(e) => e.currentTarget.select()}
                 className={cn(
-                  "h-14 w-10 rounded-[0.9rem_1.1rem_0.85rem_1.15rem/1.05rem_0.85rem_1.15rem_0.95rem] border-[3px] text-center font-mono text-2xl font-bold text-[#fff7e8] backdrop-blur-md transition-all duration-200 sm:h-20 sm:w-16 sm:text-4xl",
-                  "placeholder:text-white/20 focus:outline-none",
+                  "h-14 w-10 rounded-[0.9rem_1.1rem_0.85rem_1.15rem/1.05rem_0.85rem_1.15rem_0.95rem] border-[3px] text-center font-mono text-2xl font-bold text-[#ece4fb] backdrop-blur-md transition-all duration-200 sm:h-20 sm:w-16 sm:text-4xl",
+                  "placeholder:text-[#ece4fb]/20 focus:outline-none shadow-[0_2px_0_rgba(3,2,8,0.5)]",
                   error
-                    ? "border-[#fda4af] bg-[#4a102f] shadow-[0_5px_0_#881337,0_0_0_4px_rgba(251,113,133,0.25)]"
+                    ? "border-[#fb7185] bg-[#2a1020]"
                     : hasDigit
-                      ? cn("bg-[#2a1a56]", SLOT_ACCENTS[idx % SLOT_ACCENTS.length])
-                      : "border-[#fff4dc]/45 bg-[#1a1238]/80 shadow-[0_5px_0_rgba(10,4,22,0.42)]",
-                  "focus:border-[#fde047] focus:bg-[#2c1c5c] focus:ring-4 focus:ring-amber-300/20",
+                      ? cn("bg-[#1a1238]", SLOT_ACCENTS[idx % SLOT_ACCENTS.length])
+                      : "border-[#a78bfa]/45 bg-[#140d2c]/85",
+                  "focus:border-[#f472b6] focus:bg-[#1b1238]",
                   disabled && "cursor-not-allowed opacity-50",
                 )}
               />

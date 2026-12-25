@@ -27,16 +27,17 @@ export function TimerBar({
 
   const fillBackground =
     ratio > 0.5
-      ? "linear-gradient(90deg, #86efac 0%, #34d399 42%, #22d3ee 100%)"
+      ? "linear-gradient(90deg, #bfdbfe 0%, #60a5fa 42%, #22d3ee 100%)"
       : ratio > 0.25
-        ? "linear-gradient(90deg, #fde047 0%, #fbbf24 40%, #fb923c 100%)"
+        ? "linear-gradient(90deg, #a78bfa 0%, #a78bfa 40%, #f472b6 100%)"
         : "linear-gradient(90deg, #fb7185 0%, #f43f5e 50%, #e11d48 100%)";
 
-  const fillShadow = isUrgent
-    ? "3px 4px 0 0 #881337, 0 0 24px rgba(251, 113, 133, 0.65)"
-    : ratio > 0.5
-      ? "3px 4px 0 0 #0f766e, 0 0 22px rgba(52, 211, 153, 0.45)"
-      : "3px 4px 0 0 #9a3412, 0 0 22px rgba(251, 146, 60, 0.45)";
+  const fillShadow =
+    ratio > 0.5
+      ? "2px 2px 0 0 rgba(3,2,8,0.5)"
+      : ratio > 0.25
+        ? "2px 2px 0 0 rgba(3,2,8,0.5)"
+        : "2px 2px 0 0 rgba(3,2,8,0.5)";
 
   return (
     <motion.div
@@ -59,7 +60,7 @@ export function TimerBar({
         className={cn(
           "relative h-8 flex-1 overflow-hidden border-[2.5px] bg-[#1a1238]/85 shadow-[inset_0_3px_8px_rgba(8,3,20,0.55)] backdrop-blur-md md:h-10",
           "rounded-[1.2rem_1.5rem_1.15rem_1.6rem/1.45rem_1.15rem_1.55rem_1.25rem]",
-          isUrgent ? "border-[#fda4af]" : "border-[#fff4dc]/75",
+          isUrgent ? "border-[#fda4af]" : "border-[#b9a3f0]/75",
         )}
         role="progressbar"
         aria-valuemin={0}
@@ -89,8 +90,8 @@ export function TimerBar({
           "flex min-w-16 items-center justify-center border-[2.5px] px-3 py-1 font-mono text-xl font-bold md:min-w-20 md:text-2xl",
           "rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem]",
           isUrgent
-            ? "border-[#2b1947] bg-[#ff4d6d] text-white shadow-[3px_4px_0_#881337]"
-            : "border-[#2b1947] bg-[#fff4dc] text-[#2b1947] shadow-[3px_4px_0_rgba(10,4,22,0.45)]",
+            ? "border-[#8b5cf6]/60 bg-[#2a0f1e]/90 text-[#ece4fb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+            : "border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]",
         )}
       >
         {secondsLeft}s

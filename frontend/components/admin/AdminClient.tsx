@@ -95,7 +95,7 @@ export function AdminClient() {
 
   if (checking) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-4 text-[#fff7e8]">
+      <main className="flex min-h-screen items-center justify-center px-4 text-[#ece4fb]">
         <p role="status" className="font-display text-2xl font-extrabold">
           Checking admin access…
         </p>
@@ -105,7 +105,7 @@ export function AdminClient() {
 
   if (!user) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-[#fff7e8]">
+      <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-[#ece4fb]">
         <Card tone="ink" tilt={-1} className="w-full max-w-md text-center">
           <Badge tone="sun" tilt={-2}>
             <ShieldCheck className="h-4 w-4" strokeWidth={2.9} />
@@ -114,7 +114,7 @@ export function AdminClient() {
           <h1 className="mt-4 font-display text-4xl leading-none font-extrabold">
             Sign in as admin.
           </h1>
-          <p className="mt-3 font-sans font-bold text-[#fff4dc]/80">
+          <p className="mt-3 font-sans font-bold text-[#ece4fb]/80">
             This dashboard is only available to signed-in administrator accounts.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -138,7 +138,7 @@ export function AdminClient() {
 
   if (!user.isAdmin) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-[#fff7e8]">
+      <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-[#ece4fb]">
         <Card tone="hot-pink" tilt={1} className="w-full max-w-md text-center">
           <Badge tone="wrong" tilt={-2}>
             <ShieldCheck className="h-4 w-4" strokeWidth={2.9} />
@@ -147,7 +147,7 @@ export function AdminClient() {
           <h1 className="mt-4 font-display text-4xl leading-none font-extrabold">
             You don&apos;t have access.
           </h1>
-          <p className="mt-3 font-sans font-bold text-[#fff4dc]/85">
+          <p className="mt-3 font-sans font-bold text-[#ece4fb]/85">
             Signed in as <span className="font-display font-extrabold">{user.username}</span>. Only
             administrator accounts can open the admin panel.
           </p>
@@ -166,12 +166,12 @@ export function AdminClient() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070511]/75 px-4 py-4 text-white backdrop-blur-xl md:px-8">
+      <header className="sticky top-0 z-30 border-b border-[#b9a3f0]/10 bg-[#070511]/75 px-4 py-4 text-[#ece4fb] backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 md:gap-4">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#fff4dc] transition-colors hover:border-[#fff4dc] hover:bg-[#241a4e]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e]"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
@@ -206,7 +206,7 @@ export function AdminClient() {
         {error ? (
           <div
             role="alert"
-            className="mb-6 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-4 font-display font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+            className="mb-6 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-4 font-display font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
           >
             {error}
           </div>
@@ -214,7 +214,7 @@ export function AdminClient() {
         {notice ? (
           <div
             role="status"
-            className="mb-6 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#bef264] p-4 font-display font-extrabold text-[#17301c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+            className="mb-6 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#1b1238]/90 p-4 font-display font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
           >
             {notice}
           </div>
@@ -222,7 +222,7 @@ export function AdminClient() {
 
         <section aria-label="Admin overview" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card tone="sky" tilt={-1}>
-            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#fff4dc]/80">
+            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#ece4fb]/80">
               <Users className="h-4 w-4" strokeWidth={2.9} />
               Accounts
             </div>
@@ -231,7 +231,7 @@ export function AdminClient() {
             </p>
           </Card>
           <Card tone="violet" tilt={1}>
-            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#fff4dc]/80">
+            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#ece4fb]/80">
               <ShieldCheck className="h-4 w-4" strokeWidth={2.9} />
               Public Quizzes
             </div>
@@ -240,7 +240,7 @@ export function AdminClient() {
             </p>
           </Card>
           <Card tone="sun" tilt={-1}>
-            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#fff4dc]/85">
+            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#ece4fb]/85">
               <Eye className="h-4 w-4" strokeWidth={2.9} />
               Total Views
             </div>
@@ -249,7 +249,7 @@ export function AdminClient() {
             </p>
           </Card>
           <Card tone="hot-pink" tilt={1}>
-            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#fff4dc]/85">
+            <div className="flex items-center gap-2 font-display text-sm font-extrabold text-[#ece4fb]/85">
               <Heart className="h-4 w-4" strokeWidth={2.9} />
               Total Likes
             </div>
@@ -263,7 +263,7 @@ export function AdminClient() {
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2
               id="admin-users-heading"
-              className="font-display text-3xl font-extrabold text-[#fff4dc]"
+              className="font-display text-3xl font-extrabold text-[#ece4fb]"
             >
               Users
             </h2>
@@ -271,11 +271,11 @@ export function AdminClient() {
               {users.length} {users.length === 1 ? "account" : "accounts"}
             </Badge>
           </div>
-          <div className="overflow-x-auto rounded-[1.4rem] border-2 border-[#fff4dc]/35 bg-[#1a1238]/80">
+          <div className="overflow-x-auto rounded-[1.4rem] border-2 border-[#b9a3f0]/35 bg-[#1a1238]/80">
             <table className="w-full min-w-[42rem] border-collapse text-left">
               <caption className="sr-only">All registered user accounts</caption>
               <thead>
-                <tr className="border-b border-[#fff4dc]/25 font-display text-sm text-[#fff4dc]/80">
+                <tr className="border-b border-[#b9a3f0]/25 font-display text-sm text-[#ece4fb]/80">
                   <th scope="col" className="px-4 py-3">
                     Username
                   </th>
@@ -295,7 +295,7 @@ export function AdminClient() {
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-6 text-center font-display font-extrabold text-[#fff4dc]/75"
+                      className="px-4 py-6 text-center font-display font-extrabold text-[#ece4fb]/75"
                     >
                       Loading users…
                     </td>
@@ -304,15 +304,15 @@ export function AdminClient() {
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-6 text-center font-display font-extrabold text-[#fff4dc]/75"
+                      className="px-4 py-6 text-center font-display font-extrabold text-[#ece4fb]/75"
                     >
                       No users found.
                     </td>
                   </tr>
                 ) : (
                   users.map((account) => (
-                    <tr key={account.id} className="border-b border-[#fff4dc]/10 last:border-b-0">
-                      <td className="px-4 py-3 font-display text-lg font-extrabold text-white">
+                    <tr key={account.id} className="border-b border-[#b9a3f0]/10 last:border-b-0">
+                      <td className="px-4 py-3 font-display text-lg font-extrabold text-[#ece4fb]">
                         {account.username}
                       </td>
                       <td className="px-4 py-3">
@@ -320,10 +320,10 @@ export function AdminClient() {
                           {account.isAdmin ? "Admin" : "User"}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#fff4dc]/75">
+                      <td className="px-4 py-3 font-mono text-xs text-[#ece4fb]/75">
                         {account.id}
                       </td>
-                      <td className="px-4 py-3 font-sans text-sm font-bold text-[#fff4dc]/80">
+                      <td className="px-4 py-3 font-sans text-sm font-bold text-[#ece4fb]/80">
                         {formatDate(account.createdAt)}
                       </td>
                     </tr>
@@ -338,7 +338,7 @@ export function AdminClient() {
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2
               id="admin-quizzes-heading"
-              className="font-display text-3xl font-extrabold text-[#fff4dc]"
+              className="font-display text-3xl font-extrabold text-[#ece4fb]"
             >
               Public Quizzes
             </h2>
@@ -349,13 +349,13 @@ export function AdminClient() {
 
           {loading ? (
             <Card tone="ink">
-              <p className="text-center font-display text-xl font-extrabold text-[#fff4dc]/80">
+              <p className="text-center font-display text-xl font-extrabold text-[#ece4fb]/80">
                 Loading public quizzes…
               </p>
             </Card>
           ) : quizzes.length === 0 ? (
             <Card tone="ink">
-              <p className="text-center font-display text-xl font-extrabold text-[#fff4dc]/80">
+              <p className="text-center font-display text-xl font-extrabold text-[#ece4fb]/80">
                 No public quizzes right now.
               </p>
             </Card>
@@ -365,15 +365,15 @@ export function AdminClient() {
                 <li key={quiz.id}>
                   <Card tone="ink" className="flex flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                      <h3 className="break-words font-display text-2xl font-extrabold text-white">
+                      <h3 className="break-words font-display text-2xl font-extrabold text-[#ece4fb]">
                         {quiz.title}
                       </h3>
-                      <p className="mt-1 font-sans text-sm font-bold text-[#fff4dc]/75">
+                      <p className="mt-1 font-sans text-sm font-bold text-[#ece4fb]/75">
                         {quiz.quizType} · {quiz.genre} · {quiz.questionCount}{" "}
                         {quiz.questionCount === 1 ? "question" : "questions"} · created{" "}
                         {formatDate(quiz.createdAt)}
                       </p>
-                      <p className="mt-2 flex flex-wrap items-center gap-4 font-mono text-sm text-[#fff4dc]/80">
+                      <p className="mt-2 flex flex-wrap items-center gap-4 font-mono text-sm text-[#ece4fb]/80">
                         <span className="inline-flex items-center gap-1.5">
                           <Eye className="h-4 w-4" strokeWidth={2.7} />
                           {quiz.viewCount.toLocaleString()} views
@@ -382,7 +382,7 @@ export function AdminClient() {
                           <Heart className="h-4 w-4" strokeWidth={2.7} />
                           {quiz.likeCount.toLocaleString()} likes
                         </span>
-                        <span className="text-[#fff4dc]/50">{quiz.id}</span>
+                        <span className="text-[#ece4fb]/50">{quiz.id}</span>
                       </p>
                     </div>
 

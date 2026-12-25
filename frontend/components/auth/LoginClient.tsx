@@ -81,13 +81,13 @@ export function LoginClient() {
   };
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden px-4 py-5 text-[#fff7e8] sm:px-6 md:px-10">
+    <main className="relative flex min-h-screen flex-col overflow-hidden px-4 py-5 text-[#ece4fb] sm:px-6 md:px-10">
       <FloatingShapes className="hidden lg:block" />
 
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#fff4dc] transition-colors hover:border-[#fff4dc] hover:bg-[#241a4e] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-amber-200"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#e6dcfb]"
           style={{ boxShadow: "var(--shadow-xs)" }}
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
@@ -104,9 +104,9 @@ export function LoginClient() {
           <div className="paper-card relative w-full rotate-[-0.8deg] p-8 text-center">
             <span
               aria-hidden="true"
-              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#7dd3fc]/80"
+              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#101a33]/90"
             />
-            <p role="status" className="font-display text-2xl font-extrabold text-[#24143f]">
+            <p role="status" className="font-display text-2xl font-extrabold text-[#e6dcfb]">
               Checking your badge…
             </p>
           </div>
@@ -119,18 +119,18 @@ export function LoginClient() {
           >
             <span
               aria-hidden="true"
-              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#bef264]/85"
+              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#1b1238]/90"
             />
             <Badge tone="lime" tilt={-2}>
               Signed In
             </Badge>
-            <div className="mx-auto mt-4 flex h-16 w-16 -rotate-3 items-center justify-center rounded-[1.3rem_1.6rem_1.2rem_1.7rem/1.5rem_1.2rem_1.7rem_1.35rem] border-[2.5px] border-[#2b1947] bg-[#7dd3fc] font-display text-3xl font-extrabold text-[#0c2a44] shadow-[3px_4px_0_rgba(10,4,22,0.38)]">
+            <div className="mx-auto mt-4 flex h-16 w-16 -rotate-3 items-center justify-center rounded-[1.3rem_1.6rem_1.2rem_1.7rem/1.5rem_1.2rem_1.7rem_1.35rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#101a33]/90 font-display text-3xl font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
               {user.username.slice(0, 1).toUpperCase()}
             </div>
-            <h1 className="mt-4 font-display text-4xl leading-none font-extrabold text-[#24143f] sm:text-5xl">
-              You&apos;re in as <span className="break-words text-[#7e22ce]">{user.username}</span>
+            <h1 className="mt-4 font-display text-4xl leading-none font-extrabold text-[#e6dcfb] sm:text-5xl">
+              You&apos;re in as <span className="break-words text-[#c4b5fd]">{user.username}</span>
             </h1>
-            <p className="mt-3 font-sans text-base font-bold text-[#24143f]/80">
+            <p className="mt-3 font-sans text-base font-bold text-[#e6dcfb]/80">
               Your quizzes and hosted game history are tied to this account.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -164,11 +164,11 @@ export function LoginClient() {
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 18, rotate: 1.5, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, rotate: -0.8, scale: 1 }}
             transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
-            className="paper-card relative w-full p-6 text-[#24143f] sm:p-8"
+            className="paper-card relative w-full p-6 text-[#e6dcfb] sm:p-8"
           >
             <span
               aria-hidden="true"
-              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#fde047]/90"
+              className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#1b1238]/90"
             />
 
             <div className="text-center">
@@ -180,7 +180,7 @@ export function LoginClient() {
                 Claim your quiz badge.
               </h1>
               <Squiggle className="mx-auto mt-2 h-2.5 w-36" color="#ff4d9d" />
-              <p className="mx-auto mt-3 max-w-sm font-sans text-base font-bold text-[#24143f]/80">
+              <p className="mx-auto mt-3 max-w-sm font-sans text-base font-bold text-[#e6dcfb]/80">
                 Choose a username and password so your quizzes and hosted games stay yours.
               </p>
             </div>
@@ -202,7 +202,7 @@ export function LoginClient() {
                 disabled={submitting}
                 aria-describedby="username-hint"
               />
-              <p id="username-hint" className="font-sans text-sm font-semibold text-[#24143f]/70">
+              <p id="username-hint" className="font-sans text-sm font-semibold text-[#e6dcfb]/70">
                 2 to 24 characters. Letters, numbers, spaces, dots, dashes or underscores.
               </p>
 
@@ -223,14 +223,14 @@ export function LoginClient() {
                 disabled={submitting}
                 aria-describedby="password-hint"
               />
-              <p id="password-hint" className="font-sans text-sm font-semibold text-[#24143f]/70">
+              <p id="password-hint" className="font-sans text-sm font-semibold text-[#e6dcfb]/70">
                 6 to {MAX_PASSWORD_LENGTH} characters. New username? This sets your password.
               </p>
 
               {formError ? (
                 <p
                   role="alert"
-                  className="rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] px-4 py-2.5 font-display text-sm font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.35)]"
+                  className="rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-2.5 font-display text-sm font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
                 >
                   {formError}
                 </p>
@@ -250,11 +250,11 @@ export function LoginClient() {
               </div>
             </form>
 
-            <p className="mt-5 text-center font-sans text-sm font-bold text-[#24143f]/75">
+            <p className="mt-5 text-center font-sans text-sm font-bold text-[#e6dcfb]/75">
               Just here to play a room?{" "}
               <Link
                 href={nextTarget}
-                className="text-[#7e22ce] underline decoration-2 underline-offset-2 hover:text-[#be185d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7e22ce]"
+                className="text-[#c4b5fd] underline decoration-2 underline-offset-2 hover:text-[#be185d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7e22ce]"
               >
                 Skip sign-in and keep going
               </Link>
@@ -262,7 +262,7 @@ export function LoginClient() {
           </motion.div>
         )}
 
-        <p className="mt-6 max-w-md text-center font-sans text-sm font-bold text-[#fff4dc]/75">
+        <p className="mt-6 max-w-md text-center font-sans text-sm font-bold text-[#ece4fb]/75">
           Signing in moves any quizzes you made as a guest on this browser into your account.
         </p>
       </section>

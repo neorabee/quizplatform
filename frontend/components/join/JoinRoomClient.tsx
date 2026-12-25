@@ -208,10 +208,10 @@ export function JoinRoomClient({ code }: { code: string }) {
 
   if (checkState === "checking") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-5 text-center text-[#fff7e8]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-5 text-center text-[#ece4fb]">
         <LottieSlot name="loading-dots" size={76} />
         <h1 className="font-display text-4xl font-extrabold">Sizing up the room…</h1>
-        <p className="font-display text-base font-bold text-[#fff4dc]/80">
+        <p className="font-display text-base font-bold text-[#ece4fb]/80">
           Checking code {formatRoomCode(code)}
         </p>
       </main>
@@ -222,14 +222,14 @@ export function JoinRoomClient({ code }: { code: string }) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
         <div className="paper-card relative w-full max-w-lg rotate-[-0.8deg] p-6 text-center sm:p-8">
-          <span className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#fda4af]/85" aria-hidden="true" />
+          <span className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#26102a]/90" aria-hidden="true" />
           <Badge tone="wrong" tilt={-2}>
             Room Hiccup
           </Badge>
-          <h1 className="mt-3 font-display text-4xl leading-none font-extrabold text-[#24143f] sm:text-5xl">
+          <h1 className="mt-3 font-display text-4xl leading-none font-extrabold text-[#e6dcfb] sm:text-5xl">
             Can&apos;t drop you in.
           </h1>
-          <p className="mt-3 font-sans text-base font-bold text-[#24143f]/80">{checkError}</p>
+          <p className="mt-3 font-sans text-base font-bold text-[#e6dcfb]/80">{checkError}</p>
           <div className="mt-6 flex justify-center">
             <Link href="/">
               <Button variant="sun" size="md">
@@ -244,7 +244,7 @@ export function JoinRoomClient({ code }: { code: string }) {
   }
 
   return (
-    <main className="min-h-screen px-4 py-5 text-[#fff7e8] sm:px-6 md:py-8">
+    <main className="min-h-screen px-4 py-5 text-[#ece4fb] sm:px-6 md:py-8">
       <div className="mx-auto w-full max-w-5xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/">
@@ -271,9 +271,9 @@ export function JoinRoomClient({ code }: { code: string }) {
                 Pick a name and a face.
               </h1>
               {roomInfo?.quizTitle ? (
-                <p className="mt-3 font-display text-lg font-bold text-[#fff4dc]/90">
+                <p className="mt-3 font-display text-lg font-bold text-[#ece4fb]/90">
                   Tonight&apos;s quiz:{" "}
-                  <span className="text-[#fde047] underline decoration-[3px] decoration-[#ff8fc4] underline-offset-4">
+                  <span className="text-[#a78bfa] underline decoration-[3px] decoration-[#ff8fc4] underline-offset-4">
                     {roomInfo.quizTitle}
                   </span>
                 </p>
@@ -292,8 +292,8 @@ export function JoinRoomClient({ code }: { code: string }) {
                   }}
                   className={`inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] px-3 font-display text-base font-extrabold transition-all duration-200 ${
                     role === "player"
-                      ? "-rotate-1 border-[#2b1947] bg-[#fde047] text-[#2a1637] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
-                      : "border-[#fff4dc]/35 bg-[#1a1238]/70 text-[#fff4dc]/80 hover:border-[#fff4dc]/70 hover:text-[#fff4dc]"
+                      ? "-rotate-1 border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+                      : "border-[#b9a3f0]/35 bg-[#1a1238]/70 text-[#ece4fb]/80 hover:border-[#b9a3f0]/70 hover:text-[#ece4fb]"
                   }`}
                 >
                   <Rocket className="h-5 w-5" strokeWidth={2.7} />
@@ -309,22 +309,22 @@ export function JoinRoomClient({ code }: { code: string }) {
                   }}
                   className={`inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-[1.1rem_1.5rem_1.2rem_1.6rem/1.4rem_1.1rem_1.6rem_1.2rem] border-[2.5px] px-3 font-display text-base font-extrabold transition-all duration-200 ${
                     role === "spectator"
-                      ? "rotate-1 border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
-                      : "border-[#fff4dc]/35 bg-[#1a1238]/70 text-[#fff4dc]/80 hover:border-[#fff4dc]/70 hover:text-[#fff4dc]"
+                      ? "rotate-1 border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+                      : "border-[#b9a3f0]/35 bg-[#1a1238]/70 text-[#ece4fb]/80 hover:border-[#b9a3f0]/70 hover:text-[#ece4fb]"
                   }`}
                 >
                   <Eye className="h-5 w-5" strokeWidth={2.7} />
                   Just Watching
                 </button>
               </div>
-              <p className="mt-2.5 text-center font-sans text-sm font-bold text-[#fff4dc]/80">
+              <p className="mt-2.5 text-center font-sans text-sm font-bold text-[#ece4fb]/80">
                 {role === "spectator"
                   ? "Spectators watch the question, live answers, and leaderboard - no tapping answers."
                   : "Players race the clock, lock answers, and climb the leaderboard."}
               </p>
             </div>
 
-            <div className="relative rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#fde047]/75 bg-[radial-gradient(90%_80%_at_10%_0%,rgba(253,224,71,0.2)_0%,transparent_58%),linear-gradient(150deg,rgba(61,42,16,0.78)_0%,rgba(36,22,54,0.88)_100%)] p-4 shadow-[0_6px_0_rgba(10,4,22,0.36)] backdrop-blur-md sm:p-5">
+            <div className="relative rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#a78bfa]/75 bg-[#171030]/90 p-4 shadow-[0_2px_0_rgba(3,2,8,0.5)] backdrop-blur-md sm:p-5">
               <Input
                 ref={nameInputRef}
                 label="Your nickname"
@@ -349,19 +349,19 @@ export function JoinRoomClient({ code }: { code: string }) {
                 shakeKey={nameShakeKey}
                 autoComplete="off"
               />
-              <p className="mt-2 font-display text-sm font-bold text-[#fff4dc]/80">
+              <p className="mt-2 font-display text-sm font-bold text-[#ece4fb]/80">
                 {role === "spectator"
                   ? "Optional for spectators · leave blank for a random watcher name"
                   : `${name.trim().length}/${MAX_PLAYER_NAME_LENGTH} chars · duplicates get a number`}
               </p>
 
               {roomInfo?.requiresPassword ? (
-                <div className="mt-4 border-t-2 border-solid border-[#fff4dc]/20 pt-4">
+                <div className="mt-4 border-t-2 border-solid border-[#b9a3f0]/20 pt-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <Badge tone="hot-pink" tilt={-1}>
                       Password Locked
                     </Badge>
-                    <span className="font-display text-sm font-bold text-[#fff4dc]/80">
+                    <span className="font-display text-sm font-bold text-[#ece4fb]/80">
                       Ask the host for it
                     </span>
                   </div>
@@ -389,9 +389,9 @@ export function JoinRoomClient({ code }: { code: string }) {
               ) : null}
             </div>
 
-            <div className="relative rounded-[2rem_2.4rem_2.1rem_2.6rem/2.3rem_2rem_2.6rem_2.2rem] border-[2.5px] border-[#fff4dc]/60 bg-[radial-gradient(90%_80%_at_10%_0%,rgba(196,181,253,0.22)_0%,transparent_58%),linear-gradient(150deg,rgba(36,24,82,0.84)_0%,rgba(14,9,32,0.86)_100%)] p-4 shadow-[0_6px_0_rgba(10,4,22,0.36)] backdrop-blur-md sm:p-5">
+            <div className="relative rounded-[2rem_2.4rem_2.1rem_2.6rem/2.3rem_2rem_2.6rem_2.2rem] border-[2.5px] border-[#b9a3f0]/60 bg-[#171030]/90 p-4 shadow-[0_2px_0_rgba(3,2,8,0.5)] backdrop-blur-md sm:p-5">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-2xl font-extrabold text-[#fff7e8]">
+                <h2 className="font-display text-2xl font-extrabold text-[#ece4fb]">
                   Pick your sticker
                 </h2>
                 <Button variant="lime" size="sm" onClick={rerollAvatars}>
@@ -429,7 +429,7 @@ export function JoinRoomClient({ code }: { code: string }) {
                       whileTap={reduced ? undefined : { scale: 0.94 }}
                       aria-label={`Choose avatar ${idx + 1}`}
                       aria-pressed={selected}
-                      className="flex cursor-pointer items-center justify-center rounded-[1.4rem] p-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                      className="flex cursor-pointer items-center justify-center rounded-[1.4rem] p-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#e6dcfb]"
                     >
                       <Avatar
                         seed={seed}
@@ -445,7 +445,7 @@ export function JoinRoomClient({ code }: { code: string }) {
                 })}
               </div>
               {reduced ? null : (
-                <p className="mt-3 text-center font-display text-sm font-bold text-[#fff4dc]/80">
+                <p className="mt-3 text-center font-display text-sm font-bold text-[#ece4fb]/80">
                   Tap one - it&apos;ll wiggle so you know it&apos;s yours
                 </p>
               )}
@@ -456,7 +456,7 @@ export function JoinRoomClient({ code }: { code: string }) {
                 role="alert"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-4 font-display text-base font-extrabold text-[#3d0a1c] shadow-[3px_4px_0_rgba(10,4,22,0.4)]"
+                className="rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-4 font-display text-base font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
               >
                 {joinError}
               </motion.div>
@@ -485,13 +485,13 @@ export function JoinRoomClient({ code }: { code: string }) {
           </section>
 
           <aside className="space-y-5">
-            <div className="relative rotate-[0.8deg] rounded-[2rem_2.5rem_2.1rem_2.7rem/2.4rem_2rem_2.7rem_2.2rem] border-[2.5px] border-[#fff4dc] bg-[#24143f] p-2.5 shadow-[0_8px_0_rgba(10,4,22,0.42)]">
+            <div className="relative rotate-[0.8deg] rounded-[2rem_2.5rem_2.1rem_2.7rem/2.4rem_2rem_2.7rem_2.2rem] border-[2.5px] border-[#b9a3f0] bg-[#24143f] p-2.5 shadow-[0_2px_0_rgba(3,2,8,0.5)]">
               <span
                 aria-hidden="true"
-                className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#7dd3fc]/80"
+                className="tape -top-3 left-1/2 -ml-9 !w-20 !bg-[#101a33]/90"
               />
-              <div className="overflow-hidden rounded-[1.6rem_2rem_1.7rem_2.2rem/2rem_1.6rem_2.2rem_1.8rem] bg-[radial-gradient(95%_80%_at_50%_0%,#8b5cf6_0%,#5b21b6_46%,#1c1240_100%)] text-white">
-                <div className="flex items-center justify-between gap-2 border-b-2 border-solid border-white/25 px-3.5 py-2.5">
+              <div className="overflow-hidden rounded-[1.6rem_2rem_1.7rem_2.2rem/2rem_1.6rem_2.2rem_1.8rem] bg-[#1b1238]/90 text-[#ece4fb]">
+                <div className="flex items-center justify-between gap-2 border-b-2 border-solid border-[#b9a3f0]/25 px-3.5 py-2.5">
                   <span className="font-display text-lg font-extrabold">Live preview</span>
                   <span className="paper-card rotate-2 px-2 py-0.5 font-mono text-[11px] font-bold">
                     {formatRoomCode(code)}
@@ -513,10 +513,10 @@ export function JoinRoomClient({ code }: { code: string }) {
                       selected
                       wiggle={!reduced}
                     />
-                    <p className="mt-4 font-display text-3xl font-extrabold break-words text-white drop-shadow-[0_2px_0_rgba(40,10,70,0.4)]">
+                    <p className="mt-4 font-display text-3xl font-extrabold break-words text-[#ece4fb] ">
                       {name.trim() || "Your name here"}
                     </p>
-                    <p className="mt-2 max-w-xs font-sans text-sm font-bold text-[#fff4dc]/90">
+                    <p className="mt-2 max-w-xs font-sans text-sm font-bold text-[#ece4fb]/90">
                       {role === "spectator"
                         ? "Spectator mode - grab a snack and watch the chaos."
                         : name.trim()

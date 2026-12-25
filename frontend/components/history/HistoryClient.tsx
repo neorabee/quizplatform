@@ -42,7 +42,7 @@ import { Button } from "@/components/ui/Button";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { cn } from "@/lib/cn";
 
-const CHART_COLORS = ["#f472b6", "#a78bfa", "#38bdf8", "#34d399", "#fbbf24", "#fb923c"];
+const CHART_COLORS = ["#f472b6", "#a78bfa", "#38bdf8", "#60a5fa", "#a78bfa", "#f472b6"];
 
 const TOOLTIP_STYLE: React.CSSProperties = {
   border: "1px solid rgba(255, 255, 255, 0.16)",
@@ -63,10 +63,10 @@ const AXIS_TICK = {
 };
 
 const CARD_TONES = [
-  "bg-[linear-gradient(145deg,#fde047_0%,#fbbf24_100%)] text-[#2a1637]",
-  "bg-[linear-gradient(145deg,#7dd3fc_0%,#38bdf8_100%)] text-[#0c2a44]",
-  "bg-[linear-gradient(145deg,#bef264_0%,#34d399_100%)] text-[#10291c]",
-  "bg-[linear-gradient(145deg,#fdba74_0%,#fb923c_100%)] text-[#3d1a0d]",
+  "bg-[#171030]/90 text-[#e6dcfb]",
+  "bg-[#101a33]/90 text-[#dbeafe]",
+  "bg-[#171030]/90 text-[#dbeafe]",
+  "bg-[#171030]/90 text-[#ffe1e8]",
 ] as const;
 
 function formatWhen(epochMs: number): string {
@@ -218,12 +218,12 @@ export function HistoryClient() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070511]/75 px-4 py-4 text-white backdrop-blur-xl md:px-8">
+      <header className="sticky top-0 z-30 border-b border-[#b9a3f0]/10 bg-[#070511]/75 px-4 py-4 text-[#ece4fb] backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 md:gap-4">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#fff4dc]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#fff4dc] transition-colors hover:border-[#fff4dc] hover:bg-[#241a4e]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e]"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
@@ -233,7 +233,7 @@ export function HistoryClient() {
               className="flex items-center gap-2 font-display text-3xl font-extrabold tracking-tight md:text-4xl"
               style={{ textShadow: "3px 4px 0 rgba(10, 4, 22, 0.45)" }}
             >
-              <span className="flex h-10 w-10 -rotate-3 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#2b1947] bg-[#ff8fc4] text-[#34102a] shadow-[2px_3px_0_rgba(10,4,22,0.35)]">
+              <span className="flex h-10 w-10 -rotate-3 items-center justify-center rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                 <HistoryIcon className="h-6 w-6" strokeWidth={2.9} />
               </span>
               Game History
@@ -272,14 +272,14 @@ export function HistoryClient() {
             className={cn(
               "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[1rem_1.4rem_0.95rem_1.45rem/1.3rem_0.95rem_1.45rem_1.05rem] border-[2.5px] px-4 font-display text-base font-extrabold transition-all duration-200",
               tab === "hosted"
-                ? "-rotate-1 border-[#2b1947] bg-[#fde047] text-[#2a1637] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
-                : "border-[#fff4dc]/45 bg-[#1a1238]/70 text-[#fff4dc]/85 hover:border-[#fff4dc]/85 hover:text-[#fff4dc]",
+                ? "-rotate-1 border-[#8b5cf6]/60 bg-[#1b1238]/90 text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+                : "border-[#b9a3f0]/45 bg-[#1a1238]/70 text-[#ece4fb]/85 hover:border-[#b9a3f0]/85 hover:text-[#ece4fb]",
             )}
           >
             <Trophy className="h-4 w-4" strokeWidth={2.9} />
             Hosted Games
             {games.length > 0 ? (
-              <span className="rounded-full border-2 border-[#2b1947] bg-[#ff8fc4] px-2 py-0.5 font-mono text-[11px] font-bold text-[#34102a]">
+              <span className="rounded-full border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2 py-0.5 font-mono text-[11px] font-bold text-[#ffe1e8]">
                 {games.length}
               </span>
             ) : null}
@@ -293,14 +293,14 @@ export function HistoryClient() {
             className={cn(
               "inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[1rem_1.4rem_0.95rem_1.45rem/1.3rem_0.95rem_1.45rem_1.05rem] border-[2.5px] px-4 font-display text-base font-extrabold transition-all duration-200",
               tab === "played"
-                ? "rotate-1 border-[#2b1947] bg-[#7dd3fc] text-[#0c2a44] shadow-[3px_4px_0_rgba(10,4,22,0.42)]"
-                : "border-[#fff4dc]/45 bg-[#1a1238]/70 text-[#fff4dc]/85 hover:border-[#fff4dc]/85 hover:text-[#fff4dc]",
+                ? "rotate-1 border-[#8b5cf6]/60 bg-[#101a33]/90 text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+                : "border-[#b9a3f0]/45 bg-[#1a1238]/70 text-[#ece4fb]/85 hover:border-[#b9a3f0]/85 hover:text-[#ece4fb]",
             )}
           >
             <HistoryIcon className="h-4 w-4" strokeWidth={2.9} />
             Games You Played
             {playedEntries.length > 0 ? (
-              <span className="rounded-full border-2 border-[#2b1947] bg-[#bef264] px-2 py-0.5 font-mono text-[11px] font-bold text-[#17301c]">
+              <span className="rounded-full border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2 py-0.5 font-mono text-[11px] font-bold text-[#dbeafe]">
                 {playedEntries.length}
               </span>
             ) : null}
@@ -379,7 +379,7 @@ function HostedHistory({
 
   if (gamesError) {
     return (
-      <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-6 text-center font-display font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]">
+      <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-6 text-center font-display font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
         <Badge tone="paper" tilt={-2}>
           History Hiccup
         </Badge>
@@ -394,17 +394,17 @@ function HostedHistory({
   if (games.length === 0) {
     return (
       <div className="paper-card relative mx-auto max-w-2xl rotate-[-0.6deg] p-6 text-center md:p-10">
-        <span aria-hidden="true" className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#7dd3fc]/80" />
+        <span aria-hidden="true" className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#101a33]/90" />
         <Badge tone="sky" tilt={-2}>
           Fresh stat book
         </Badge>
         <div className="mt-4 flex justify-center">
           <LottieSlot name="waiting-lobby" size={92} />
         </div>
-        <h2 className="mt-3 font-display text-3xl font-extrabold text-[#24143f] md:text-4xl">
+        <h2 className="mt-3 font-display text-3xl font-extrabold text-[#e6dcfb] md:text-4xl">
           No finished games yet.
         </h2>
-        <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#24143f]/80">
+        <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#e6dcfb]/80">
           Host a room, play it through to the podium, and every score, response time, and hardest
           question will land right here.
         </p>
@@ -451,15 +451,15 @@ function HostedHistory({
               className={cn(
                 "block w-full cursor-pointer rounded-[1.5rem_1.9rem_1.6rem_2rem/1.8rem_1.5rem_2rem_1.6rem] border-[2.5px] p-4 text-left backdrop-blur-md transition-all duration-300",
                 selected
-                  ? "-rotate-1 border-[#fff4dc] bg-[radial-gradient(80%_80%_at_10%_0%,rgba(255,255,255,0.2)_0%,transparent_55%),linear-gradient(130deg,#be185d_0%,#6d28d9_100%)] text-[#fff7e8] shadow-[0_6px_0_rgba(10,4,22,0.42)]"
-                  : "border-[#fff4dc]/35 bg-[#1a1238]/72 text-[#fff7e8] hover:border-[#fff4dc]/65 hover:bg-[#241a4e]/80",
+                  ? "-rotate-1 border-[#b9a3f0] bg-[#1b1238]/90 text-[#ece4fb] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
+                  : "border-[#b9a3f0]/35 bg-[#1a1238]/72 text-[#ece4fb] hover:border-[#b9a3f0]/65 hover:bg-[#241a4e]/80",
               )}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-sm font-bold tracking-wider">
                   {formatRoomCode(game.code)}
                 </span>
-                <span className="font-display text-sm font-bold text-[#fff4dc]/80">
+                <span className="font-display text-sm font-bold text-[#ece4fb]/80">
                   {formatWhen(game.endedAt)}
                 </span>
               </div>
@@ -489,7 +489,7 @@ function HostedHistory({
             <p className="font-display text-2xl font-extrabold">Crunching the numbers…</p>
           </div>
         ) : analyticsError ? (
-          <div className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#2b1947] bg-[#fda4af] p-6 text-center font-display font-extrabold text-[#3d0a1c] shadow-[4px_5px_0_rgba(10,4,22,0.42)]">
+          <div className="rounded-[1.2rem_1.6rem_1.15rem_1.65rem/1.5rem_1.1rem_1.65rem_1.25rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#26102a]/90 p-6 text-center font-display font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
             {analyticsError}
           </div>
         ) : analytics && selectedGame ? (
@@ -504,10 +504,10 @@ function HostedHistory({
                     {formatRoomCode(selectedGame.code)}
                   </span>
                 </div>
-                <h2 className="mt-3 font-display text-4xl leading-none font-extrabold break-words text-[#fff7e8] md:text-5xl">
+                <h2 className="mt-3 font-display text-4xl leading-none font-extrabold break-words text-[#ece4fb] md:text-5xl">
                   {selectedGame.quizTitle}
                 </h2>
-                <p className="mt-2 font-sans text-sm font-bold text-[#fff4dc]/80">
+                <p className="mt-2 font-sans text-sm font-bold text-[#ece4fb]/80">
                   Played {formatWhen(selectedGame.endedAt)} ·{" "}
                   {selectedGame.winnerName
                     ? `Winner: ${selectedGame.winnerName} (${selectedGame.winningScore ?? 0} pts)`
@@ -518,25 +518,25 @@ function HostedHistory({
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <StatCard
-                tone="bg-[linear-gradient(135deg,#7dd3fc_0%,#38bdf8_100%)] text-[#0c2a44]"
+                tone="bg-[#101a33]/90 text-[#dbeafe]"
                 icon={<Users className="h-5 w-5" strokeWidth={2.75} />}
                 label="Players"
                 value={String(analytics.game.playerCount)}
               />
               <StatCard
-                tone="bg-[linear-gradient(135deg,#bef264_0%,#34d399_100%)] text-[#10291c]"
+                tone="bg-[#171030]/90 text-[#dbeafe]"
                 icon={<Percent className="h-5 w-5" strokeWidth={2.75} />}
                 label="Avg accuracy"
                 value={`${Math.round(analytics.game.averageAccuracy * 100)}%`}
               />
               <StatCard
-                tone="bg-[linear-gradient(135deg,#fde047_0%,#fbbf24_100%)] text-[#2a1637]"
+                tone="bg-[#171030]/90 text-[#e6dcfb]"
                 icon={<Timer className="h-5 w-5" strokeWidth={2.75} />}
                 label="Avg response"
                 value={formatSeconds(analytics.game.averageResponseMs)}
               />
               <StatCard
-                tone="bg-[linear-gradient(135deg,#fdba74_0%,#fb923c_100%)] text-[#3d1a0d]"
+                tone="bg-[#171030]/90 text-[#ffe1e8]"
                 icon={<Trophy className="h-5 w-5" strokeWidth={2.75} />}
                 label="Questions"
                 value={String(analytics.game.totalQuestions)}
@@ -545,10 +545,10 @@ function HostedHistory({
 
             <div className="grid gap-5 xl:grid-cols-2">
               <section className="doodle-panel min-w-0 p-4">
-                <h3 className="font-display text-2xl font-extrabold text-[#fff7e8]">
+                <h3 className="font-display text-2xl font-extrabold text-[#ece4fb]">
                   Final Scores
                 </h3>
-                <p className="mb-3 font-sans text-sm font-bold text-[#fff4dc]/75">
+                <p className="mb-3 font-sans text-sm font-bold text-[#ece4fb]/75">
                   Every player, ranked by the points they banked.
                 </p>
                 <div className="h-64 w-full min-w-0">
@@ -602,10 +602,10 @@ function HostedHistory({
               </section>
 
               <section className="doodle-panel min-w-0 p-4">
-                <h3 className="font-display text-2xl font-extrabold text-[#fff7e8]">
+                <h3 className="font-display text-2xl font-extrabold text-[#ece4fb]">
                   Hardest Questions - Accuracy
                 </h3>
-                <p className="mb-3 font-sans text-sm font-bold text-[#fff4dc]/75">
+                <p className="mb-3 font-sans text-sm font-bold text-[#ece4fb]/75">
                   Lower bars mean the room struggled. Sorted hardest first.
                 </p>
                 <div className="h-64 w-full min-w-0">
@@ -658,10 +658,10 @@ function HostedHistory({
 
             <section className="doodle-panel p-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 -rotate-3 items-center justify-center rounded-[0.7rem_0.95rem_0.65rem_1rem/0.9rem_0.65rem_1rem_0.75rem] border-2 border-[#2b1947] bg-[#fda4af] text-[#3d0a1c] shadow-[2px_2px_0_rgba(10,4,22,0.35)]">
+                <span className="flex h-9 w-9 -rotate-3 items-center justify-center rounded-[0.7rem_0.95rem_0.65rem_1rem/0.9rem_0.65rem_1rem_0.75rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
                   <Skull className="h-5 w-5" strokeWidth={2.9} />
                 </span>
-                <h3 className="font-display text-2xl font-extrabold text-[#fff7e8]">
+                <h3 className="font-display text-2xl font-extrabold text-[#ece4fb]">
                   Hardest Questions
                 </h3>
               </div>
@@ -669,12 +669,14 @@ function HostedHistory({
                 {analytics.hardestQuestions.map((question, idx) => (
                   <li
                     key={question.questionIdx}
-                    className="flex flex-wrap items-center gap-3 rounded-[1.1rem_1.4rem_1.15rem_1.5rem/1.35rem_1.05rem_1.5rem_1.2rem] border-2 border-[#fff4dc]/30 bg-[#241a4e]/70 p-3"
+                    className="flex flex-wrap items-center gap-3 rounded-[1.1rem_1.4rem_1.15rem_1.5rem/1.35rem_1.05rem_1.5rem_1.2rem] border-2 border-[#b9a3f0]/30 bg-[#241a4e]/70 p-3"
                   >
                     <span
                       className={cn(
-                        "flex h-9 w-9 shrink-0 -rotate-3 items-center justify-center rounded-[0.7rem_0.95rem_0.65rem_1rem/0.9rem_0.65rem_1rem_0.75rem] border-2 border-[#2b1947] font-mono text-sm font-bold shadow-[2px_2px_0_rgba(10,4,22,0.32)]",
-                        idx === 0 ? "bg-[#ff8fc4] text-[#34102a]" : "bg-[#fde047] text-[#2a1637]",
+                        "flex h-9 w-9 shrink-0 -rotate-3 items-center justify-center rounded-[0.7rem_0.95rem_0.65rem_1rem/0.9rem_0.65rem_1rem_0.75rem] border-2 border-[#8b5cf6]/60 font-mono text-sm font-bold shadow-[0_2px_0_rgba(3,2,8,0.5)]",
+                        idx === 0
+                          ? "bg-[#26102a]/90 text-[#ffe1e8]"
+                          : "bg-[#1b1238]/90 text-[#e6dcfb]",
                       )}
                     >
                       #{idx + 1}
@@ -688,7 +690,7 @@ function HostedHistory({
                           {question.prompt}
                         </span>
                       </div>
-                      <p className="mt-1 font-sans text-xs font-bold text-[#fff4dc]/75">
+                      <p className="mt-1 font-sans text-xs font-bold text-[#ece4fb]/75">
                         {question.correctCount}/{question.totalPlayers} correct · avg response{" "}
                         {formatSeconds(question.averageResponseMs)}
                       </p>
@@ -702,12 +704,12 @@ function HostedHistory({
             </section>
 
             <section className="doodle-panel p-4">
-              <h3 className="font-display text-2xl font-extrabold text-[#fff7e8]">
+              <h3 className="font-display text-2xl font-extrabold text-[#ece4fb]">
                 Per-Player Stats
               </h3>
-              <div className="mt-3 overflow-x-auto rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#fff4dc]/35 bg-[#120c2c]/80">
+              <div className="mt-3 overflow-x-auto rounded-[1.2rem_1.5rem_1.25rem_1.6rem/1.4rem_1.15rem_1.6rem_1.3rem] border-2 border-[#b9a3f0]/35 bg-[#120c2c]/80">
                 <table className="w-full min-w-[600px] text-left text-sm">
-                  <thead className="border-b-2 border-[#2b1947] bg-[#fde047] font-display text-sm font-extrabold text-[#2b1947]">
+                  <thead className="border-b-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 font-display text-sm font-extrabold text-[#e6dcfb]">
                     <tr>
                       <th className="px-3 py-2.5">#</th>
                       <th className="px-3 py-2.5">Player</th>
@@ -721,7 +723,7 @@ function HostedHistory({
                     {analytics.players.map((player) => (
                       <tr
                         key={player.playerId}
-                        className="border-b-2 border-solid border-[#fff4dc]/15 text-[#fff7e8] last:border-b-0"
+                        className="border-b-2 border-solid border-[#b9a3f0]/15 text-[#ece4fb] last:border-b-0"
                       >
                         <td className="px-3 py-2.5 font-mono text-base font-bold">
                           #{player.rank}
@@ -744,7 +746,7 @@ function HostedHistory({
                           {player.correctCount}/{player.totalQuestions}
                         </td>
                         <td className="px-3 py-2.5">
-                          <span className="inline-flex rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#2b1947] bg-[#bef264] px-2 py-0.5 font-mono text-xs font-bold text-[#17301c]">
+                          <span className="inline-flex rounded-[0.6rem_0.8rem_0.55rem_0.85rem/0.75rem_0.55rem_0.85rem_0.65rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2 py-0.5 font-mono text-xs font-bold text-[#dbeafe]">
                             {Math.round(player.accuracy * 100)}%
                           </span>
                         </td>
@@ -778,7 +780,7 @@ function StatCard({
   return (
     <div
       className={cn(
-        "rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#2b1947] p-3.5 shadow-[0_4px_0_rgba(10,4,22,0.38)]",
+        "rounded-[1.2rem_1.6rem_1.3rem_1.7rem/1.5rem_1.2rem_1.7rem_1.3rem] border-[2.5px] border-[#8b5cf6]/60 p-3.5 shadow-[0_2px_0_rgba(3,2,8,0.5)]",
         tone,
       )}
     >
@@ -805,17 +807,17 @@ function PlayedHistory({
   if (entries.length === 0) {
     return (
       <div className="paper-card relative mx-auto max-w-2xl rotate-[0.6deg] p-6 text-center md:p-10">
-        <span aria-hidden="true" className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#c4b5fd]/80" />
+        <span aria-hidden="true" className="tape -top-3 left-1/2 -ml-9 !w-18 !bg-[#26102a]/90" />
         <Badge tone="violet" tilt={-2}>
           Your tape reel
         </Badge>
         <div className="mt-4 flex justify-center">
           <LottieSlot name="rocket" size={88} />
         </div>
-        <h2 className="mt-3 font-display text-3xl font-extrabold text-[#24143f] md:text-4xl">
+        <h2 className="mt-3 font-display text-3xl font-extrabold text-[#e6dcfb] md:text-4xl">
           No games played on this device.
         </h2>
-        <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#24143f]/80">
+        <p className="mx-auto mt-2 max-w-md font-sans text-base font-bold text-[#e6dcfb]/80">
           Punch in a room code, play through to the podium, and your placement, accuracy, and
           response time will show up right here.
         </p>
@@ -871,10 +873,10 @@ function PlayedGameCard({
 
   if (history === "loading" || history === undefined) {
     return (
-      <div className="doodle-panel flex min-h-48 flex-col items-center justify-center gap-3 p-5 text-[#fff7e8]">
+      <div className="doodle-panel flex min-h-48 flex-col items-center justify-center gap-3 p-5 text-[#ece4fb]">
         <LottieSlot name="loading-dots" size={48} />
         <p className="font-display text-2xl font-extrabold">{entry.quizTitle}</p>
-        <p className="font-display text-sm font-bold text-[#fff4dc]/80">Loading your stats…</p>
+        <p className="font-display text-sm font-bold text-[#ece4fb]/80">Loading your stats…</p>
       </div>
     );
   }
@@ -883,7 +885,7 @@ function PlayedGameCard({
     return (
       <div
         className={cn(
-          "relative rotate-[-0.6deg] rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#2b1947] p-5 shadow-[0_7px_0_rgba(10,4,22,0.42)]",
+          "relative rotate-[-0.6deg] rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#8b5cf6]/60 p-5 shadow-[0_2px_0_rgba(3,2,8,0.5)]",
           tone,
         )}
       >
@@ -902,7 +904,7 @@ function PlayedGameCard({
           {entry.name} · finished #{entry.placement} with {entry.score} pts
         </p>
         <p
-          className="mt-4 rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#2b1947] bg-[#fffdf7]/80 p-3 font-sans text-xs font-bold
+          className="mt-4 rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 p-3 font-sans text-xs font-bold
 "
         >
           Detailed stats aren&apos;t available for this game anymore - here&apos;s what was saved on
@@ -926,7 +928,7 @@ function PlayedGameCard({
         delay: Math.min(index * 0.05, 0.25),
       }}
       className={cn(
-        "relative rotate-[0.6deg] rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#2b1947] p-5 shadow-[0_7px_0_rgba(10,4,22,0.42)]",
+        "relative rotate-[0.6deg] rounded-[1.8rem_2.3rem_2rem_2.5rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#8b5cf6]/60 p-5 shadow-[0_2px_0_rgba(3,2,8,0.5)]",
         index % 2 === 1 && "-rotate-[0.6deg]",
         tone,
       )}
@@ -948,30 +950,30 @@ function PlayedGameCard({
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#2b1947] bg-[#fffdf7]/85 px-4 py-3 shadow-[2px_3px_0_rgba(10,4,22,0.25)]">
+        <div className="rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-3 shadow-[0_2px_0_rgba(3,2,8,0.5)]">
           <p className="font-display text-sm font-extrabold opacity-80">Your placement</p>
           <p className="font-display text-4xl leading-none font-extrabold">#{player.rank}</p>
         </div>
-        <div className="rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#2b1947] bg-[#fffdf7]/85 px-4 py-3 shadow-[2px_3px_0_rgba(10,4,22,0.25)]">
+        <div className="rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-4 py-3 shadow-[0_2px_0_rgba(3,2,8,0.5)]">
           <p className="font-display text-sm font-extrabold opacity-80">Final score</p>
           <p className="font-mono text-3xl leading-none font-bold">{player.score}</p>
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <div className="rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fffdf7]/70 p-2.5">
+        <div className="rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 p-2.5">
           <p className="font-display text-xs font-extrabold opacity-80">Accuracy</p>
           <p className="font-display text-xl leading-tight font-extrabold">
             {Math.round(player.accuracy * 100)}%
           </p>
         </div>
-        <div className="rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fffdf7]/70 p-2.5">
+        <div className="rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 p-2.5">
           <p className="font-display text-xs font-extrabold opacity-80">Avg response</p>
           <p className="font-display text-xl leading-tight font-extrabold">
             {formatSeconds(player.averageResponseMs)}
           </p>
         </div>
-        <div className="rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#2b1947] bg-[#fffdf7]/70 p-2.5">
+        <div className="rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 p-2.5">
           <p className="font-display text-xs font-extrabold opacity-80">Correct</p>
           <p className="font-display text-xl leading-tight font-extrabold">
             {player.correctCount}/{player.totalQuestions}
@@ -980,7 +982,7 @@ function PlayedGameCard({
       </div>
 
       {hardest ? (
-        <p className="mt-3 rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#2b1947] bg-[#fffdf7]/80 p-2.5 font-sans text-xs font-bold">
+        <p className="mt-3 rounded-[1rem_1.3rem_0.95rem_1.35rem/1.25rem_0.95rem_1.35rem_1.05rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 p-2.5 font-sans text-xs font-bold">
           <span className="font-display text-sm font-extrabold">Hardest question:</span>{" "}
           {hardest.prompt}{" "}
           <span className="font-mono">({Math.round(hardest.accuracy * 100)}% got it)</span>
