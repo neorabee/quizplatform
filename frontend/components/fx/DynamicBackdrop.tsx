@@ -87,7 +87,7 @@ export function DynamicBackdrop() {
             className="absolute inset-0 bg-cover bg-center"
             style={{
               backgroundImage: `url(${src})`,
-              filter: "saturate(1.15) brightness(0.62)",
+              filter: "saturate(1.1) brightness(0.32)",
             }}
           />
           {/* Darkened veil keeps foreground doodles and bubbles crisp */}
@@ -95,7 +95,7 @@ export function DynamicBackdrop() {
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(110% 85% at 50% 35%, rgba(7,4,18,0.28) 0%, rgba(6,4,15,0.66) 58%, rgba(5,3,12,0.9) 100%), linear-gradient(180deg, rgba(6,4,15,0.34) 0%, rgba(6,4,15,0.1) 40%, rgba(6,4,15,0.44) 100%)",
+                "radial-gradient(110% 85% at 50% 35%, rgba(7,4,18,0.48) 0%, rgba(6,4,15,0.78) 58%, rgba(5,3,12,0.95) 100%), linear-gradient(180deg, rgba(6,4,15,0.5) 0%, rgba(6,4,15,0.28) 40%, rgba(6,4,15,0.58) 100%)",
             }}
           />
         </motion.div>

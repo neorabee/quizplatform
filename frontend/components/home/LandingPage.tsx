@@ -12,8 +12,6 @@ import { PinInput } from "@/components/ui/PinInput";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { FloatingShapes } from "@/components/fx/FloatingShapes";
-import { Sparkle, Squiggle } from "@/components/fx/Doodles";
 
 const HEADLINE_WORDS = ["Quiz", "MeUp"];
 const STAGGER_PARENT = {
@@ -83,8 +81,6 @@ export function LandingPage() {
 
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden px-4 pt-5 pb-24 sm:px-6 sm:pb-5 md:px-10">
-      <FloatingShapes className="hidden lg:block" />
-
       {flashKey > 0 ? (
         <motion.div
           key={`flash-${flashKey}`}
@@ -103,7 +99,6 @@ export function LandingPage() {
       <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Badge tone="sun" tilt={-3}>
-            <Sparkle className="h-4 w-4" color="#ff4d9d" />
             Live Party Quiz
           </Badge>
         </div>
@@ -115,10 +110,6 @@ export function LandingPage() {
           >
             <Compass className="h-4 w-4 text-[#7dd3fc]" strokeWidth={2.9} />
             Browse Rooms
-            <Squiggle
-              className="absolute -bottom-0.5 left-2 h-2 w-[calc(100%-1rem)] opacity-70 transition-opacity group-hover:opacity-100"
-              color="#38bdf8"
-            />
           </Link>
           <Link
             href="/history"
@@ -126,10 +117,6 @@ export function LandingPage() {
           >
             <HistoryIcon className="h-4 w-4 text-[#ff9ccb]" strokeWidth={2.9} />
             History
-            <Squiggle
-              className="absolute -bottom-0.5 left-2 h-2 w-[calc(100%-1rem)] opacity-70 transition-opacity group-hover:opacity-100"
-              color="#ff8fc4"
-            />
           </Link>
           <Link
             href="/host/library"
@@ -144,14 +131,6 @@ export function LandingPage() {
 
       <section className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center py-8 text-center md:py-10">
         <div className="relative">
-          <Sparkle
-            className="doodle-float absolute -top-6 -right-7 h-10 w-10 rotate-12 sm:-right-14 sm:h-14 sm:w-14"
-            color="#fde047"
-          />
-          <Sparkle
-            className="doodle-float absolute -bottom-2 -left-7 h-7 w-7 -rotate-12 sm:-left-12 sm:h-9 sm:w-9"
-            color="#7dd3fc"
-          />
           <motion.h1
             variants={STAGGER_PARENT}
             initial="hidden"
@@ -196,15 +175,8 @@ export function LandingPage() {
           transition={reduced ? { duration: 0.16 } : SPRING_BOUNCY}
           className="relative mt-5 inline-block rounded-[1.8rem_2.4rem_2rem_2.6rem/2.2rem_1.8rem_2.5rem_2rem] border-[2.5px] border-[#fff4dc] bg-[linear-gradient(135deg,#0e7490_0%,#0891b2_45%,#2563eb_100%)] px-6 py-2.5 font-display text-xl font-extrabold text-[#fff7e8] shadow-[0_7px_0_rgba(10,4,22,0.4)] sm:text-2xl md:text-[1.7rem]"
         >
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-3 left-8 h-6 w-6 rotate-45 rounded-br-md border-r-[2.5px] border-b-[2.5px] border-[#fff4dc] bg-[#1b6fa8]"
-          />
           Got a code? Punch it in.
         </motion.div>
-        <p className="mt-6 max-w-xl font-sans text-base font-bold text-[#fff4dc]/85 md:text-lg">
-          No app. No signup. Just six digits between you and the leaderboard.
-        </p>
 
         <motion.div
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
@@ -216,7 +188,6 @@ export function LandingPage() {
             <p className="font-display text-2xl font-extrabold text-[#fff4dc] drop-shadow-[0_3px_0_rgba(10,4,22,0.45)] md:text-3xl">
               Enter Room PIN
             </p>
-            <Squiggle className="h-2.5 w-40" color="#fde047" />
           </div>
 
           <PinInput
@@ -248,16 +219,7 @@ export function LandingPage() {
               >
                 {errorMessage}
               </motion.p>
-            ) : (
-              <div className="paper-card relative flex rotate-[-1.2deg] items-center gap-2 px-4 py-2 font-display text-sm font-extrabold sm:text-base">
-                <span
-                  aria-hidden="true"
-                  className="tape -top-3 left-4 !h-4 !w-12 !bg-[#7dd3fc]/80"
-                />
-                <span className="text-[1.35rem] leading-none">✏️</span>
-                Tip: type or paste all 6 digits - it fires automatically.
-              </div>
-            )}
+            ) : null}
           </div>
 
           <div className="relative mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -281,17 +243,12 @@ export function LandingPage() {
             className="group relative inline-flex min-h-11 items-center gap-1 text-[#fff4dc] transition-transform hover:-rotate-2 hover:text-[#fde047]"
           >
             Build a quiz
-            <Squiggle className="absolute -bottom-0.5 left-0 h-2 w-full" color="#ff8fc4" />
           </Link>
-          <span aria-hidden="true" className="text-[#fff4dc]/40">
-            ✦
-          </span>
           <Link
             href="/host/library"
             className="group relative inline-flex min-h-11 items-center gap-1 text-[#fff4dc] transition-transform hover:rotate-1 hover:text-[#7dd3fc]"
           >
             Open your crate
-            <Squiggle className="absolute -bottom-0.5 left-0 h-2 w-full" color="#38bdf8" />
           </Link>
         </div>
       </section>
