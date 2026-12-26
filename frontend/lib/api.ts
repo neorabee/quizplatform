@@ -372,6 +372,22 @@ export async function listAdminPublicQuizzes(): Promise<PublicQuizListing[]> {
   return PublicQuizListResponseSchema.parse(data).quizzes;
 }
 
+export async function adminGetPublicQuiz(id: string): Promise<Quiz> {
+  const data = await apiFetch<unknown>(`/admin/quizzes/${encodeURIComponent(id)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  return QuizSchema.parse(data);
+}
+
+export async function adminUpdatePublicQuiz(id: string, input: QuizUpdateInput): Promise<Quiz> {
+  const data = await apiFetch<unknown>(`/admin/quizzes/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+  return QuizSchema.parse(data);
+}
+
 export async function adminDeletePublicQuiz(id: string): Promise<void> {
   await apiFetch<unknown>(`/admin/quizzes/${encodeURIComponent(id)}`, {
     method: "DELETE",

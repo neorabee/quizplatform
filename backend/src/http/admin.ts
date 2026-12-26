@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import {
   AdminUsersResponseSchema,
   PublicQuizListResponseSchema,
+  QuizSchema,
+  QuizUpdateSchema,
   type PublicQuizListing,
   type Quiz,
 } from "@quizblast/shared";
@@ -57,6 +59,49 @@ export async function registerAdminRoutes(
     return reply.send(
       PublicQuizListResponseSchema.parse({ quizzes: quizzes.map(toAdminPublicListing) }),
     );
+  });
+
+  app.get("/admin/quizzes/:id", async (request, reply) => {
+    const admin = await requireAdmin(request, authStore);
+    if (!admin.ok) {
+      return reply.code(admin.status).send({ code: admin.code, message: admin.message });
+    }
+    const params = request.params as { id?: string };
+    if (!params.id) {
+      return reply.code(400).send({ code: "invalid_id", message: "Quiz id required" });
+    }
+    const quiz = await quizStore.get(params.id);
+    if (!quiz || !quiz.isPublic) {
+      return reply.code(404).send({ code: "quiz_not_found", message: "Public quiz not found" });
+    }
+    return reply.send(QuizSchema.parse(quiz));
+  });
+
+  app.put("/admin/quizzes/:id", async (request, reply) => {
+    const admin = await requireAdmin(request, authStore);
+    if (!admin.ok) {
+      return reply.code(admin.status).send({ code: admin.code, message: admin.message });
+    }
+    const params = request.params as { id?: string };
+    if (!params.id) {
+      return reply.code(400).send({ code: "invalid_id", message: "Quiz id required" });
+    }
+    const parsed = QuizUpdateSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      return reply.code(400).send({
+        code: "invalid_payload",
+        message: parsed.error.issues[0]?.message ?? "Invalid quiz payload",
+      });
+    }
+    const quiz = await quizStore.get(params.id);
+    if (!quiz || !quiz.isPublic) {
+      return reply.code(404).send({ code: "quiz_not_found", message: "Public quiz not found" });
+    }
+    const updated = await quizStore.update(quiz.id, quiz.ownerKey, parsed.data);
+    if (!updated) {
+      return reply.code(404).send({ code: "quiz_not_found", message: "Public quiz not found" });
+    }
+    return reply.send(QuizSchema.parse(updated));
   });
 
   app.delete("/admin/quizzes/:id", async (request, reply) => {

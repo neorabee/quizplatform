@@ -31,7 +31,13 @@ import {
   type QuizType,
   type RoomCreateAck,
 } from "@quizblast/shared";
-import { createQuiz, getQuiz, updateQuiz } from "@/lib/api";
+import {
+  adminGetPublicQuiz,
+  adminUpdatePublicQuiz,
+  createQuiz,
+  getQuiz,
+  updateQuiz,
+} from "@/lib/api";
 import { QUIZ_GENRE_OPTIONS, QUIZ_TYPE_OPTIONS } from "@/lib/quizCatalog";
 import {
   clearDraft,
@@ -174,6 +180,7 @@ export function QuizCreator() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editParam = searchParams.get("edit");
+  const adminMode = searchParams.get("admin") === "1";
 
   const [title, setTitle] = useState("");
   const [quizType, setQuizType] = useState<QuizType>("trivia");
@@ -181,6 +188,7 @@ export function QuizCreator() {
   const [isPublic, setIsPublic] = useState(false);
   const [questions, setQuestions] = useState<DraftQuestion[]>([]);
   const [quizId, setQuizId] = useState<string | null>(editParam);
+  const draftKey = draftStorageKey(adminMode && quizId ? `admin:${quizId}` : quizId);
   const [ready, setReady] = useState(false);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -201,7 +209,7 @@ export function QuizCreator() {
     didInitRef.current = true;
 
     const ownerKey = getOwnerKey();
-    const key = draftStorageKey(editParam);
+    const key = draftKey;
     const stored = migrateStoredDraft(readDraft<unknown>(key));
 
     if (stored) {
@@ -219,7 +227,10 @@ export function QuizCreator() {
     if (editParam) {
       setQuizId(editParam);
       setLoadingRemote(true);
-      void getQuiz(editParam, ownerKey)
+      const remoteQuiz = adminMode
+        ? adminGetPublicQuiz(editParam)
+        : getQuiz(editParam, ownerKey);
+      void remoteQuiz
         .then((quiz) => {
           setTitle(quiz.title);
           setQuizType(quiz.quizType);
@@ -263,14 +274,14 @@ export function QuizCreator() {
 
     setQuestions([createEmptyQuestion()]);
     setReady(true);
-  }, [editParam]);
+  }, [adminMode, draftKey, editParam]);
 
   // Autosave draft with debounce
   useEffect(() => {
     if (!ready) return;
     setDraftStatus("saving");
     const timer = setTimeout(() => {
-      writeDraft(draftStorageKey(quizId), {
+      writeDraft(draftKey, {
         title,
         questions,
         quizType,
@@ -282,7 +293,7 @@ export function QuizCreator() {
       setDraftStatus("saved");
     }, 450);
     return () => clearTimeout(timer);
-  }, [ready, title, questions, quizId, quizType, genre, isPublic]);
+  }, [draftKey, ready, title, questions, quizId, quizType, genre, isPublic]);
 
   useEffect(() => {
     setPreviewIndex((idx) => Math.min(idx, Math.max(0, questions.length - 1)));
@@ -398,22 +409,26 @@ export function QuizCreator() {
     try {
       const ownerKey = getOwnerKey();
       const input = validation.data;
-      const saved = quizId
-        ? await updateQuiz(quizId, ownerKey, {
-            title: input.title,
-            quizType: input.quizType,
-            genre: input.genre,
-            isPublic: input.isPublic,
-            questions: input.questions,
-          })
-        : await createQuiz({ ...input, ownerKey });
+      const updateInput = {
+        title: input.title,
+        quizType: input.quizType,
+        genre: input.genre,
+        isPublic: adminMode ? true : input.isPublic,
+        questions: input.questions,
+      };
+      const saved =
+        adminMode && quizId
+          ? await adminUpdatePublicQuiz(quizId, updateInput)
+          : quizId
+            ? await updateQuiz(quizId, ownerKey, updateInput)
+            : await createQuiz({ ...input, ownerKey });
 
       if (!quizId) {
-        clearDraft(draftStorageKey(null));
+        clearDraft(draftKey);
         setQuizId(saved.id);
         router.replace(`/host/new?edit=${encodeURIComponent(saved.id)}`, { scroll: false });
       }
-      clearDraft(draftStorageKey(saved.id));
+      clearDraft(adminMode && saved.id ? draftStorageKey(`admin:${saved.id}`) : draftStorageKey(saved.id));
       setDraftStatus("saved");
       setAttemptedSave(false);
       return saved;
@@ -430,9 +445,11 @@ export function QuizCreator() {
     const saved = await persistQuiz();
     if (saved) {
       setSuccess(
-        saved.isPublic
-          ? "Saved to your crate and published to the public catalog!"
-          : "Saved to your crate! Ready whenever you are.",
+        adminMode
+          ? "Public quiz updated."
+          : saved.isPublic
+            ? "Saved to your crate and published to the public catalog!"
+            : "Saved to your crate! Ready whenever you are.",
       );
     }
   };
@@ -472,14 +489,16 @@ export function QuizCreator() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 md:gap-4">
             <Link
-              href="/host/library"
+              href={adminMode ? "/admin" : "/host/library"}
               className="inline-flex min-h-11 items-center gap-2 rounded-[0.9rem_1.2rem_0.85rem_1.25rem/1.15rem_0.85rem_1.25rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/75 px-3.5 py-2 font-display text-sm font-extrabold text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e]"
               style={{ boxShadow: "var(--shadow-xs)" }}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.75} />
-              Crate
+              {adminMode ? "Admin Panel" : "Crate"}
             </Link>
-            <h1 className="font-display text-3xl tracking-tight md:text-4xl">Quiz Builder</h1>
+            <h1 className="font-display text-3xl tracking-tight md:text-4xl">
+              {adminMode ? "Edit Public Quiz" : "Quiz Builder"}
+            </h1>
             <Badge
               tone={draftStatus === "saved" || draftStatus === "restored" ? "lime" : "sun"}
               tilt={-2}
@@ -503,7 +522,11 @@ export function QuizCreator() {
               disabled={busy || !ready}
             >
               <Save className="h-5 w-5" strokeWidth={2.75} />
-              {saving && !hosting ? "Saving…" : "Save to Crate"}
+              {saving && !hosting
+                ? "Saving…"
+                : adminMode
+                  ? "Save Changes"
+                  : "Save to Crate"}
             </Button>
             <Button
               variant="sun"
@@ -524,9 +547,9 @@ export function QuizCreator() {
             <h2 className="font-display text-3xl">That quiz slipped away.</h2>
             <p className="mt-2 font-bold text-ink/80">{loadError}</p>
             <div className="mt-5 flex justify-center">
-              <Link href="/host/library">
+              <Link href={adminMode ? "/admin" : "/host/library"}>
                 <Button variant="sun" size="md">
-                  Back to the Crate
+                  {adminMode ? "Back to Admin Panel" : "Back to the Crate"}
                 </Button>
               </Link>
             </div>
@@ -595,15 +618,20 @@ export function QuizCreator() {
                   type="button"
                   role="switch"
                   aria-checked={isPublic}
-                  onClick={() => setIsPublic((prev) => !prev)}
-                  className="mt-4 flex w-full cursor-pointer items-center justify-between gap-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-2 border-[#b9a3f0]/35 bg-[#1a1238]/60 px-3.5 py-3 text-left transition-colors hover:border-[#b9a3f0]/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#e6dcfb]"
+                  disabled={adminMode}
+                  onClick={() => {
+                    if (!adminMode) setIsPublic((prev) => !prev);
+                  }}
+                  className="mt-4 flex w-full cursor-pointer items-center justify-between gap-4 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-2 border-[#b9a3f0]/35 bg-[#1a1238]/60 px-3.5 py-3 text-left transition-colors hover:border-[#b9a3f0]/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#e6dcfb] disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   <span className="min-w-0">
                     <span className="block font-display text-base font-extrabold text-[#ece4fb]">
                       Public catalog
                     </span>
                     <span className="mt-1 block font-sans text-sm font-semibold text-[#ece4fb]/75">
-                      Publish this quiz so anyone can find and host it from /browse.
+                      {adminMode
+                        ? "Admin edits keep this quiz published in the public catalog."
+                        : "Publish this quiz so anyone can find and host it from /browse."}
                     </span>
                   </span>
                   <span
@@ -662,8 +690,8 @@ export function QuizCreator() {
                     className="flex flex-wrap items-center justify-between gap-3 rounded-[1.1rem_1.4rem_1.05rem_1.45rem/1.35rem_1.05rem_1.45rem_1.15rem] border-[2.5px] border-[#8b5cf6]/60 bg-[#1b1238]/90 p-4 font-display font-extrabold text-[#dbeafe] shadow-[0_2px_0_rgba(3,2,8,0.5)]"
                   >
                     <span>{success}</span>
-                    <Link href="/host/library" className="underline">
-                      Open the Crate →
+                    <Link href={adminMode ? "/admin" : "/host/library"} className="underline">
+                      {adminMode ? "Back to Admin Panel →" : "Open the Crate →"}
                     </Link>
                   </motion.div>
                 ) : null}

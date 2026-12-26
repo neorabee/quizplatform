@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Eye, Heart, LogIn, RefreshCw, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Eye,
+  Heart,
+  LogIn,
+  Pencil,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
 import type { AuthUser, PublicQuizListing } from "@quizblast/shared";
 import { adminDeletePublicQuiz, listAdminPublicQuizzes, listAdminUsers, ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
@@ -410,18 +420,29 @@ export function AdminClient() {
                         </Button>
                       </div>
                     ) : (
-                      <Button
-                        variant="danger"
-                        size="md"
-                        onClick={() => {
-                          setNotice(null);
-                          setError(null);
-                          setConfirmId(quiz.id);
-                        }}
-                      >
-                        <Trash2 className="h-5 w-5" strokeWidth={2.8} />
-                        Delete
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/host/new?edit=${encodeURIComponent(quiz.id)}&admin=1`}
+                          aria-label={`Edit public quiz ${quiz.title}`}
+                        >
+                          <Button variant="sky" size="md">
+                            <Pencil className="h-5 w-5" strokeWidth={2.8} />
+                            Edit
+                          </Button>
+                        </Link>
+                        <Button
+                          variant="danger"
+                          size="md"
+                          onClick={() => {
+                            setNotice(null);
+                            setError(null);
+                            setConfirmId(quiz.id);
+                          }}
+                        >
+                          <Trash2 className="h-5 w-5" strokeWidth={2.8} />
+                          Delete
+                        </Button>
+                      </div>
                     )}
                   </Card>
                 </li>

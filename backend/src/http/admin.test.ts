@@ -84,6 +84,8 @@ describe("REST API: /admin", () => {
     for (const [method, url] of [
       ["GET", "/admin/users"],
       ["GET", "/admin/quizzes"],
+      ["GET", "/admin/quizzes/quiz_any"],
+      ["PUT", "/admin/quizzes/quiz_any"],
       ["DELETE", "/admin/quizzes/quiz_any"],
     ] as const) {
       const res = await app.inject({
@@ -145,6 +147,65 @@ describe("REST API: /admin", () => {
     const listed = quizzesRes.json().quizzes as Array<{ id: string; title: string }>;
     expect(listed.map((quiz) => quiz.id)).toContain(publicQuiz.id);
     expect(listed.map((quiz) => quiz.title)).not.toContain("Admin Target Private Quiz");
+
+    const editPublic = await app.inject({
+      method: "GET",
+      url: `/admin/quizzes/${publicQuiz.id}`,
+      headers: { authorization: `Bearer ${actualAdmin.token}` },
+    });
+    expect(editPublic.statusCode).toBe(200);
+    expect(editPublic.json()).toMatchObject({
+      id: publicQuiz.id,
+      title: "Admin Target Public Quiz",
+    });
+    expect(editPublic.json().questions[0].correct).toEqual([0]);
+
+    const updatePublic = await app.inject({
+      method: "PUT",
+      url: `/admin/quizzes/${publicQuiz.id}`,
+      headers: { authorization: `Bearer ${actualAdmin.token}` },
+      payload: {
+        title: "Admin Edited Public Quiz",
+        quizType: "exam",
+        genre: "science",
+        questions: [
+          {
+            type: "mcq",
+            text: "Edited question",
+            timeLimitS: 30,
+            options: ["One", "Two", "Three", "Four"],
+            correct: [2],
+          },
+        ],
+      },
+    });
+    expect(updatePublic.statusCode).toBe(200);
+    expect(updatePublic.json()).toMatchObject({
+      id: publicQuiz.id,
+      title: "Admin Edited Public Quiz",
+      quizType: "exam",
+      genre: "science",
+      isPublic: true,
+    });
+    expect(updatePublic.json().questions[0]).toMatchObject({
+      text: "Edited question",
+      correct: [2],
+    });
+
+    const editPrivate = await app.inject({
+      method: "GET",
+      url: `/admin/quizzes/${privateQuizRes.json().id}`,
+      headers: { authorization: `Bearer ${actualAdmin.token}` },
+    });
+    expect(editPrivate.statusCode).toBe(404);
+
+    const updatePrivate = await app.inject({
+      method: "PUT",
+      url: `/admin/quizzes/${privateQuizRes.json().id}`,
+      headers: { authorization: `Bearer ${actualAdmin.token}` },
+      payload: { title: "Nope" },
+    });
+    expect(updatePrivate.statusCode).toBe(404);
 
     const deletePrivate = await app.inject({
       method: "DELETE",
