@@ -195,18 +195,19 @@ export function AdminClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant="paper"
-              size="md"
+            <button
+              type="button"
               onClick={() => void load("refresh")}
               disabled={refreshing || loading}
+              aria-label={refreshing ? "Refreshing admin data" : "Refresh admin data"}
+              title="Refresh"
+              className="inline-flex h-12 w-14 shrink-0 cursor-pointer items-center justify-center rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/80 text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e] disabled:cursor-default disabled:opacity-70"
             >
               <RefreshCw
                 className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
                 strokeWidth={2.75}
               />
-              {refreshing ? "Refreshing…" : "Refresh"}
-            </Button>
+            </button>
             <UserMenu />
           </div>
         </div>

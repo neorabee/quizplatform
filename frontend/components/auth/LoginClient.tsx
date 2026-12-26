@@ -11,7 +11,6 @@ import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { FloatingShapes } from "@/components/fx/FloatingShapes";
 import { Sparkle, Squiggle } from "@/components/fx/Doodles";
 import { useAuth } from "./AuthProvider";
 
@@ -82,8 +81,6 @@ export function LoginClient() {
 
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden px-4 py-5 text-[#ece4fb] sm:px-6 md:px-10">
-      <FloatingShapes className="hidden lg:block" />
-
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <Link
           href="/"

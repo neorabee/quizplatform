@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree, Space_Mono } from "next/font/google";
 import { APP_NAME } from "@quizblast/shared";
 import { AmbientBackdrop } from "@/components/fx/AmbientBackdrop";
-import { DynamicBackdrop } from "@/components/fx/DynamicBackdrop";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import "./globals.css";
 
@@ -28,7 +27,7 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} - Live Party Quiz`,
+  title: APP_NAME,
   description: "Got a code? Punch it in and race the clock.",
 };
 
@@ -47,7 +46,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${bricolage.variable} ${figtree.variable} ${spaceMono.variable}`}>
       <body className="relative min-h-screen bg-void font-sans text-ink antialiased selection:bg-[#26102a]/90 selection:text-[#ece4fb]">
-        <DynamicBackdrop />
         <AmbientBackdrop />
         <AuthProvider>{children}</AuthProvider>
       </body>

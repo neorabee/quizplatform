@@ -15,7 +15,6 @@ import {
   Lock,
   RefreshCw,
   Rocket,
-  Tag,
   Upload,
   Users,
 } from "lucide-react";
@@ -53,12 +52,31 @@ import {
 import { useReducedMotionPreference } from "@/lib/motion";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { LottieSlot } from "@/components/fx/LottieSlot";
 import { PublicQuizPreview } from "./PublicQuizPreview";
 
-const CARD_TONES = ["sun", "sky", "lime", "tangerine"] as const;
+const CARD_TONES = ["sun", "sky", "hot-pink", "tangerine"] as const;
+type CardToneName = (typeof CARD_TONES)[number];
+
+const CARD_TONE_STYLES: Record<CardToneName, { card: string; chip: string }> = {
+  sun: {
+    card: "border-[#a78bfa]/70 bg-[#171030]/95",
+    chip: "border-[#a78bfa]/50 bg-[#a78bfa]/10 text-[#ede4ff]",
+  },
+  sky: {
+    card: "border-[#60a5fa]/70 bg-[#101a33]/95",
+    chip: "border-[#60a5fa]/50 bg-[#60a5fa]/10 text-[#e2efff]",
+  },
+  "hot-pink": {
+    card: "border-[#ff6fae]/70 bg-[#26102a]/95",
+    chip: "border-[#ff6fae]/50 bg-[#ff6fae]/10 text-[#ffe4f1]",
+  },
+  tangerine: {
+    card: "border-[#fb7185]/70 bg-[#2a0f1e]/95",
+    chip: "border-[#fb7185]/50 bg-[#fb7185]/10 text-[#ffe1e8]",
+  },
+};
 
 const PHASE_LABELS: Record<RoomPhase, string> = {
   LOBBY: "Lobby open",
@@ -395,13 +413,19 @@ export function BrowseClient() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <UserMenu />
-            <Button variant="paper" size="sm" onClick={refreshAll} disabled={busyRefreshing}>
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={busyRefreshing}
+              aria-label={busyRefreshing ? "Refreshing" : "Refresh public rooms and quiz catalog"}
+              title="Refresh"
+              className="inline-flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/80 text-[#ece4fb] transition-colors hover:border-[#b9a3f0] hover:bg-[#241a4e] disabled:cursor-default disabled:opacity-70"
+            >
               <RefreshCw
                 className={`h-4 w-4 ${busyRefreshing && !reduced ? "animate-spin" : ""}`}
                 strokeWidth={2.75}
               />
-              {busyRefreshing ? "Refreshing…" : "Refresh"}
-            </Button>
+            </button>
             <Button
               variant="sky"
               size="sm"
@@ -579,91 +603,80 @@ export function BrowseClient() {
                 </div>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <AnimatePresence initial={false}>
                   {publicQuizzes.map((quiz, idx) => {
                     const tone = CARD_TONES[idx % CARD_TONES.length] ?? "sun";
+                    const styles = CARD_TONE_STYLES[tone];
                     const isHosting = hostingQuizId === quiz.id;
                     const isCopying = copyingQuizId === quiz.id;
                     const isLiking = likingQuizId === quiz.id;
                     return (
                       <motion.div
                         key={quiz.id}
-                        layout
-                        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 18 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: -12 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 380,
-                          damping: 24,
-                          delay: reduced ? 0 : Math.min(idx * 0.05, 0.3),
-                        }}
+                        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: reduced ? 0.01 : 0.2, ease: "easeOut" }}
                       >
-                        <Card
-                          tone={tone}
-                          tilt={idx % 2 === 0 ? -1 : 1}
-                          className="flex h-full flex-col p-4 md:p-5"
+                        <article
+                          className={`flex h-full flex-col rounded-2xl border-2 p-4 shadow-[0_2px_0_rgba(3,2,8,0.5)] ${styles.card}`}
                         >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge tone="lime" tilt={-2}>
-                              {quizTypeLabel(quiz.quizType)}
-                            </Badge>
-                            <Badge tone="sun" tilt={1}>
-                              <Tag className="h-3.5 w-3.5" strokeWidth={2.8} />
-                              {genreLabel(quiz.genre)}
-                            </Badge>
-                            <span className="ml-auto font-display text-xs font-bold text-[#ece4fb]/80">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${styles.chip}`}
+                              >
+                                {quizTypeLabel(quiz.quizType)}
+                              </span>
+                              <span className="inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold text-[#ece4fb]/70">
+                                {genreLabel(quiz.genre)}
+                              </span>
+                            </div>
+                            <span className="shrink-0 pt-0.5 text-[10px] font-medium text-[#ece4fb]/45">
                               {formatQuizDate(quiz.createdAt)}
                             </span>
                           </div>
 
-                          <h3 className="mt-3.5 font-display text-2xl leading-tight font-extrabold break-words md:text-3xl">
+                          <h3 className="mt-2.5 line-clamp-2 font-display text-base leading-snug font-extrabold break-words text-[#ece4fb]">
                             {quiz.title}
                           </h3>
-                          <p className="mt-2 line-clamp-2 font-sans text-sm font-bold text-[#ece4fb]/85">
-                            Preview: {quiz.previewQuestion || "No questions yet."}
+                          <p className="mt-1.5 line-clamp-2 font-sans text-xs leading-relaxed font-medium text-[#ece4fb]/60">
+                            {quiz.previewQuestion || "No questions yet."}
                           </p>
-                          <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
-                              <Globe className="h-4 w-4" strokeWidth={2.9} />
+
+                          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[#ece4fb]/65">
+                            <span className="inline-flex items-center gap-1">
+                              <Globe className="h-3.5 w-3.5" strokeWidth={2.4} />
                               {quiz.questionCount}{" "}
                               {quiz.questionCount === 1 ? "question" : "questions"}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
-                              <Eye className="h-4 w-4" strokeWidth={2.9} />
+                            <span className="inline-flex items-center gap-1">
+                              <Eye className="h-3.5 w-3.5" strokeWidth={2.4} />
                               {quiz.viewCount} {quiz.viewCount === 1 ? "view" : "views"}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
+                            <span className="inline-flex items-center gap-1">
                               <Heart
-                                className="h-4 w-4"
-                                strokeWidth={2.9}
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.4}
                                 fill={quiz.liked ? "currentColor" : "none"}
                               />
                               {quiz.likeCount} {quiz.likeCount === 1 ? "like" : "likes"}
                             </span>
                           </div>
 
-                          <div className="mt-auto space-y-2.5 pt-5">
-                            <Button
-                              variant="primary"
-                              size="md"
-                              onClick={() => void handleHostQuiz(quiz)}
-                              disabled={Boolean(hostingQuizId) || isCopying}
-                              className="w-full"
-                            >
-                              <Rocket className="h-5 w-5" strokeWidth={2.75} />
-                              {isHosting ? "Opening Room…" : "Host This Quiz"}
-                            </Button>
-                            <div className="flex items-center gap-2">
+                          <div className="mt-auto border-t border-white/10 pt-3">
+                            <div className="mt-3 flex items-center gap-1.5">
                               <Button
-                                variant="paper"
+                                variant="primary"
                                 size="sm"
-                                onClick={() => setPreviewId(quiz.id)}
-                                className="flex-1"
+                                onClick={() => void handleHostQuiz(quiz)}
+                                disabled={Boolean(hostingQuizId) || isCopying}
+                                className="min-h-9 flex-1 px-3 text-xs"
+                                style={{ borderRadius: "0.7rem" }}
                               >
-                                <Eye className="h-4 w-4" strokeWidth={2.75} />
-                                Preview
+                                <Rocket className="h-4 w-4" strokeWidth={2.6} />
+                                {isHosting ? "Opening…" : "Host Quiz"}
                               </Button>
                               <Button
                                 variant={quiz.liked ? "primary" : "paper"}
@@ -674,27 +687,43 @@ export function BrowseClient() {
                                 aria-label={
                                   quiz.liked ? `Unlike ${quiz.title}` : `Like ${quiz.title}`
                                 }
+                                className="min-h-9 px-3 text-xs"
+                                style={{ borderRadius: "0.7rem" }}
                               >
                                 <Heart
-                                  className="h-4 w-4"
-                                  strokeWidth={2.75}
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={2.5}
                                   fill={quiz.liked ? "currentColor" : "none"}
                                 />
                                 {isLiking ? "…" : quiz.likeCount}
                               </Button>
                             </div>
-                            <Button
-                              variant="paper"
-                              size="sm"
-                              onClick={() => void handleCopyQuiz(quiz)}
-                              disabled={Boolean(copyingQuizId) || isHosting}
-                              className="w-full"
-                            >
-                              <Copy className="h-4 w-4" strokeWidth={2.75} />
-                              {isCopying ? "Copying…" : "Copy and Edit in Crate"}
-                            </Button>
+                            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                              <Button
+                                variant="paper"
+                                size="sm"
+                                onClick={() => setPreviewId(quiz.id)}
+                                className="min-h-9 px-3 text-xs"
+                                style={{ borderRadius: "0.7rem" }}
+                              >
+                                <Eye className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                Preview
+                              </Button>
+                              <Button
+                                variant="paper"
+                                size="sm"
+                                onClick={() => void handleCopyQuiz(quiz)}
+                                disabled={Boolean(copyingQuizId) || isHosting}
+                                aria-label={`Copy and edit ${quiz.title}`}
+                                className="min-h-9 px-3 text-xs"
+                                style={{ borderRadius: "0.7rem" }}
+                              >
+                                <Copy className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                {isCopying ? "Copying…" : "Copy & Edit"}
+                              </Button>
+                            </div>
                           </div>
-                        </Card>
+                        </article>
                       </motion.div>
                     );
                   })}
@@ -705,7 +734,6 @@ export function BrowseClient() {
           <p className="mt-5 text-center font-display text-sm font-bold text-[#ece4fb]/75">
             {publicQuizzes.length} {publicQuizzes.length === 1 ? "public quiz" : "public quizzes"}{" "}
             in this view
-            {catalogRefreshing ? " · refreshing" : ""}
           </p>
         </section>
 
@@ -780,90 +808,96 @@ export function BrowseClient() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence initial={false}>
                 {rooms.map((room, idx) => {
                   const tone = CARD_TONES[idx % CARD_TONES.length] ?? "sun";
+                  const styles = CARD_TONE_STYLES[tone];
                   const joinable = !room.locked && room.phase !== "ENDED";
                   return (
                     <motion.div
                       key={room.code}
-                      layout
-                      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 18 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.9, y: -12 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 24,
-                        delay: reduced ? 0 : Math.min(idx * 0.06, 0.36),
-                      }}
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: reduced ? 0.01 : 0.2, ease: "easeOut" }}
                     >
-                      <Card
-                        tone={tone}
-                        tilt={idx % 2 === 0 ? -1 : 1}
-                        className="flex h-full flex-col p-4 md:p-5"
+                      <article
+                        className={`flex h-full flex-col rounded-2xl border-2 p-4 shadow-[0_2px_0_rgba(3,2,8,0.5)] ${styles.card}`}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <Badge tone="paper" tilt={-2}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${styles.chip}`}
+                          >
                             {PHASE_LABELS[room.phase]}
-                          </Badge>
-                          <span className="paper-card rotate-2 px-2.5 py-0.5 font-mono text-lg font-bold">
+                          </span>
+                          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-[#ece4fb]/85">
                             {formatRoomCode(room.code)}
                           </span>
                         </div>
 
-                        <h2 className="mt-3.5 font-display text-2xl leading-tight font-extrabold break-words md:text-3xl">
+                        <h2 className="mt-2.5 line-clamp-2 font-display text-base leading-snug font-extrabold break-words text-[#ece4fb]">
                           {room.quizTitle}
                         </h2>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
                           {room.hasPassword ? (
-                            <span className="inline-flex -rotate-1 items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#1b1238]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
-                              <Lock className="h-3.5 w-3.5" strokeWidth={2.9} />
+                            <span className="inline-flex items-center gap-1 rounded-md border border-[#a78bfa]/35 bg-white/[0.04] px-2 py-0.5 text-[#ece4fb]/75">
+                              <Lock className="h-3 w-3" strokeWidth={2.5} />
                               Password
                             </span>
                           ) : (
-                            <span className="rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#e6dcfb] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
+                            <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[#ece4fb]/70">
                               Open Door
                             </span>
                           )}
                           {room.locked ? (
-                            <span className="inline-flex rotate-1 items-center gap-1 rounded-[0.8rem_1.05rem_0.75rem_1.1rem/1rem_0.75rem_1.1rem_0.85rem] border-2 border-[#8b5cf6]/60 bg-[#26102a]/90 px-2.5 py-1 font-display text-xs font-extrabold text-[#ffe1e8] shadow-[0_2px_0_rgba(3,2,8,0.5)]">
-                              <Lock className="h-3.5 w-3.5" strokeWidth={2.9} />
+                            <span className="inline-flex items-center gap-1 rounded-md border border-[#fb7185]/35 bg-[#fb7185]/10 px-2 py-0.5 text-[#ffe1e8]">
+                              <Lock className="h-3 w-3" strokeWidth={2.5} />
                               Locked
                             </span>
                           ) : null}
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
-                            <Users className="h-4 w-4" strokeWidth={2.9} />
-                            <NumberFlow value={room.playerCount} />
-                            <span className="font-display text-sm font-extrabold">players</span>
+                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[#ece4fb]/65">
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5" strokeWidth={2.4} />
+                            <NumberFlow value={room.playerCount} /> players
                           </span>
-                          <span className="inline-flex items-center gap-1.5 rounded-[0.9rem_1.15rem_0.85rem_1.2rem/1.1rem_0.85rem_1.2rem_0.95rem] border-2 border-[#b9a3f0]/60 bg-[#1a1238]/60 px-3 py-1 font-mono text-sm font-bold text-[#ece4fb]">
-                            <Eye className="h-4 w-4" strokeWidth={2.9} />
-                            <NumberFlow value={room.spectatorCount} />
-                            <span className="font-display text-sm font-extrabold">watching</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Eye className="h-3.5 w-3.5" strokeWidth={2.4} />
+                            <NumberFlow value={room.spectatorCount} /> watching
                           </span>
                         </div>
 
-                        <div className="mt-auto pt-5">
-                          {joinable ? (
-                            <Link href={`/join/${room.code}`} className="block">
-                              <Button variant="primary" size="md" className="w-full">
-                                <Rocket className="h-5 w-5" strokeWidth={2.75} />
-                                Join or Watch
+                        <div className="mt-auto border-t border-white/10 pt-3">
+                          <div className="mt-3">
+                            {joinable ? (
+                              <Link href={`/join/${room.code}`} className="block">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  className="min-h-9 w-full px-3 text-xs"
+                                  style={{ borderRadius: "0.7rem" }}
+                                >
+                                  <Rocket className="h-4 w-4" strokeWidth={2.6} />
+                                  Join or Watch
+                                </Button>
+                              </Link>
+                            ) : (
+                              <Button
+                                variant="paper"
+                                size="sm"
+                                disabled
+                                className="min-h-9 w-full px-3 text-xs"
+                                style={{ borderRadius: "0.7rem" }}
+                              >
+                                Locked - can&apos;t join yet
                               </Button>
-                            </Link>
-                          ) : (
-                            <Button variant="paper" size="md" disabled className="w-full">
-                              Locked - can&apos;t join yet
-                            </Button>
-                          )}
+                            )}
+                          </div>
                         </div>
-                      </Card>
+                      </article>
                     </motion.div>
                   );
                 })}

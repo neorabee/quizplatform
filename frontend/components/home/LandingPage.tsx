@@ -10,7 +10,6 @@ import { sound } from "@/lib/sound";
 import { SPRING_BOUNCY, useReducedMotionPreference } from "@/lib/motion";
 import { PinInput } from "@/components/ui/PinInput";
 import { UserMenu } from "@/components/auth/UserMenu";
-import { Badge } from "@/components/ui/Badge";
 
 const HEADLINE_WORDS = ["Quiz", "MeUp"];
 const STAGGER_PARENT = {
@@ -95,13 +94,7 @@ export function LandingPage() {
         />
       ) : null}
 
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Badge tone="sun" tilt={-3}>
-            Live Party Quiz
-          </Badge>
-        </div>
-
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-end gap-3">
         <nav aria-label="Quick links" className="flex flex-wrap items-center gap-1 sm:gap-2">
           <Link
             href="/browse"
