@@ -160,6 +160,37 @@ const AUTO_ADVANCE_LEADERBOARD_MS = 5000;
 /** Upper bound on player summaries sent in a single broadcast/snapshot payload. */
 export const MAX_BROADCAST_PLAYERS = 100;
 
+function hashString(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function mulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Deterministic per-player, per-question option order: display index -> canonical index. */
+function buildOptionOrder(seedText: string, count: number): number[] {
+  const order = Array.from({ length: count }, (_, idx) => idx);
+  if (count <= 1) return order;
+  const random = mulberry32(hashString(seedText));
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+
 function generateToken(prefix: string): string {
   const rand =
     typeof globalThis.crypto !== "undefined" && "randomUUID" in globalThis.crypto
@@ -230,6 +261,7 @@ export class Room {
       autoAdvance: false,
       showLeaderboardEachRound: true,
       isPublic: false,
+      shuffleOptions: false,
       ...options.settings,
     };
   }
@@ -296,6 +328,7 @@ export class Room {
       autoAdvance: this.settings.autoAdvance,
       showLeaderboardEachRound: this.settings.showLeaderboardEachRound,
       isPublic: this.settings.isPublic,
+      shuffleOptions: this.settings.shuffleOptions,
       hasPassword: Boolean(this.passwordHash),
     };
   }
@@ -496,7 +529,9 @@ export class Room {
   }
 
   public updateSettings(
-    patch: Partial<Pick<RoomSettings, "autoAdvance" | "showLeaderboardEachRound" | "isPublic">>,
+    patch: Partial<
+      Pick<RoomSettings, "autoAdvance" | "showLeaderboardEachRound" | "isPublic" | "shuffleOptions">
+    >,
   ): void {
     this.touch();
     if (typeof patch.autoAdvance === "boolean") {
@@ -507,6 +542,10 @@ export class Room {
     }
     if (typeof patch.isPublic === "boolean") {
       this.settings.isPublic = patch.isPublic;
+    }
+    // Option order can only change while everyone is still in the lobby.
+    if (typeof patch.shuffleOptions === "boolean" && this.phase === "LOBBY") {
+      this.settings.shuffleOptions = patch.shuffleOptions;
     }
     this.emitLobbyUpdate();
   }
@@ -932,13 +971,21 @@ export class Room {
       return { accepted: false, reason: "invalid_phase" };
     }
 
-    // Validate choice indices
-    const uniqueChoice = Array.from(new Set(payload.choice));
-    const outOfBounds = uniqueChoice.some((c) => c < 0 || c >= question.options.length);
-    if (outOfBounds || uniqueChoice.length === 0) {
+    // Validate displayed choice indices, then map them back to canonical positions.
+    const displayedChoice = Array.from(new Set(payload.choice));
+    const outOfBounds = displayedChoice.some((c) => c < 0 || c >= question.options.length);
+    if (outOfBounds || displayedChoice.length === 0) {
       return { accepted: false, reason: "invalid_choice" };
     }
-    if (question.type !== "multi" && uniqueChoice.length !== 1) {
+    if (question.type !== "multi" && displayedChoice.length !== 1) {
+      return { accepted: false, reason: "invalid_choice" };
+    }
+    const uniqueChoice = this.mapChoiceToCanonical(
+      playerId,
+      displayedChoice,
+      payload.questionIndex,
+    );
+    if (uniqueChoice.length === 0) {
       return { accepted: false, reason: "invalid_choice" };
     }
 
@@ -1038,22 +1085,92 @@ export class Room {
   // Snapshots & Read Models (§7.2 / §7.6)
   // -------------------------------------------------------------------------
 
-  /** Strips `correct` so clients never receive the answer before reveal (§4.4) */
-  public getPublicQuestion(): PublicQuestion | undefined {
+  private getOptionOrder(
+    playerId: string | undefined,
+    questionIndex = this.currentQuestionIndex,
+  ): number[] {
+    const question = this.quiz.questions[questionIndex];
+    if (!question) return [];
+    const count = question.options.length;
+    const identity = Array.from({ length: count }, (_, idx) => idx);
+    if (!playerId || !this.settings.shuffleOptions) return identity;
+    return buildOptionOrder(`${this.code}:${playerId}:${questionIndex}:${question.id}`, count);
+  }
+
+  private mapChoiceToCanonical(
+    playerId: string,
+    choice: number[],
+    questionIndex = this.currentQuestionIndex,
+  ): number[] {
+    const order = this.getOptionOrder(playerId, questionIndex);
+    return Array.from(new Set(choice.map((displayIndex) => order[displayIndex] ?? -1)))
+      .filter((canonicalIndex) => canonicalIndex >= 0)
+      .sort((a, b) => a - b);
+  }
+
+  private mapChoiceToDisplay(
+    playerId: string,
+    choice: number[],
+    questionIndex = this.currentQuestionIndex,
+  ): number[] {
+    const order = this.getOptionOrder(playerId, questionIndex);
+    const displayByCanonical = new Map<number, number>();
+    order.forEach((canonicalIndex, displayIndex) => {
+      displayByCanonical.set(canonicalIndex, displayIndex);
+    });
+    return choice
+      .map((canonicalIndex) => displayByCanonical.get(canonicalIndex))
+      .filter((displayIndex): displayIndex is number => displayIndex !== undefined)
+      .sort((a, b) => a - b);
+  }
+
+  /** Strips `correct` so clients never receive the answer before reveal (§4.4). */
+  public getPublicQuestion(playerId?: string): PublicQuestion | undefined {
     const question = this.currentQuestion;
     if (!question || this.questionStartedAt === null || this.questionEndsAt === null) {
       return undefined;
     }
+    const order = this.getOptionOrder(playerId);
     return {
       index: this.currentQuestionIndex,
       total: this.totalQuestions,
       text: question.text,
       type: question.type,
-      options: [...question.options],
+      options: order.map((canonicalIndex) => question.options[canonicalIndex]!),
       imageUrl: question.imageUrl ?? undefined,
       timeLimitS: question.timeLimitS,
       startsAt: this.questionStartedAt,
       endsAt: this.questionEndsAt,
+    };
+  }
+
+  /** Question result translated into the player's shuffled option positions. */
+  public getResultForPlayer(playerId: string): QuestionResultPayload | undefined {
+    const question = this.currentQuestion;
+    const hostResult = this.lastResult;
+    const myResult = this.lastPerPlayerResult.get(playerId);
+    if (!question || !hostResult || !myResult) return undefined;
+    if (hostResult.questionIndex !== this.currentQuestionIndex) return undefined;
+
+    const order = this.getOptionOrder(playerId, hostResult.questionIndex);
+    const displayByCanonical = new Map<number, number>();
+    order.forEach((canonicalIndex, displayIndex) => {
+      displayByCanonical.set(canonicalIndex, displayIndex);
+    });
+    const correct = hostResult.correct
+      .map((canonicalIndex) => displayByCanonical.get(canonicalIndex))
+      .filter((displayIndex): displayIndex is number => displayIndex !== undefined)
+      .sort((a, b) => a - b);
+    const distribution = order.map(
+      (canonicalIndex) => hostResult.distribution[canonicalIndex] ?? 0,
+    );
+    const choice = this.mapChoiceToDisplay(playerId, myResult.choice, hostResult.questionIndex);
+
+    return {
+      questionIndex: hostResult.questionIndex,
+      correct,
+      distribution,
+      you: { ...myResult, choice },
     };
   }
 
@@ -1252,7 +1369,7 @@ export class Room {
     room.countdownEndsAt = state.countdownEndsAt;
     room.questionStartedAt = state.questionStartedAt;
     room.questionEndsAt = state.questionEndsAt;
-    room.settings = { ...state.settings };
+    room.settings = { ...room.settings, ...state.settings };
 
     const restoring = options.restoreTimers !== false;
     if (restoring) {
@@ -1490,21 +1607,19 @@ export class Room {
               totalQuestions: this.totalQuestions,
             }
           : undefined,
-      currentQuestion: this.getPublicQuestion(),
+      currentQuestion: this.getPublicQuestion(playerId),
       // Only host & spectators receive answeredIds (§7.2)
       answeredCount: this.getProgress().answeredCount,
       totalPlayers: this.getPlayerCount(),
       hasAnswered: this.hasParticipantAnswered(playerId),
-      submittedChoice: this.getSubmittedChoice(playerId),
+      submittedChoice: (() => {
+        const canonicalChoice = this.getSubmittedChoice(playerId);
+        return canonicalChoice ? this.mapChoiceToDisplay(playerId, canonicalChoice) : undefined;
+      })(),
       // In QUESTION_RESULT a player only receives their own result row
       lastResult:
         this.phase === "QUESTION_RESULT" && myResult
-          ? {
-              questionIndex: this.currentQuestionIndex,
-              correct: this.lastResult?.correct ?? [],
-              distribution: this.lastResult?.distribution ?? [],
-              you: myResult,
-            }
+          ? this.getResultForPlayer(playerId)
           : undefined,
       leaderboard: this.getLeaderboardForParticipant(playerId),
       ended:

@@ -47,6 +47,7 @@ export const RoomSettingsSchema = z.object({
   autoAdvance: z.boolean().default(false),
   showLeaderboardEachRound: z.boolean().default(true),
   isPublic: z.boolean().default(false),
+  shuffleOptions: z.boolean().default(false),
   password: z.string().max(64).optional(),
 });
 
@@ -56,6 +57,7 @@ export const PublicRoomSettingsSchema = z.object({
   autoAdvance: z.boolean(),
   showLeaderboardEachRound: z.boolean(),
   isPublic: z.boolean(),
+  shuffleOptions: z.boolean(),
   hasPassword: z.boolean(),
 });
 
@@ -413,6 +415,7 @@ export const HostSettingsUpdatePayloadSchema = z.object({
   autoAdvance: z.boolean().optional(),
   showLeaderboardEachRound: z.boolean().optional(),
   isPublic: z.boolean().optional(),
+  shuffleOptions: z.boolean().optional(),
   password: z.string().max(64).nullable().optional(),
 });
 export type HostSettingsUpdatePayload = z.infer<typeof HostSettingsUpdatePayloadSchema>;

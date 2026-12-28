@@ -124,9 +124,7 @@ function clearKickedSockets(
     const session = client.data as SocketSessionData | undefined;
     const matchesSocket = Boolean(socketId) && client.id === socketId;
     const matchesPlayer =
-      session?.roomCode === code &&
-      session.role === "player" &&
-      session.playerId === playerId;
+      session?.roomCode === code && session.role === "player" && session.playerId === playerId;
     if (!matchesSocket && !matchesPlayer) continue;
     leaveSocketRooms(client, session ?? { roomCode: code, role: "player", playerId });
     client.data = {} satisfies SocketSessionData;
@@ -166,92 +164,104 @@ function attachRoomBroadcaster(
   room.setEventListener((event) => {
     try {
       switch (event.type) {
-      case "lobby:update": {
-        io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, event.payload);
-        break;
-      }
-      case "game:countdown": {
-        io.to(code).emit(SOCKET_EVENTS.GAME_COUNTDOWN, event.payload);
-        break;
-      }
-      case "question:show": {
-        // PublicQuestion schema strips `correct` (§4.4)
-        io.to(code).emit(SOCKET_EVENTS.QUESTION_SHOW, event.payload);
-        break;
-      }
-      case "question:progress": {
-        const payload = event.payload;
-        // Host & spectators see IDs + live distribution; players get counts only (§7.2)
-        io.to([hostRoom(code), spectatorsRoom(code)]).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
-          answeredCount: payload.answeredCount,
-          totalPlayers: payload.totalPlayers,
-          newlyAnsweredIds: payload.newlyAnsweredIds ?? [],
-          liveDistribution: payload.liveDistribution ?? [],
-        });
-        io.to(playersRoom(code)).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
-          answeredCount: payload.answeredCount,
-          totalPlayers: payload.totalPlayers,
-        });
-        break;
-      }
-      case "question:result": {
-        const payload = event.payload;
-        io.to([hostRoom(code), spectatorsRoom(code)]).emit(
-          SOCKET_EVENTS.QUESTION_RESULT,
-          payload.host,
-        );
-        for (const participant of room.getParticipants()) {
-          if (participant.role !== "player") continue;
-          const you = payload.perPlayer.get(participant.id);
-          io.to(playerRoom(code, participant.id)).emit(SOCKET_EVENTS.QUESTION_RESULT, {
-            questionIndex: payload.host.questionIndex,
-            correct: payload.host.correct,
-            distribution: payload.host.distribution,
-            ...(you ? { you } : {}),
+        case "lobby:update": {
+          io.to(code).emit(SOCKET_EVENTS.LOBBY_UPDATE, event.payload);
+          break;
+        }
+        case "game:countdown": {
+          io.to(code).emit(SOCKET_EVENTS.GAME_COUNTDOWN, event.payload);
+          break;
+        }
+        case "question:show": {
+          // PublicQuestion schema strips `correct` (§4.4). Host/spectators see the
+          // canonical order; each player gets their own deterministic shuffled order.
+          io.to([hostRoom(code), spectatorsRoom(code)]).emit(
+            SOCKET_EVENTS.QUESTION_SHOW,
+            event.payload,
+          );
+          for (const participant of room.getParticipants()) {
+            if (participant.role !== "player") continue;
+            const playerQuestion = room.getPublicQuestion(participant.id) ?? event.payload;
+            io.to(playerRoom(code, participant.id)).emit(
+              SOCKET_EVENTS.QUESTION_SHOW,
+              playerQuestion,
+            );
+          }
+          break;
+        }
+        case "question:progress": {
+          const payload = event.payload;
+          // Host & spectators see IDs + live distribution; players get counts only (§7.2)
+          io.to([hostRoom(code), spectatorsRoom(code)]).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
+            answeredCount: payload.answeredCount,
+            totalPlayers: payload.totalPlayers,
+            newlyAnsweredIds: payload.newlyAnsweredIds ?? [],
+            liveDistribution: payload.liveDistribution ?? [],
           });
+          io.to(playersRoom(code)).emit(SOCKET_EVENTS.QUESTION_PROGRESS, {
+            answeredCount: payload.answeredCount,
+            totalPlayers: payload.totalPlayers,
+          });
+          break;
         }
-        break;
-      }
-      case "leaderboard:update": {
-        broadcastLeaderboard(io, room);
-        break;
-      }
-      case "game:paused": {
-        io.to(code).emit(SOCKET_EVENTS.GAME_PAUSED, event.payload);
-        break;
-      }
-      case "game:resumed": {
-        io.to(code).emit(SOCKET_EVENTS.GAME_RESUMED, event.payload);
-        break;
-      }
-      case "game:podium": {
-        io.to(code).emit(SOCKET_EVENTS.GAME_PODIUM, event.payload);
-        break;
-      }
-      case "game:ended": {
-        io.to(code).emit(SOCKET_EVENTS.GAME_ENDED, event.payload);
-        onEnded(code);
-        if (room.gameStartedAt !== null && !persistedRooms.has(room)) {
-          persistedRooms.add(room);
-          void historyStore.saveGame(room.buildPersistableGame()).catch(() => undefined);
+        case "question:result": {
+          const payload = event.payload;
+          io.to([hostRoom(code), spectatorsRoom(code)]).emit(
+            SOCKET_EVENTS.QUESTION_RESULT,
+            payload.host,
+          );
+          for (const participant of room.getParticipants()) {
+            if (participant.role !== "player") continue;
+            const playerResult = room.getResultForPlayer(participant.id);
+            if (!playerResult) continue;
+            io.to(playerRoom(code, participant.id)).emit(
+              SOCKET_EVENTS.QUESTION_RESULT,
+              playerResult,
+            );
+          }
+          break;
         }
-        break;
-      }
-      case "player:kicked": {
-        const payload = event.payload;
-        const targets = [payload.socketId ?? undefined, playerRoom(code, payload.playerId)].filter(
-          (target): target is string => Boolean(target),
-        );
-        if (targets.length > 0) {
-          io.to(targets).emit(SOCKET_EVENTS.PLAYER_KICKED, { reason: "kicked_by_host" });
+        case "leaderboard:update": {
+          broadcastLeaderboard(io, room);
+          break;
         }
-        clearKickedSockets(io, code, payload.playerId, payload.socketId);
-        break;
-      }
-      case "room:ended_disposed": {
-        onEnded(code);
-        break;
-      }
+        case "game:paused": {
+          io.to(code).emit(SOCKET_EVENTS.GAME_PAUSED, event.payload);
+          break;
+        }
+        case "game:resumed": {
+          io.to(code).emit(SOCKET_EVENTS.GAME_RESUMED, event.payload);
+          break;
+        }
+        case "game:podium": {
+          io.to(code).emit(SOCKET_EVENTS.GAME_PODIUM, event.payload);
+          break;
+        }
+        case "game:ended": {
+          io.to(code).emit(SOCKET_EVENTS.GAME_ENDED, event.payload);
+          onEnded(code);
+          if (room.gameStartedAt !== null && !persistedRooms.has(room)) {
+            persistedRooms.add(room);
+            void historyStore.saveGame(room.buildPersistableGame()).catch(() => undefined);
+          }
+          break;
+        }
+        case "player:kicked": {
+          const payload = event.payload;
+          const targets = [
+            payload.socketId ?? undefined,
+            playerRoom(code, payload.playerId),
+          ].filter((target): target is string => Boolean(target));
+          if (targets.length > 0) {
+            io.to(targets).emit(SOCKET_EVENTS.PLAYER_KICKED, { reason: "kicked_by_host" });
+          }
+          clearKickedSockets(io, code, payload.playerId, payload.socketId);
+          break;
+        }
+        case "room:ended_disposed": {
+          onEnded(code);
+          break;
+        }
       }
     } catch (err) {
       logger?.error({ err, code, event: event.type }, "Room event handler failed");
@@ -549,7 +559,8 @@ export function attachSocketServer(
             actorOwnerKey = userOwnerKey(user.id);
           } else {
             const candidateOwner =
-              parsed.data.ownerKey ?? (typeof auth.ownerKey === "string" ? auth.ownerKey : undefined);
+              parsed.data.ownerKey ??
+              (typeof auth.ownerKey === "string" ? auth.ownerKey : undefined);
             const ownerParsed = OwnerKeySchema.safeParse(candidateOwner);
             if (ownerParsed.success) actorOwnerKey = ownerParsed.data;
           }
@@ -876,11 +887,7 @@ export function attachSocketServer(
           if (rejoined.participant.role === "spectator") {
             await socket.join([code, spectatorsRoom(code)]);
           } else {
-            await socket.join([
-              code,
-              playersRoom(code),
-              playerRoom(code, rejoined.participant.id),
-            ]);
+            await socket.join([code, playersRoom(code), playerRoom(code, rejoined.participant.id)]);
           }
           socket.data = {
             roomCode: code,
@@ -1015,12 +1022,14 @@ export function attachSocketServer(
           autoAdvance?: boolean;
           showLeaderboardEachRound?: boolean;
           isPublic?: boolean;
+          shuffleOptions?: boolean;
         } = {};
         if (typeof rest.autoAdvance === "boolean") patch.autoAdvance = rest.autoAdvance;
         if (typeof rest.showLeaderboardEachRound === "boolean") {
           patch.showLeaderboardEachRound = rest.showLeaderboardEachRound;
         }
         if (typeof rest.isPublic === "boolean") patch.isPublic = rest.isPublic;
+        if (typeof rest.shuffleOptions === "boolean") patch.shuffleOptions = rest.shuffleOptions;
         if (Object.keys(patch).length > 0) {
           room.updateSettings(patch);
         }

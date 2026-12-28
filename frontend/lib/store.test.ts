@@ -45,6 +45,7 @@ describe("room store incremental progress and optimistic lock rollback", () => {
         autoAdvance: false,
         showLeaderboardEachRound: true,
         isPublic: true,
+        shuffleOptions: false,
         hasPassword: false,
       },
     });

@@ -79,7 +79,7 @@ export function QuizLibrary() {
       const ack = await emitWithAck<RoomCreateAck>(socket, SOCKET_EVENTS.ROOM_CREATE, {
         quizId: quiz.id,
         ownerKey: getOwnerKey(),
-        settings: { autoAdvance: false, showLeaderboardEachRound: true },
+        settings: { autoAdvance: false, showLeaderboardEachRound: true, shuffleOptions: true },
       });
       if (!ack.ok) {
         throw new Error(ack.error.message);

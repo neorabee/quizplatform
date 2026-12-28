@@ -185,6 +185,7 @@ export function HostLobby({ code }: { code: string }) {
     autoAdvance?: boolean;
     showLeaderboardEachRound?: boolean;
     isPublic?: boolean;
+    shuffleOptions?: boolean;
   }) => {
     if (!connected) return;
     sound.play("answer-lock", 0.4);
@@ -337,6 +338,13 @@ export function HostLobby({ code }: { code: string }) {
                   checked={settings?.autoAdvance ?? false}
                   disabled={!connected}
                   onChange={(next) => updateSetting({ autoAdvance: next })}
+                />
+                <SettingToggle
+                  label="Shuffle answer options"
+                  description="Give every quizzer their own randomized option order on each question."
+                  checked={settings?.shuffleOptions ?? false}
+                  disabled={!connected}
+                  onChange={(next) => updateSetting({ shuffleOptions: next })}
                 />
                 <SettingToggle
                   label="Show leaderboard each round"

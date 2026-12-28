@@ -227,9 +227,7 @@ export function QuizCreator() {
     if (editParam) {
       setQuizId(editParam);
       setLoadingRemote(true);
-      const remoteQuiz = adminMode
-        ? adminGetPublicQuiz(editParam)
-        : getQuiz(editParam, ownerKey);
+      const remoteQuiz = adminMode ? adminGetPublicQuiz(editParam) : getQuiz(editParam, ownerKey);
       void remoteQuiz
         .then((quiz) => {
           setTitle(quiz.title);
@@ -428,7 +426,9 @@ export function QuizCreator() {
         setQuizId(saved.id);
         router.replace(`/host/new?edit=${encodeURIComponent(saved.id)}`, { scroll: false });
       }
-      clearDraft(adminMode && saved.id ? draftStorageKey(`admin:${saved.id}`) : draftStorageKey(saved.id));
+      clearDraft(
+        adminMode && saved.id ? draftStorageKey(`admin:${saved.id}`) : draftStorageKey(saved.id),
+      );
       setDraftStatus("saved");
       setAttemptedSave(false);
       return saved;
@@ -466,7 +466,7 @@ export function QuizCreator() {
       const ack = await emitWithAck<RoomCreateAck>(socket, SOCKET_EVENTS.ROOM_CREATE, {
         quizId: saved.id,
         ownerKey: getOwnerKey(),
-        settings: { autoAdvance: false, showLeaderboardEachRound: true },
+        settings: { autoAdvance: false, showLeaderboardEachRound: true, shuffleOptions: true },
       });
       if (!ack.ok) {
         throw new Error(ack.error.message);
@@ -522,11 +522,7 @@ export function QuizCreator() {
               disabled={busy || !ready}
             >
               <Save className="h-5 w-5" strokeWidth={2.75} />
-              {saving && !hosting
-                ? "Saving…"
-                : adminMode
-                  ? "Save Changes"
-                  : "Save to Crate"}
+              {saving && !hosting ? "Saving…" : adminMode ? "Save Changes" : "Save to Crate"}
             </Button>
             <Button
               variant="sun"

@@ -350,6 +350,83 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     expect(result.perPlayer).toHaveLength(2);
   });
 
+  it("sends each player their own shuffled option order and scores by displayed choice", async () => {
+    const quiz = await createDemoQuiz(server.quizStore, 1, 20);
+    const host = await newClient();
+    const p1 = await newClient();
+    const p2 = await newClient();
+    const createAck = await emitAck<RoomCreateAck>(host, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: quiz.id,
+      ownerKey: "owner_test",
+      settings: { autoAdvance: false, showLeaderboardEachRound: false, shuffleOptions: true },
+    });
+    if (!createAck.ok) throw new Error("create failed");
+    const code = createAck.code;
+
+    const p1State = waitForEvent<RoomStateSnapshot>(p1, SOCKET_EVENTS.ROOM_STATE);
+    const p1Join = await emitAck<RoomJoinAck>(p1, SOCKET_EVENTS.ROOM_JOIN, {
+      code,
+      name: "Shuffle One",
+      avatarSeed: "fun-emoji:1",
+      role: "player",
+    });
+    if (!p1Join.ok) throw new Error("p1 join failed");
+    await p1State;
+
+    const p2State = waitForEvent<RoomStateSnapshot>(p2, SOCKET_EVENTS.ROOM_STATE);
+    const p2Join = await emitAck<RoomJoinAck>(p2, SOCKET_EVENTS.ROOM_JOIN, {
+      code,
+      name: "Shuffle Two",
+      avatarSeed: "fun-emoji:2",
+      role: "player",
+    });
+    if (!p2Join.ok) throw new Error("p2 join failed");
+    await p2State;
+
+    const hostQuestion = waitForEvent<QuestionShowPayload>(host, SOCKET_EVENTS.QUESTION_SHOW);
+    const p1Question = waitForEvent<QuestionShowPayload>(p1, SOCKET_EVENTS.QUESTION_SHOW);
+    const p2Question = waitForEvent<QuestionShowPayload>(p2, SOCKET_EVENTS.QUESTION_SHOW);
+    host.emit(SOCKET_EVENTS.HOST_START);
+    host.emit(SOCKET_EVENTS.HOST_NEXT);
+
+    const [hostQ, p1Q, p2Q] = await Promise.all([hostQuestion, p1Question, p2Question]);
+    expect(hostQ.options).toEqual(["A", "B", "C", "D"]);
+    expect([...p1Q.options].sort()).toEqual(["A", "B", "C", "D"]);
+    expect([...p2Q.options].sort()).toEqual(["A", "B", "C", "D"]);
+
+    const p1Ack = waitForEvent<AnswerAckPayload>(p1, SOCKET_EVENTS.ANSWER_ACK);
+    const p2Ack = waitForEvent<AnswerAckPayload>(p2, SOCKET_EVENTS.ANSWER_ACK);
+    const p1ResultPromise = waitForEvent<QuestionResultPayload>(p1, SOCKET_EVENTS.QUESTION_RESULT);
+    const p2ResultPromise = waitForEvent<QuestionResultPayload>(p2, SOCKET_EVENTS.QUESTION_RESULT);
+    const hostResultPromise = waitForEvent<QuestionResultPayload>(
+      host,
+      SOCKET_EVENTS.QUESTION_RESULT,
+    );
+
+    p1.emit(SOCKET_EVENTS.ANSWER_SUBMIT, {
+      questionIndex: 0,
+      choice: [p1Q.options.indexOf("B")],
+    });
+    p2.emit(SOCKET_EVENTS.ANSWER_SUBMIT, {
+      questionIndex: 0,
+      choice: [p2Q.options.indexOf("B")],
+    });
+    expect(await p1Ack).toEqual({ accepted: true });
+    expect(await p2Ack).toEqual({ accepted: true });
+
+    const [hostResult, p1Result, p2Result] = await Promise.all([
+      hostResultPromise,
+      p1ResultPromise,
+      p2ResultPromise,
+    ]);
+    expect(hostResult.correct).toEqual([1]);
+    expect(hostResult.distribution).toEqual([0, 2, 0, 0]);
+    expect(p1Result.you?.correct).toBe(true);
+    expect(p2Result.you?.correct).toBe(true);
+    expect(p1Result.correct).toEqual([p1Q.options.indexOf("B")]);
+    expect(p2Result.correct).toEqual([p2Q.options.indexOf("B")]);
+  });
+
   it("plays a full headless game with 50 bots start to podium", async () => {
     const quiz = await createDemoQuiz(server.quizStore, 3, 5);
     const host = await newClient();
@@ -556,11 +633,9 @@ describe("Socket.IO realtime server (§7.2, §7.5, §7.6)", () => {
     if (!forbiddenAck.ok) expect(forbiddenAck.error.code).toBe("forbidden");
 
     const attackerNoKey = await newClient();
-    const forbiddenNoKey = await emitAck<RoomCreateAck>(
-      attackerNoKey,
-      SOCKET_EVENTS.ROOM_CREATE,
-      { quizId: privateQuiz.id },
-    );
+    const forbiddenNoKey = await emitAck<RoomCreateAck>(attackerNoKey, SOCKET_EVENTS.ROOM_CREATE, {
+      quizId: privateQuiz.id,
+    });
     expect(forbiddenNoKey.ok).toBe(false);
     if (!forbiddenNoKey.ok) expect(forbiddenNoKey.error.code).toBe("forbidden");
 

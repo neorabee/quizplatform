@@ -245,6 +245,55 @@ describe("Room state machine (§7.1)", () => {
     expect(room.phase).toBe("QUESTION_RESULT");
   });
 
+  it("shuffles option positions per player and maps answers/results back correctly", () => {
+    const { room, timers } = makeRoom({
+      questionCount: 1,
+      timeLimitS: 20,
+      settings: { shuffleOptions: true },
+    });
+    const p = room.addParticipant({ name: "Quizzer", avatarSeed: "q", socketId: "s1" });
+    if (!p.ok) throw new Error("join failed");
+
+    room.start();
+    timers.advanceBy(3000);
+
+    const canonical = room.getPublicQuestion();
+    expect(canonical?.options).toEqual(["A", "B", "C", "D"]);
+
+    // Different quizzers get different deterministic orders for the same question.
+    const orders = Array.from({ length: 20 }, (_, idx) => room.getPublicQuestion(`quizzer_${idx}`));
+    for (const question of orders) {
+      expect(question).toBeDefined();
+      expect([...question!.options].sort()).toEqual(["A", "B", "C", "D"]);
+    }
+    expect(orders.some((question) => question?.options.join(",") !== "A,B,C,D")).toBe(true);
+    expect(new Set(orders.map((question) => question?.options.join(","))).size).toBeGreaterThan(1);
+
+    const playerQuestion = room.getPublicQuestion(p.participant.id);
+    expect(playerQuestion).toBeDefined();
+    const correctDisplayIndex = playerQuestion!.options.indexOf("B");
+    expect(correctDisplayIndex).toBeGreaterThanOrEqual(0);
+
+    const ack = room.submitAnswer(p.participant.id, {
+      questionIndex: 0,
+      choice: [correctDisplayIndex],
+    });
+    expect(ack).toEqual({ accepted: true });
+    expect(room.phase).toBe("QUESTION_RESULT");
+
+    const hostResult = room.getSnapshotForHost().lastResult;
+    expect(hostResult?.correct).toEqual([1]);
+    expect(hostResult?.distribution).toEqual([0, 1, 0, 0]);
+
+    const playerSnapshot = room.getSnapshotForPlayer(p.participant.id);
+    expect(playerSnapshot.lastResult?.correct).toEqual([correctDisplayIndex]);
+    expect(playerSnapshot.lastResult?.you).toMatchObject({
+      correct: true,
+      choice: [correctDisplayIndex],
+    });
+    expect(playerSnapshot.submittedChoice).toEqual([correctDisplayIndex]);
+  });
+
   it("never includes the correct answer in public question payloads or snapshots before reveal", () => {
     const { room, timers } = makeRoom({ questionCount: 1, timeLimitS: 20 });
     const p = room.addParticipant({ name: "P", avatarSeed: "p" });
